@@ -531,6 +531,9 @@ internal static class TypeMapperRuntimeEquality
                     leftMapping.DestinationTypeName,
                     rightMapping.DestinationTypeName) ||
                 !StringComparer.Ordinal.Equals(
+                    leftMapping.MaybeNullDestinationTypeName,
+                    rightMapping.MaybeNullDestinationTypeName) ||
+                !StringComparer.Ordinal.Equals(
                     leftMapping.DestinationRuntimeTypeName,
                     rightMapping.DestinationRuntimeTypeName) ||
                 !StringComparer.Ordinal.Equals(

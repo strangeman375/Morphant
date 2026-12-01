@@ -99,9 +99,10 @@ internal readonly record struct TypeMapperDerivedMappingModel
     string SourceRuntimeTypeName,
     string SourceMatchTypeName,
     string DestinationTypeName,
+    string MaybeNullDestinationTypeName,
     string DestinationRuntimeTypeName,
     string DestinationMatchTypeName,
-    bool DestinationCanBeNull,
+    bool? DestinationCanBeNull,
     bool DestinationMatchesBase,
     ImmutableArray<int> MoreSpecificMappingIndexes,
     ImmutableArray<int> DisqualifyingMappingIndexes

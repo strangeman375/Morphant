@@ -314,25 +314,17 @@ generated-source expectations. Follow the general principles in
 - Private generated helpers take only parameters required by their bodies or
   calls to other helpers. Preserve interface signatures and parameter uses in
   user code, including `nameof`.
-- Runtime helpers may replace repeated mapping algorithms. For standalone
-  read-only nested updates, use a lazy source selector: read the destination
-  once, skip source evaluation when it is null, and preserve evaluation order,
-  variable mutations and the mapping context. Prefer static selectors with
-  explicit state when that preserves semantics. Do not call the whole
-  `__Update` from `__Create` to share this operation.
-- Keep runtime support helpers in `Morphant.RuntimeSupport`. Name the
-  standalone nested update `UpdateInPlace`, including its checked overloads
-  for a destination declared as a base type or interface. Evaluate the lazy
-  source before checking the non-null destination's type; preserve the
-  existing nested mismatch exception. Use `UpdateDerived` for a selected
-  `ForDerived` branch: retain source selection in generated code, preserve
-  destination compatibility and null handling, and return the selected
-  mapping's result.
-- Runtime helpers must not introduce destination boxing. Accept a typed
-  reference destination with a `class` constraint; checked `UpdateInPlace`
-  overloads use a separate current-destination type parameter. Keep value-type
-  calls strongly typed without an intermediate `object`. In every selector
-  overload, evaluate the selector into `var source` before the next operation.
+- Generate mapping logic inline. A runtime helper is appropriate when the
+  inline algorithm would be substantially longer and harder to follow.
+  Exception factories keep runtime failures consistent.
+- For a standalone read-only update, read the destination once. When it is
+  non-null, evaluate the source, validate the destination type, then call
+  nested Update. Preserve source side effects, variable mutations and typed
+  mismatch exceptions. Keep the guard local to the operation.
+- A selected `ForDerived` Update validates the supplied destination before
+  invoking the branch. Pass null only when the branch destination can
+  represent it, including for closed type arguments. Return the branch
+  result and keep value destinations typed without intermediate boxing.
 - Omit redundant `else` blocks after terminating generated mapping branches
   when the continuation does not need its own declaration scope. Preserve
   conditional execution and user-written local scopes.

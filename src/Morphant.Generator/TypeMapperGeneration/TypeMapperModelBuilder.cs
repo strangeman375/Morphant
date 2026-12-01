@@ -103,7 +103,6 @@ internal static class TypeMapperModelBuilder
             configureSyntax.SyntaxTree.Options as CSharpParseOptions,
             cancellationToken);
         probe = SupportingLocalLowerer.Lower(probe, cancellationToken);
-        probe = RuntimeMappingHelperLowerer.Lower(probe, cancellationToken);
         probe = SharedConstructionLowerer.Lower(probe, cancellationToken);
         var validation = TypeMapperTransferValidator.Validate(
             probe,
@@ -1248,11 +1247,15 @@ internal static class TypeMapperModelBuilder
                     GetRuntimeMatchType(mapping.SourceType)),
                 TypeMapperMappingTypePolicy.GetGeneratedTypeName(
                     mapping.DestinationType),
+                TypeMapperMappingTypePolicy.GetGeneratedMaybeNullTypeName(
+                    mapping.DestinationType),
                 TypeMapperMappingTypePolicy.GetGeneratedRuntimeTypeName(
                     mapping.DestinationType),
                 TypeMapperMappingTypePolicy.GetGeneratedRuntimeTypeName(
                     destinationMatchType),
-                CanBeNull(mapping.DestinationType),
+                mapping.DestinationType is { IsReferenceType: false, IsValueType: false }
+                    ? null
+                    : CanBeNull(mapping.DestinationType),
                 MappingTypeIdentityPolicy.Create(
                     mapping.DestinationType) ==
                     configuration.Pair.Identity.Destination,

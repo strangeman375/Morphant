@@ -1884,16 +1884,32 @@ internal static class TypeMapperEmitter
             return;
         }
 
-        writer.Line(resultExpression + " = global::Morphant.RuntimeSupport.MappingHelpers.UpdateDerived<");
+        var type = derivedMapping.DestinationMatchTypeName;
+        var mismatch = derivedMapping.DestinationCanBeNull switch
+        {
+            true => $"destination is not (null or {type})",
+            false => $"destination is not {type}",
+            null => $"destination is not {type} && (destination is not null || default({type}) is not null)"
+        };
+        writer.Line($"if ({mismatch})");
+        writer.Line("{");
+        writer.Indent();
+        writer.Line("throw global::Morphant.Exceptions.PolymorphicDestinationTypeMismatchException.CreateForUpdate<");
         writer.Indent();
         writer.Line(mapping.SourceRuntimeTypeName + ",");
         writer.Line(mapping.DestinationRuntimeTypeName + ",");
         writer.Line(derivedMapping.SourceTypeName + ",");
         writer.Line(derivedMapping.DestinationTypeName + ">(");
         writer.Line(sourceLocalName + ",");
-        writer.Line("destination,");
-        writer.Line("context);");
+        writer.Line("destination);");
         writer.Unindent();
+        writer.Unindent();
+        writer.Line("}");
+        writer.Line();
+        writer.Line(resultExpression + " = " + BuildPolymorphicMapCall(
+            derivedMapping,
+            sourceLocalName,
+            "(" + derivedMapping.MaybeNullDestinationTypeName + ")destination") + ";");
         writer.Line("return true;");
     }
 
