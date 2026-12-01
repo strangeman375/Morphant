@@ -20,4 +20,9 @@ internal sealed class SuccessfulMappingTests
     [TestCase(2)]
     public void Inherited_DSL_and_callbacks_use_the_current_mappers_pair(int childRegistrations) =>
         CSharp9.Scenarios.LocalNestedDispatch.Scenario.Verify(childRegistrations);
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void An_inherited_exact_source_wins_over_a_broader_source_on_the_derived_mapper(bool useDi) =>
+        CSharp9.Scenarios.LocalNestedDispatch.Scenario.VerifyOverlappingSources(useDi);
 }

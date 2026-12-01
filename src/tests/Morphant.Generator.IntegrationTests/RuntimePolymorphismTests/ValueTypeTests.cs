@@ -11,6 +11,11 @@ internal sealed class ValueTypeTests
         CSharp9.Scenarios.GenericBranchDestination.Scenario.Verify<int?>(1, 2, allowsNull: true);
     }
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Matches_the_boxed_tuple_type_regardless_of_element_values(bool nullable) =>
+        CSharp9.Scenarios.GenericBranchDestination.Scenario.VerifyTuple(nullable);
+
     [Test]
     public void Supports_boxed_sources_destinations_and_nullable_values() =>
         global::Morphant.Generator.IntegrationTests.CSharp9.Scenarios

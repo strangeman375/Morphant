@@ -19,13 +19,46 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.GenericBranchDes
                 .UnknownDerivedTypeHandling(UnknownDerivedTypeHandling.Throw);
     }
 
+    [MorphantMapper]
+    public partial class TupleMapper : TypeMapper
+    {
+        protected override void Configure(MapperBuilder builder) =>
+            builder.Map<Animal, object?>()
+                .ForDerived<Dog, (string? Name, int Count)>()
+                .UnknownDerivedTypeHandling(UnknownDerivedTypeHandling.Throw);
+    }
+
+    [MorphantMapper]
+    public partial class NullableTupleMapper : TypeMapper
+    {
+        protected override void Configure(MapperBuilder builder) =>
+            builder.Map<Animal, object?>()
+                .ForDerived<Dog, (string? Name, int Count)?>()
+                .UnknownDerivedTypeHandling(UnknownDerivedTypeHandling.Throw);
+    }
+
     public static class Scenario
     {
-        public static void Verify<T>(T existing, T replacement, bool allowsNull)
+        public static void Verify<T>(T existing, T replacement, bool allowsNull) =>
+            Verify(new AnimalMapper<T>(), existing, replacement, allowsNull, new object());
+
+        public static void VerifyTuple(bool nullable)
+        {
+            (string? Name, int Count) existing = (null, 1);
+            (string? Name, int Count) replacement = ("mapped", 2);
+            var incompatible = Tuple.Create("old", 1);
+            if (nullable)
+                Verify<(string? Name, int Count)?>(new NullableTupleMapper(), existing, replacement, true, incompatible);
+            else
+                Verify(new TupleMapper(), existing, replacement, false, incompatible);
+        }
+
+        private static void Verify<T>(ITypeMapper<Animal, object> root, T existing, T replacement,
+            bool allowsNull, object incompatible)
         {
             var branch = new Branch<T>(replacement);
             using var provider = new ServiceCollection()
-                .AddSingleton<ITypeMapper<Animal, object>>(new AnimalMapper<T>())
+                .AddSingleton(root)
                 .AddSingleton<ITypeMapper<Dog, T>>(branch)
                 .BuildServiceProvider();
             var mapper = new Mapper(provider);
@@ -44,7 +77,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.GenericBranchDes
             {
                 ExpectMismatch(null);
             }
-            ExpectMismatch(new object());
+            ExpectMismatch(incompatible);
 
             void ExpectMismatch(object? destination)
             {
