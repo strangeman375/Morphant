@@ -14,4 +14,10 @@ internal sealed class SuccessfulMappingTests
     {
         global::Morphant.Generator.IntegrationTests.CSharp9.Scenarios.ApplicationServices_9d7a0304.Scenario.Verify();
     }
+
+    [TestCase(0)]
+    [TestCase(1)]
+    [TestCase(2)]
+    public void Inherited_DSL_and_callbacks_use_the_current_mappers_pair(int childRegistrations) =>
+        CSharp9.Scenarios.LocalNestedDispatch.Scenario.Verify(childRegistrations);
 }

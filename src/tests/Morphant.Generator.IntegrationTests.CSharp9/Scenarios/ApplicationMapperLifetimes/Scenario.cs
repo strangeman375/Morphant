@@ -12,6 +12,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.ApplicationMappe
     public sealed record Source(int Value);
     public sealed record ChildSource(int Value);
     public sealed record ChildDestination(int Value, ChildMapper Mapper, ScopeState State);
+    public sealed record LocalCall(ChildMapper Owner, IMapper Mapper);
     public sealed record Destination(ChildDestination First, ChildDestination Second, ChildDestination Updated);
 
     public sealed class ScopeState
@@ -33,20 +34,30 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.ApplicationMappe
         public int DisposeCount { get; private set; }
         public void Dispose() => DisposeCount++;
 
-        protected override void Configure(MapperBuilder builder) =>
+        protected override void Configure(MapperBuilder builder)
+        {
+            builder.Map<int, LocalCall>()
+                .Convert((_, __, context) => new LocalCall(this, context.Mapper));
             builder.Map<ChildSource, ChildDestination>()
                 .Convert((source, _, context) =>
                 {
+                    var local = context.Mapper.Map<int, LocalCall>(source!.Value);
+                    if (!ReferenceEquals(local.Owner, this) || !ReferenceEquals(local.Mapper, context.Mapper))
+                        throw new InvalidOperationException("The child lost its local mapper or context.");
                     _state.Contexts.Add(context.Mapper);
                     _state.Operations.Add(context.Operation);
                     return new ChildDestination(source!.Value, this, _state);
                 });
+        }
     }
 
     [MorphantMapper]
     public partial class RootMapper : TypeMapper
     {
-        protected override void Configure(MapperBuilder builder) =>
+        protected override void Configure(MapperBuilder builder)
+        {
+            builder.Map<int, LocalCall>()
+                .Convert(_ => throw new InvalidOperationException("The parent handled a child's local pair."));
             builder.Map<Source, Destination>()
                 .Convert((source, _, context) =>
                 {
@@ -56,6 +67,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.ApplicationMappe
                     var updated = context.Mapper.Map<ChildSource, ChildDestination>(child, first);
                     return new Destination(first, second, updated);
                 });
+        }
     }
 
     public static class Scenario
@@ -98,11 +110,8 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.ApplicationMappe
 
                 if (!state.Operations.SequenceEqual(new[]
                     { MappingOperation.Create, MappingOperation.Create, MappingOperation.Update,
-                      MappingOperation.Create, MappingOperation.Create, MappingOperation.Update }) ||
-                    state.Contexts.Take(3).Distinct().Count() != 1 ||
-                    state.Contexts.Skip(3).Distinct().Count() != 1 ||
-                    ReferenceEquals(state.Contexts[0], state.Contexts[3]))
-                    throw new InvalidOperationException("Nested operation frames must share one context mapper per root call.");
+                      MappingOperation.Create, MappingOperation.Create, MappingOperation.Update }))
+                    throw new InvalidOperationException("The child received the wrong operation.");
 
                 foreach (var context in state.Contexts.Distinct())
                 {

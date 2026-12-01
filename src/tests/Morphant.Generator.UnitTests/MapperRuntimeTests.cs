@@ -358,10 +358,12 @@ internal sealed class MapperRuntimeTests
             Assert.That(nestedCalls[0].Previous, Is.Null);
             Assert.That(nestedCalls[1].Previous, Is.Null);
             Assert.That(nestedCalls[2].Previous, Is.Not.Null);
-            Assert.That(
-                nestedCalls.All(call =>
-                    ReferenceEquals(call.Mapper, capturedScopedMapper)),
-                Is.True);
+            foreach (var call in nestedCalls)
+            {
+                Assert.That(
+                    () => call.Mapper.Map<ChildSource, ChildDestination>(new ChildSource(1)),
+                    Throws.TypeOf<MappingScopeCompletedException>());
+            }
             Assert.That(
                 outerOperationAfterNestedCalls,
                 Is.EqualTo(MappingOperation.Create));
@@ -431,12 +433,22 @@ internal sealed class MapperRuntimeTests
     public void Completes_the_scope_when_the_root_mapping_throws()
     {
         IMapper? capturedScopedMapper = null;
+        IMapper? childView = null;
         using var provider = new ServiceCollection()
+            .AddSingleton<ITypeMapper<int, int>>(
+                new DelegateTypeMapper<int, int>(
+                    (value, context) =>
+                    {
+                        childView = context.Mapper;
+                        return value;
+                    },
+                    (_, destination, _) => destination))
             .AddSingleton<ITypeMapper<FailingSource, Destination>>(
                 new DelegateTypeMapper<FailingSource, Destination>(
                     (_, context) =>
                     {
                         capturedScopedMapper = context.Mapper;
+                        context.Mapper.Map<int, int>(1);
                         throw new TestException();
                     },
                     (_, _, _) => throw new TestException()))
@@ -449,6 +461,8 @@ internal sealed class MapperRuntimeTests
         Assert.That(
             () => capturedScopedMapper!
                 .Map<FailingSource, Destination>(new FailingSource()),
+            Throws.TypeOf<MappingScopeCompletedException>());
+        Assert.That(() => childView!.Map<int, int>(1),
             Throws.TypeOf<MappingScopeCompletedException>());
     }
 
