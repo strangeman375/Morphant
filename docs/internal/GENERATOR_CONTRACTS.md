@@ -154,10 +154,14 @@ generated-source expectations. Follow the general principles in
 
 ## Runtime compatibility
 
-- Standalone nested calls use the exact pairs reported by the generated
-  `TypeMapper.Supports` override. For an `ITypeMapper<,>` implemented
-  independently of `TypeMapper`, only the exact pair selected at the
-  top-level call is available for nested lookup.
+- Generated nested calls and callbacks use `context.Mapper`. The current
+  instance handles exact pairs reported by `TypeMapper.Supports`, including
+  inherited implementations. An independent `ITypeMapper<,>` handles its
+  selected exact pair. Resolve other pairs from the application provider on
+  each call, or report a missing mapping in standalone mode.
+- Bind each nested context to the executing mapper and the operation actually
+  invoked. Reuse its bound mapper for local calls. All bound mappers share
+  the lifetime of the top-level call, including when it throws.
 - Generated code records no Morphant version. `MORPH0063` reads the
   `major.minor` line from each referenced assembly's reference to the detected
   runtime: before 1.0 it must equal the runtime line; from 1.0 the major must

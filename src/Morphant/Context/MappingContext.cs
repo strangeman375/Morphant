@@ -35,7 +35,8 @@ public readonly struct MappingContext
         : throw new InvalidMappingContextException();
 
     /// <summary>
-    /// Gets the mapper bound to the current mapping scope.
+    /// Gets the mapper for nested calls. It uses the current mapper's exact
+    /// pairs first, then looks up external pairs when DI is available.
     /// </summary>
     /// <remarks>
     /// Use only during the current top-level mapping call. Do not retain it or

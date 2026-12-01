@@ -5,91 +5,35 @@ namespace Morphant.Context;
 internal sealed class MappingScope
 {
     private readonly IServiceProvider? _serviceProvider;
-    private readonly object? _standaloneMapper;
-    private readonly Type? _standaloneSourceType;
-    private readonly Type? _standaloneDestinationType;
     private bool _isCompleted;
 
-    public MappingScope(IServiceProvider serviceProvider)
+    public MappingScope(IServiceProvider? serviceProvider = null)
     {
         _serviceProvider = serviceProvider;
-        Mapper = new ScopedMapper(this);
     }
 
-    private MappingScope(
-        object standaloneMapper,
-        Type sourceType,
-        Type destinationType)
-    {
-        _standaloneMapper = standaloneMapper;
-        _standaloneSourceType = sourceType;
-        _standaloneDestinationType = destinationType;
-        Mapper = new ScopedMapper(this);
-    }
-
-    public static MappingScope CreateStandalone<TSource, TDestination>(
+    public MappingContext Bind<TSource, TDestination>(
+        MappingOperation operation,
         ITypeMapper<TSource, TDestination> mapper) =>
-        new(
-            mapper,
-            typeof(TSource),
-            typeof(TDestination));
-
-    public IMapper Mapper { get; }
-
-    public TDestination Map<TSource, TDestination>(TSource? source)
-    {
-        const MappingOperation operation = MappingOperation.Create;
-        ThrowIfCompleted<TSource, TDestination>(operation);
-
-        return Resolve<TSource, TDestination>(operation).Create(
-            source,
-            new MappingContext(operation, Mapper));
-    }
-
-    public TDestination Map<TSource, TDestination>(
-        TSource? source,
-        TDestination? destination)
-    {
-        const MappingOperation operation = MappingOperation.Update;
-        ThrowIfCompleted<TSource, TDestination>(operation);
-
-        return Resolve<TSource, TDestination>(operation).Update(
-            source,
-            destination,
-            new MappingContext(operation, Mapper));
-    }
+        new(operation, new ScopedMapper<TSource, TDestination>(this, mapper));
 
     public void Complete() => _isCompleted = true;
 
-    private ITypeMapper<TSource, TDestination>
-        Resolve<TSource, TDestination>(MappingOperation operation)
+    public ITypeMapper<TSource, TDestination> Resolve<TSource, TDestination>(
+        MappingOperation operation,
+        out MappingContext context)
     {
-        if (_standaloneMapper is { } standaloneMapper)
+        if (_serviceProvider is null)
         {
-            var sourceType = typeof(TSource);
-            var destinationType = typeof(TDestination);
-            var isDeclared =
-                standaloneMapper is TypeMapper typeMapper
-                    ? typeMapper.Supports(sourceType, destinationType)
-                    : sourceType == _standaloneSourceType &&
-                      destinationType == _standaloneDestinationType;
-
-            if (isDeclared &&
-                standaloneMapper is
-                    ITypeMapper<TSource, TDestination> mapper)
-            {
-                return mapper;
-            }
-
             throw MappingNotFoundException.ForStandalone(
                 operation,
-                sourceType,
-                destinationType);
+                typeof(TSource),
+                typeof(TDestination));
         }
 
         var serviceType =
             typeof(IEnumerable<ITypeMapper<TSource, TDestination>>);
-        var service = _serviceProvider!.GetService(serviceType);
+        var service = _serviceProvider.GetService(serviceType);
 
         if (service is not
             IEnumerable<ITypeMapper<TSource, TDestination>> candidates)
@@ -128,6 +72,7 @@ internal sealed class MappingScope
                 typeof(TDestination));
         }
 
+        context = Bind(operation, candidate);
         return candidate;
     }
 
@@ -143,21 +88,50 @@ internal sealed class MappingScope
         }
     }
 
-    private sealed class ScopedMapper : IMapper
+    private sealed class ScopedMapper<TCurrentSource, TCurrentDestination> : IMapper
     {
         private readonly MappingScope _scope;
+        private readonly ITypeMapper<TCurrentSource, TCurrentDestination> _current;
 
-        public ScopedMapper(MappingScope scope)
+        public ScopedMapper(
+            MappingScope scope,
+            ITypeMapper<TCurrentSource, TCurrentDestination> current)
         {
             _scope = scope;
+            _current = current;
         }
 
-        public TDestination Map<TSource, TDestination>(TSource? source) =>
-            _scope.Map<TSource, TDestination>(source);
+        public TDestination Map<TSource, TDestination>(TSource? source)
+        {
+            var mapper = Resolve<TSource, TDestination>(MappingOperation.Create, out var context);
+            return mapper.Create(source, context);
+        }
 
         public TDestination Map<TSource, TDestination>(
             TSource? source,
-            TDestination? destination) =>
-            _scope.Map(source, destination);
+            TDestination? destination)
+        {
+            var mapper = Resolve<TSource, TDestination>(MappingOperation.Update, out var context);
+            return mapper.Update(source, destination, context);
+        }
+
+        private ITypeMapper<TSource, TDestination> Resolve<TSource, TDestination>(
+            MappingOperation operation,
+            out MappingContext context)
+        {
+            _scope.ThrowIfCompleted<TSource, TDestination>(operation);
+
+            if (_current is ITypeMapper<TSource, TDestination> local &&
+                (_current is TypeMapper generated
+                    ? generated.Supports(typeof(TSource), typeof(TDestination))
+                    : typeof(TSource) == typeof(TCurrentSource) &&
+                      typeof(TDestination) == typeof(TCurrentDestination)))
+            {
+                context = new MappingContext(operation, this);
+                return local;
+            }
+
+            return _scope.Resolve<TSource, TDestination>(operation, out context);
+        }
     }
 }

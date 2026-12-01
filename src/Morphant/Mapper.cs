@@ -4,7 +4,7 @@ using Morphant.Exceptions;
 namespace Morphant;
 
 /// <summary>
-/// Maps exact source/destination pairs registered with dependency injection.
+/// Maps exact source/destination pairs.
 /// </summary>
 /// <seealso href="https://github.com/strangeman375/Morphant/blob/main/docs/create-and-update.md"/>
 public interface IMapper
@@ -74,7 +74,8 @@ public sealed class Mapper : IMapper
 
         try
         {
-            return scope.Mapper.Map<TSource, TDestination>(source);
+            var mapper = scope.Resolve<TSource, TDestination>(MappingOperation.Create, out var context);
+            return mapper.Create(source, context);
         }
         finally
         {
@@ -91,7 +92,8 @@ public sealed class Mapper : IMapper
 
         try
         {
-            return scope.Mapper.Map(source, destination);
+            var mapper = scope.Resolve<TSource, TDestination>(MappingOperation.Update, out var context);
+            return mapper.Update(source, destination, context);
         }
         finally
         {

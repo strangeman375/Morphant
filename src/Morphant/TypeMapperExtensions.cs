@@ -40,15 +40,13 @@ public static class TypeMapperExtensions
             throw new ArgumentNullException(nameof(mapper));
         }
 
-        var scope = MappingScope.CreateStandalone(mapper);
+        var scope = new MappingScope();
 
         try
         {
             return mapper.Create(
                 source,
-                new MappingContext(
-                    MappingOperation.Create,
-                    scope.Mapper));
+                scope.Bind(MappingOperation.Create, mapper));
         }
         finally
         {
@@ -86,16 +84,14 @@ public static class TypeMapperExtensions
             throw new ArgumentNullException(nameof(mapper));
         }
 
-        var scope = MappingScope.CreateStandalone(mapper);
+        var scope = new MappingScope();
 
         try
         {
             return mapper.Update(
                 source,
                 destination,
-                new MappingContext(
-                    MappingOperation.Update,
-                    scope.Mapper));
+                scope.Bind(MappingOperation.Update, mapper));
         }
         finally
         {
