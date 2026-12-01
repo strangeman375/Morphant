@@ -49,6 +49,8 @@ See [current limitations](docs/limitations.md) for features not yet included.
 
 ### Fixed
 
+- `ForDerived` matches boxed value tuples by their type, including tuples
+  with null elements. Update supports named nullable tuple destinations.
 - Update a mapping after edits to the types selected by `IncludeMembers`,
   including selectors inherited through `IncludeBase` or chained after `Members`.
 
