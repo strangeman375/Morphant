@@ -184,10 +184,14 @@ namespace TestCase
 
             var reads = 0;
 
-            global::Morphant.RuntimeSupport.MappingHelpers.UpdateInPlace(
-                result.Child,
-                () => source.ReadChild(ref reads),
-                context);
+            if (result.Child is { } childDestination)
+            {
+                var childSource = source.ReadChild(ref reads);
+
+                _ = context.Mapper.Map<global::TestCase.ChildSource, global::TestCase.ChildDestination>(
+                    childSource,
+                    destination: childDestination);
+            }
 
             return result;
         }
@@ -199,10 +203,14 @@ namespace TestCase
         {
             var reads = 0;
 
-            global::Morphant.RuntimeSupport.MappingHelpers.UpdateInPlace(
-                destination.Child,
-                () => source.ReadChild(ref reads),
-                context);
+            if (destination.Child is { } childDestination)
+            {
+                var childSource = source.ReadChild(ref reads);
+
+                _ = context.Mapper.Map<global::TestCase.ChildSource, global::TestCase.ChildDestination>(
+                    childSource,
+                    destination: childDestination);
+            }
 
             return destination;
         }

@@ -186,11 +186,14 @@ namespace TestCase
                 return default!;
             }
 
-            global::Morphant.RuntimeSupport.MappingHelpers.UpdateInPlace(
-                result.Item1,
-                source,
-                static s => s.Child,
-                context);
+            if (result.Item1 is { } item1Destination)
+            {
+                var childSource = source.Child;
+
+                _ = context.Mapper.Map<global::TestCase.ChildSource, global::TestCase.ChildDestination>(
+                    childSource,
+                    destination: item1Destination);
+            }
 
             return result;
         }
@@ -207,11 +210,14 @@ namespace TestCase
                 return default!;
             }
 
-            global::Morphant.RuntimeSupport.MappingHelpers.UpdateInPlace(
-                result.Item1,
-                source,
-                static s => s.Child,
-                context);
+            if (result.Item1 is { } item1Destination)
+            {
+                var childSource = source.Child;
+
+                _ = context.Mapper.Map<global::TestCase.ChildSource, global::TestCase.ChildDestination>(
+                    childSource,
+                    destination: item1Destination);
+            }
 
             return result;
         }

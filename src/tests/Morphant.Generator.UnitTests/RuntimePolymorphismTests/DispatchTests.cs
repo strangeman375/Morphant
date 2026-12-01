@@ -138,25 +138,33 @@ namespace TestCase
             switch (source)
             {
                 case global::TestCase.Dog polymorphicSource:
-                    result = global::Morphant.RuntimeSupport.MappingHelpers.UpdateDerived<
-                        global::TestCase.Animal,
-                        global::TestCase.AnimalDto,
-                        global::TestCase.Dog,
-                        global::TestCase.DogDto>(
-                        polymorphicSource,
-                        destination,
-                        context);
+                    if (destination is not (null or global::TestCase.DogDto))
+                    {
+                        throw global::Morphant.Exceptions.PolymorphicDestinationTypeMismatchException.CreateForUpdate<
+                            global::TestCase.Animal,
+                            global::TestCase.AnimalDto,
+                            global::TestCase.Dog,
+                            global::TestCase.DogDto>(
+                            polymorphicSource,
+                            destination);
+                    }
+
+                    result = context.Mapper.Map<global::TestCase.Dog, global::TestCase.DogDto>(polymorphicSource, (global::TestCase.DogDto?)destination);
                     return true;
 
                 case global::TestCase.Cat polymorphicSource:
-                    result = global::Morphant.RuntimeSupport.MappingHelpers.UpdateDerived<
-                        global::TestCase.Animal,
-                        global::TestCase.AnimalDto,
-                        global::TestCase.Cat,
-                        global::TestCase.CatDto>(
-                        polymorphicSource,
-                        destination,
-                        context);
+                    if (destination is not (null or global::TestCase.CatDto))
+                    {
+                        throw global::Morphant.Exceptions.PolymorphicDestinationTypeMismatchException.CreateForUpdate<
+                            global::TestCase.Animal,
+                            global::TestCase.AnimalDto,
+                            global::TestCase.Cat,
+                            global::TestCase.CatDto>(
+                            polymorphicSource,
+                            destination);
+                    }
+
+                    result = context.Mapper.Map<global::TestCase.Cat, global::TestCase.CatDto>(polymorphicSource, (global::TestCase.CatDto?)destination);
                     return true;
 
                 default:
@@ -398,14 +406,18 @@ namespace TestCase
             switch (source)
             {
                 case global::TestCase.Dog polymorphicSource:
-                    result = global::Morphant.RuntimeSupport.MappingHelpers.UpdateDerived<
-                        global::TestCase.Animal,
-                        global::TestCase.AnimalDto,
-                        global::TestCase.Dog,
-                        global::TestCase.DogDto>(
-                        polymorphicSource,
-                        destination,
-                        context);
+                    if (destination is not (null or global::TestCase.DogDto))
+                    {
+                        throw global::Morphant.Exceptions.PolymorphicDestinationTypeMismatchException.CreateForUpdate<
+                            global::TestCase.Animal,
+                            global::TestCase.AnimalDto,
+                            global::TestCase.Dog,
+                            global::TestCase.DogDto>(
+                            polymorphicSource,
+                            destination);
+                    }
+
+                    result = context.Mapper.Map<global::TestCase.Dog, global::TestCase.DogDto>(polymorphicSource, (global::TestCase.DogDto?)destination);
                     return true;
 
                 case { } when source.GetType() !=
@@ -585,26 +597,34 @@ namespace TestCase
             {
                 case global::TestCase.IWorking polymorphicSource
                     when source is not global::TestCase.IPet:
-                    result = global::Morphant.RuntimeSupport.MappingHelpers.UpdateDerived<
-                        global::TestCase.IRoot,
-                        global::TestCase.RootDto,
-                        global::TestCase.IWorking,
-                        global::TestCase.WorkingDto>(
-                        polymorphicSource,
-                        destination,
-                        context);
+                    if (destination is not (null or global::TestCase.WorkingDto))
+                    {
+                        throw global::Morphant.Exceptions.PolymorphicDestinationTypeMismatchException.CreateForUpdate<
+                            global::TestCase.IRoot,
+                            global::TestCase.RootDto,
+                            global::TestCase.IWorking,
+                            global::TestCase.WorkingDto>(
+                            polymorphicSource,
+                            destination);
+                    }
+
+                    result = context.Mapper.Map<global::TestCase.IWorking, global::TestCase.WorkingDto>(polymorphicSource, (global::TestCase.WorkingDto?)destination);
                     return true;
 
                 case global::TestCase.IPet polymorphicSource
                     when source is not global::TestCase.IWorking:
-                    result = global::Morphant.RuntimeSupport.MappingHelpers.UpdateDerived<
-                        global::TestCase.IRoot,
-                        global::TestCase.RootDto,
-                        global::TestCase.IPet,
-                        global::TestCase.PetDto>(
-                        polymorphicSource,
-                        destination,
-                        context);
+                    if (destination is not (null or global::TestCase.PetDto))
+                    {
+                        throw global::Morphant.Exceptions.PolymorphicDestinationTypeMismatchException.CreateForUpdate<
+                            global::TestCase.IRoot,
+                            global::TestCase.RootDto,
+                            global::TestCase.IPet,
+                            global::TestCase.PetDto>(
+                            polymorphicSource,
+                            destination);
+                    }
+
+                    result = context.Mapper.Map<global::TestCase.IPet, global::TestCase.PetDto>(polymorphicSource, (global::TestCase.PetDto?)destination);
                     return true;
 
                 case { } when source is global::TestCase.IWorking ||

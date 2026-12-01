@@ -444,19 +444,35 @@ namespace TestCase
 
             var reads = 0;
 
-            global::Morphant.RuntimeSupport.MappingHelpers.UpdateInPlace<
-                global::TestCase.ChildSource,
-                global::TestCase.ChildDestination,
-                global::TestCase.IChildDestination>(
-                result.Existing,
-                () => source.ReadChild(ref reads),
-                context);
+            if (result.Existing is { } existingDestination)
+            {
+                var childSource = source.ReadChild(ref reads);
+                var nestedDestination = existingDestination switch
+                {
+                    global::TestCase.ChildDestination compatibleExisting => compatibleExisting,
+                    var incompatibleExisting => throw
+                        global::Morphant.Exceptions
+                            .NestedDestinationTypeMismatchException
+                            .Create<
+                                global::TestCase.ChildSource,
+                                global::TestCase.ChildDestination>(
+                                global::Morphant.Context.MappingOperation.Update,
+                                incompatibleExisting),
+                };
 
-            global::Morphant.RuntimeSupport.MappingHelpers.UpdateInPlace(
-                result.Empty,
-                source,
-                static s => global::TestCase.TestMapper.ThrowIfEvaluated(s),
-                context);
+                _ = context.Mapper.Map<global::TestCase.ChildSource, global::TestCase.ChildDestination>(
+                    childSource,
+                    destination: nestedDestination);
+            }
+
+            if (result.Empty is { } emptyDestination)
+            {
+                var childSource = global::TestCase.TestMapper.ThrowIfEvaluated(source);
+
+                _ = context.Mapper.Map<global::TestCase.ChildSource, global::TestCase.ChildDestination>(
+                    childSource,
+                    destination: emptyDestination);
+            }
 
             return result;
         }
@@ -468,19 +484,35 @@ namespace TestCase
         {
             var reads = 0;
 
-            global::Morphant.RuntimeSupport.MappingHelpers.UpdateInPlace<
-                global::TestCase.ChildSource,
-                global::TestCase.ChildDestination,
-                global::TestCase.IChildDestination>(
-                destination.Existing,
-                () => source.ReadChild(ref reads),
-                context);
+            if (destination.Existing is { } existingDestination)
+            {
+                var childSource = source.ReadChild(ref reads);
+                var nestedDestination = existingDestination switch
+                {
+                    global::TestCase.ChildDestination compatibleExisting => compatibleExisting,
+                    var incompatibleExisting => throw
+                        global::Morphant.Exceptions
+                            .NestedDestinationTypeMismatchException
+                            .Create<
+                                global::TestCase.ChildSource,
+                                global::TestCase.ChildDestination>(
+                                global::Morphant.Context.MappingOperation.Update,
+                                incompatibleExisting),
+                };
 
-            global::Morphant.RuntimeSupport.MappingHelpers.UpdateInPlace(
-                destination.Empty,
-                source,
-                static s => global::TestCase.TestMapper.ThrowIfEvaluated(s),
-                context);
+                _ = context.Mapper.Map<global::TestCase.ChildSource, global::TestCase.ChildDestination>(
+                    childSource,
+                    destination: nestedDestination);
+            }
+
+            if (destination.Empty is { } emptyDestination)
+            {
+                var childSource = global::TestCase.TestMapper.ThrowIfEvaluated(source);
+
+                _ = context.Mapper.Map<global::TestCase.ChildSource, global::TestCase.ChildDestination>(
+                    childSource,
+                    destination: emptyDestination);
+            }
 
             return destination;
         }

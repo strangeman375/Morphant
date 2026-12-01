@@ -438,21 +438,35 @@ namespace TestCase
         {
             var result = new global::TestCase.Destination();
 
-            global::Morphant.RuntimeSupport.MappingHelpers.UpdateInPlace<
-                global::TestCase.Source,
-                global::TestCase.ChildSource,
-                global::TestCase.ChildDestination,
-                global::TestCase.IChildDestination>(
-                result.Existing,
-                source,
-                static s => s.Child,
-                context);
+            if (result.Existing is { } existingDestination)
+            {
+                var childSource = source.Child;
+                var nestedDestination = existingDestination switch
+                {
+                    global::TestCase.ChildDestination compatibleExisting => compatibleExisting,
+                    var incompatibleExisting => throw
+                        global::Morphant.Exceptions
+                            .NestedDestinationTypeMismatchException
+                            .Create<
+                                global::TestCase.ChildSource,
+                                global::TestCase.ChildDestination>(
+                                global::Morphant.Context.MappingOperation.Update,
+                                incompatibleExisting),
+                };
 
-            global::Morphant.RuntimeSupport.MappingHelpers.UpdateInPlace(
-                result.Empty,
-                source,
-                static s => global::TestCase.TestMapper.ThrowIfEvaluated(s),
-                context);
+                _ = context.Mapper.Map<global::TestCase.ChildSource, global::TestCase.ChildDestination>(
+                    childSource,
+                    destination: nestedDestination);
+            }
+
+            if (result.Empty is { } emptyDestination)
+            {
+                var childSource = global::TestCase.TestMapper.ThrowIfEvaluated(source);
+
+                _ = context.Mapper.Map<global::TestCase.ChildSource, global::TestCase.ChildDestination>(
+                    childSource,
+                    destination: emptyDestination);
+            }
 
             return result;
         }
@@ -462,21 +476,35 @@ namespace TestCase
             global::TestCase.Destination destination,
             global::Morphant.Context.MappingContext context)
         {
-            global::Morphant.RuntimeSupport.MappingHelpers.UpdateInPlace<
-                global::TestCase.Source,
-                global::TestCase.ChildSource,
-                global::TestCase.ChildDestination,
-                global::TestCase.IChildDestination>(
-                destination.Existing,
-                source,
-                static s => s.Child,
-                context);
+            if (destination.Existing is { } existingDestination)
+            {
+                var childSource = source.Child;
+                var nestedDestination = existingDestination switch
+                {
+                    global::TestCase.ChildDestination compatibleExisting => compatibleExisting,
+                    var incompatibleExisting => throw
+                        global::Morphant.Exceptions
+                            .NestedDestinationTypeMismatchException
+                            .Create<
+                                global::TestCase.ChildSource,
+                                global::TestCase.ChildDestination>(
+                                global::Morphant.Context.MappingOperation.Update,
+                                incompatibleExisting),
+                };
 
-            global::Morphant.RuntimeSupport.MappingHelpers.UpdateInPlace(
-                destination.Empty,
-                source,
-                static s => global::TestCase.TestMapper.ThrowIfEvaluated(s),
-                context);
+                _ = context.Mapper.Map<global::TestCase.ChildSource, global::TestCase.ChildDestination>(
+                    childSource,
+                    destination: nestedDestination);
+            }
+
+            if (destination.Empty is { } emptyDestination)
+            {
+                var childSource = global::TestCase.TestMapper.ThrowIfEvaluated(source);
+
+                _ = context.Mapper.Map<global::TestCase.ChildSource, global::TestCase.ChildDestination>(
+                    childSource,
+                    destination: emptyDestination);
+            }
 
             return destination;
         }

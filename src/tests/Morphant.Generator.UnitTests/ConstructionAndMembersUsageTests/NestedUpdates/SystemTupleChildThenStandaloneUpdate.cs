@@ -177,11 +177,14 @@ namespace TestCase
                 item1: new global::TestCase.ChildDestination(),
                 item2: 7);
 
-            global::Morphant.RuntimeSupport.MappingHelpers.UpdateInPlace(
-                result.Item1,
-                source,
-                static s => s.Child,
-                context);
+            if (result.Item1 is { } item1Destination)
+            {
+                var childSource = source.Child;
+
+                _ = context.Mapper.Map<global::TestCase.ChildSource, global::TestCase.ChildDestination>(
+                    childSource,
+                    destination: item1Destination);
+            }
 
             return result;
         }
@@ -191,11 +194,14 @@ namespace TestCase
             global::System.Tuple<global::TestCase.ChildDestination, int> destination,
             global::Morphant.Context.MappingContext context)
         {
-            global::Morphant.RuntimeSupport.MappingHelpers.UpdateInPlace(
-                destination.Item1,
-                source,
-                static s => s.Child,
-                context);
+            if (destination.Item1 is { } item1Destination)
+            {
+                var childSource = source.Child;
+
+                _ = context.Mapper.Map<global::TestCase.ChildSource, global::TestCase.ChildDestination>(
+                    childSource,
+                    destination: item1Destination);
+            }
 
             return destination;
         }

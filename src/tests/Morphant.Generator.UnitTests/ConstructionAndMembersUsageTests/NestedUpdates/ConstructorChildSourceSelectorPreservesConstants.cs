@@ -185,11 +185,14 @@ namespace TestCase
 
             const int value = 7;
 
-            global::Morphant.RuntimeSupport.MappingHelpers.UpdateInPlace(
-                result.Child,
-                source,
-                static s => s.ReadChild(value),
-                context);
+            if (result.Child is { } childDestination)
+            {
+                var childSource = source.ReadChild(value);
+
+                _ = context.Mapper.Map<global::TestCase.ChildSource, global::TestCase.ChildDestination>(
+                    childSource,
+                    destination: childDestination);
+            }
 
             return result;
         }
@@ -201,11 +204,14 @@ namespace TestCase
         {
             const int value = 7;
 
-            global::Morphant.RuntimeSupport.MappingHelpers.UpdateInPlace(
-                destination.Child,
-                source,
-                static s => s.ReadChild(value),
-                context);
+            if (destination.Child is { } childDestination)
+            {
+                var childSource = source.ReadChild(value);
+
+                _ = context.Mapper.Map<global::TestCase.ChildSource, global::TestCase.ChildDestination>(
+                    childSource,
+                    destination: childDestination);
+            }
 
             return destination;
         }
