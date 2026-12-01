@@ -325,6 +325,8 @@ generated-source expectations. Follow the general principles in
   invoking the branch. Pass null only when the branch destination can
   represent it, including for closed type arguments. Return the branch
   result and keep value destinations typed without intermediate boxing.
+  Match tuple sources and destinations by their CLR value-tuple type,
+  independently of their element names and values.
 - Omit redundant `else` blocks after terminating generated mapping branches
   when the continuation does not need its own declaration scope. Preserve
   conditional execution and user-written local scopes.

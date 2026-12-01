@@ -65,6 +65,18 @@ internal static class TypeMapperMappingTypePolicy
         return builder.ToString();
     }
 
+    public static string GetGeneratedTypePatternName(ITypeSymbol type)
+    {
+        // Tuple syntax in a pattern deconstructs the input.
+        if (type is INamedTypeSymbol { IsTupleType: true, Arity: > 1 } tuple)
+        {
+            var arguments = tuple.TypeArguments.Select(GetGeneratedTypeName);
+            return "global::System.ValueTuple<" + string.Join(", ", arguments) + ">";
+        }
+
+        return GetGeneratedRuntimeTypeName(type);
+    }
+
     public static string GetGeneratedNonNullDestinationTypeName(
         ITypeSymbol type)
     {

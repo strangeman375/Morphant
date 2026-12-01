@@ -1243,7 +1243,7 @@ internal static class TypeMapperModelBuilder
                     mapping.SourceType),
                 TypeMapperMappingTypePolicy.GetGeneratedRuntimeTypeName(
                     mapping.SourceType),
-                TypeMapperMappingTypePolicy.GetGeneratedRuntimeTypeName(
+                TypeMapperMappingTypePolicy.GetGeneratedTypePatternName(
                     GetRuntimeMatchType(mapping.SourceType)),
                 TypeMapperMappingTypePolicy.GetGeneratedTypeName(
                     mapping.DestinationType),
@@ -1251,7 +1251,7 @@ internal static class TypeMapperModelBuilder
                     mapping.DestinationType),
                 TypeMapperMappingTypePolicy.GetGeneratedRuntimeTypeName(
                     mapping.DestinationType),
-                TypeMapperMappingTypePolicy.GetGeneratedRuntimeTypeName(
+                TypeMapperMappingTypePolicy.GetGeneratedTypePatternName(
                     destinationMatchType),
                 mapping.DestinationType is { IsReferenceType: false, IsValueType: false }
                     ? null

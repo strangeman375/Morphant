@@ -37,6 +37,19 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.GenericBranchDes
                 .UnknownDerivedTypeHandling(UnknownDerivedTypeHandling.Throw);
     }
 
+    [MorphantMapper]
+    public partial class TupleSourceMapper : TypeMapper
+    {
+        protected override void Configure(MapperBuilder builder)
+        {
+            builder.Map<object, string>()
+                .ForDerived<(string? Name, int Count), string>()
+                .UnknownDerivedTypeHandling(UnknownDerivedTypeHandling.Throw);
+            builder.Map<(string? Name, int Count), string>()
+                .Convert(source => source.Name ?? "unnamed");
+        }
+    }
+
     public static class Scenario
     {
         public static void Verify<T>(T existing, T replacement, bool allowsNull) =>
@@ -51,6 +64,18 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.GenericBranchDes
                 Verify<(string? Name, int Count)?>(new NullableTupleMapper(), existing, replacement, true, incompatible);
             else
                 Verify(new TupleMapper(), existing, replacement, false, incompatible);
+        }
+
+        public static void VerifyTupleSource()
+        {
+            ITypeMapper<object, string> mapper = new TupleSourceMapper();
+            object source = ((string?)null, 7);
+            if (mapper.Create(source) != "unnamed" || mapper.Update(source, "old") != "unnamed")
+                throw new InvalidOperationException("The boxed tuple did not select its branch.");
+
+            try { mapper.Create(Tuple.Create("old", 7)); }
+            catch (UnmatchedPolymorphicMappingException) { return; }
+            throw new InvalidOperationException("A reference tuple selected the value tuple branch.");
         }
 
         private static void Verify<T>(ITypeMapper<Animal, object> root, T existing, T replacement,

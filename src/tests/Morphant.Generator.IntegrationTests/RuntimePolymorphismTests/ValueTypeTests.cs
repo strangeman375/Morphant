@@ -17,6 +17,10 @@ internal sealed class ValueTypeTests
         CSharp9.Scenarios.GenericBranchDestination.Scenario.VerifyTuple(nullable);
 
     [Test]
+    public void Selects_a_tuple_source_branch_by_its_boxed_type() =>
+        CSharp9.Scenarios.GenericBranchDestination.Scenario.VerifyTupleSource();
+
+    [Test]
     public void Supports_boxed_sources_destinations_and_nullable_values() =>
         global::Morphant.Generator.IntegrationTests.CSharp9.Scenarios
             .RuntimePolymorphismValues_b82d0008.Scenario.Verify();
