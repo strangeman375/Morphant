@@ -14,7 +14,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.GenericBranchDes
     public partial class AnimalMapper<T> : TypeMapper
     {
         protected override void Configure(MapperBuilder builder) =>
-            builder.Map<Animal, object>()
+            builder.Map<Animal, object?>()
                 .ForDerived<Dog, T>()
                 .UnknownDerivedTypeHandling(UnknownDerivedTypeHandling.Throw);
     }

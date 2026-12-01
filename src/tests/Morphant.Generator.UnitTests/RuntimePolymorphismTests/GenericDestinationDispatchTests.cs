@@ -25,7 +25,7 @@ namespace TestCase
     public partial class TestMapper<T> : TypeMapper
     {
         protected override void Configure(MapperBuilder builder) =>
-            builder.Map<Animal, object>()
+            builder.Map<Animal, object?>()
                 .ForDerived<Dog, T>()
                 .UnknownDerivedTypeHandling(UnknownDerivedTypeHandling.Throw);
     }
