@@ -3,7 +3,7 @@ namespace Morphant.Generator.UnitTests.ConstructionAndMembersUsageTests.NestedUp
 internal sealed partial class NestedUpdatesTests
 {
     [Test]
-    [Description("A source selector retains mutations of a user-written local passed by reference.")]
+    [Description("Evaluating the nested source preserves mutations to a local passed by reference.")]
     public void ConstructorChildSourceSelectorPreservesRefLocal()
     {
         // lang=c#

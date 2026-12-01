@@ -3,7 +3,7 @@ namespace Morphant.Generator.UnitTests.ConstructionAndMembersUsageTests.NestedUp
 internal sealed partial class NestedUpdatesTests
 {
     [Test]
-    [Description("A static selector receives both source and the original operation context.")]
+    [Description("The nested source expression observes the outer mapping operation.")]
     public void ConstructorChildSourceSelectorUsesContext()
     {
         // lang=c#

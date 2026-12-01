@@ -3,7 +3,7 @@ namespace Morphant.Generator.UnitTests.ConstructionAndMembersUsageTests.NestedUp
 internal sealed partial class NestedUpdatesTests
 {
     [Test]
-    [Description("A static selector keeps constant conversions and the selected overload.")]
+    [Description("The nested source expression preserves constant conversions and the selected overload.")]
     public void ConstructorChildSourceSelectorPreservesConstants()
     {
         // lang=c#
