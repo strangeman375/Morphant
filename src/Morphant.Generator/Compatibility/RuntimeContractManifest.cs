@@ -889,7 +889,7 @@ internal static class RuntimeContractManifest
     {
         return HasVariance(
                    symbol,
-                   [VarianceKind.In, VarianceKind.None]) &&
+                   [VarianceKind.None, VarianceKind.None]) &&
                HasMethod(
                    symbol,
                    "Create",

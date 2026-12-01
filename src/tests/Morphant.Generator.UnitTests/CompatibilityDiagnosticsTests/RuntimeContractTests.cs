@@ -170,7 +170,7 @@ namespace Morphant
     {
         var runtime =
             RuntimeContractFixture.Compatible()
-                .WithRevision("4")
+                .WithRevision("5")
                 .CreateReference();
         var result = CompatibilityGeneratorTest.Run(
             LanguageVersion.CSharp9,
@@ -196,6 +196,10 @@ namespace Morphant
     [TestCase(
         RuntimeContractDefect.ConfigureReturnsInt,
         "Morphant.TypeMapper",
+        "has an incompatible shape")]
+    [TestCase(
+        RuntimeContractDefect.ContravariantTypeMapperSource,
+        "Morphant.ITypeMapper`2",
         "has an incompatible shape")]
     [TestCase(
         RuntimeContractDefect.MapUsesIntInsteadOfMappingMode,

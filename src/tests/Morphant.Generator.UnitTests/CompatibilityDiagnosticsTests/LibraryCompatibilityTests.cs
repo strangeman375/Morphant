@@ -334,7 +334,7 @@ namespace BodyUsage
 
     private static PortableExecutableReference Runtime(
         string version,
-        string revision = "5")
+        string revision = "6")
     {
         return RuntimeContractFixture.Compatible()
             .WithRevision(revision)

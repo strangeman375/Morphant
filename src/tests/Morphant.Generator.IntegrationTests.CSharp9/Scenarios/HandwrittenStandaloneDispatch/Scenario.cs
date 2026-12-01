@@ -22,7 +22,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.HandwrittenStand
                 return;
             }
 
-            throw new InvalidOperationException("Nested lookup accepted a pair through source variance.");
+            throw new InvalidOperationException("Nested lookup accepted an undeclared source type.");
         }
 
         private sealed class ManualMapper : ITypeMapper<object, string>

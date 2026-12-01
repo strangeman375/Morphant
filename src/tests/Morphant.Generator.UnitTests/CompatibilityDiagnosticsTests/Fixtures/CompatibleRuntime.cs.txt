@@ -84,7 +84,7 @@ namespace Morphant
         Strict = 4
     }
 
-    public interface ITypeMapper<in TSource, TDestination>
+    public interface ITypeMapper<TSource, TDestination>
     {
         TDestination Create(
             TSource? source,

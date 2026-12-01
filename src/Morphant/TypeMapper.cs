@@ -9,7 +9,9 @@ namespace Morphant;
 /// Maps <typeparamref name="TSource"/> to
 /// <typeparamref name="TDestination"/>.
 /// </summary>
-/// <typeparam name="TSource">The source type.</typeparam>
+/// <typeparam name="TSource">
+/// The declared source type. Calls may pass an instance of a derived type.
+/// </typeparam>
 /// <typeparam name="TDestination">
 /// The destination type. Use a nullable reference type when the mapping can
 /// return null.
@@ -18,7 +20,7 @@ namespace Morphant;
 /// Use <see cref="IMapper"/> or the context-free extensions for direct calls.
 /// </remarks>
 /// <seealso href="https://github.com/strangeman375/Morphant/blob/main/docs/create-and-update.md"/>
-public interface ITypeMapper<in TSource, TDestination>
+public interface ITypeMapper<TSource, TDestination>
 {
     /// <summary>
     /// Runs Create without a supplied destination.

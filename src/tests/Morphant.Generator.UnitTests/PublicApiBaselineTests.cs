@@ -115,13 +115,9 @@ internal sealed class PublicApiBaselineTests
                         constructor.IsFamilyAndAssembly),
                 Is.True);
             Assert.That(
-                typeMapperParameters[0].GenericParameterAttributes &
-                GenericParameterAttributes.VarianceMask,
-                Is.EqualTo(GenericParameterAttributes.Contravariant));
-            Assert.That(
-                typeMapperParameters[1].GenericParameterAttributes &
-                GenericParameterAttributes.VarianceMask,
-                Is.EqualTo(GenericParameterAttributes.None));
+                typeMapperParameters.Select(parameter =>
+                    parameter.GenericParameterAttributes & GenericParameterAttributes.VarianceMask),
+                Is.All.EqualTo(GenericParameterAttributes.None));
             Assert.That(
                 typeof(TypeMapperExtensions).IsDefined(
                     typeof(ExtensionAttribute),

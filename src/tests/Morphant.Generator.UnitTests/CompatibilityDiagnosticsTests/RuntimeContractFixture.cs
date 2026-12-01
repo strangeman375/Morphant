@@ -11,7 +11,7 @@ internal sealed class RuntimeContractFixture
 
     private static int _assemblyIndex;
     private string _source = LoadSource();
-    private string _revision = "5";
+    private string _revision = "6";
 
     private RuntimeContractFixture()
     {
@@ -113,6 +113,9 @@ internal sealed class RuntimeContractFixture
             RuntimeContractDefect.ConfigureReturnsInt => new Replacement(
                 "protected abstract void Configure(MapperBuilder builder);",
                 "protected abstract int Configure(MapperBuilder builder);"),
+            RuntimeContractDefect.ContravariantTypeMapperSource => new Replacement(
+                "public interface ITypeMapper<TSource, TDestination>",
+                "public interface ITypeMapper<in TSource, TDestination>"),
             RuntimeContractDefect.MapUsesIntInsteadOfMappingMode =>
                 new Replacement(
                     "MappingMode value = Morphant.MappingMode.Default",
@@ -199,6 +202,7 @@ internal enum RuntimeContractDefect
     MissingMapperAttribute,
     InternalMapperAttribute,
     ConfigureReturnsInt,
+    ContravariantTypeMapperSource,
     MapUsesIntInsteadOfMappingMode,
     InvalidMappingModeValues,
     InvariantConstructSource,

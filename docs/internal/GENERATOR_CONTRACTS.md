@@ -154,6 +154,9 @@ generated-source expectations. Follow the general principles in
 
 ## Runtime compatibility
 
+- Both type parameters of `ITypeMapper<TSource, TDestination>` are invariant.
+  An inherited pair keeps its implementation when a derived mapper adds a pair
+  for a broader source type.
 - Generated nested calls and callbacks use `context.Mapper`. The current
   instance handles exact pairs reported by `TypeMapper.Supports`, including
   inherited implementations. An independent `ITypeMapper<,>` handles its

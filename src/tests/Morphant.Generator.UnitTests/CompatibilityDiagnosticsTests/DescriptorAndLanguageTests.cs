@@ -20,7 +20,7 @@ internal sealed class DescriptorAndLanguageTests
             "MetadataOnlyRuntime",
 """
 using System.Reflection;
-[assembly: AssemblyMetadata("Morphant.GeneratorContractVersion", "5")]
+[assembly: AssemblyMetadata("Morphant.GeneratorContractVersion", "6")]
 """);
         var diagnostics = new[]
         {

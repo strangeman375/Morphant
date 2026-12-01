@@ -94,12 +94,12 @@ internal sealed class MapperRuntimeTests
     }
 
     [Test]
-    public void Uses_a_contravariant_root_capability_without_widening_nested_lookup()
+    public void Accepts_a_derived_value_for_the_base_pair_and_requires_an_exact_nested_pair()
     {
-        var mapper = new ContravariantTypeMapper();
-        ITypeMapper<DerivedSource, Destination> capability = mapper;
+        var mapper = new BaseSourceMapper();
+        ITypeMapper<BaseSource, Destination> basePair = mapper;
 
-        var result = capability.Create(new DerivedSource());
+        var result = basePair.Create(new DerivedSource());
 
         Assert.Multiple(() =>
         {
@@ -738,7 +738,7 @@ internal sealed class MapperRuntimeTests
             destination ?? new ChildDestination(source?.Value ?? -1);
     }
 
-    private sealed class ContravariantTypeMapper :
+    private sealed class BaseSourceMapper :
         TypeMapper,
         ITypeMapper<BaseSource, Destination>
     {
