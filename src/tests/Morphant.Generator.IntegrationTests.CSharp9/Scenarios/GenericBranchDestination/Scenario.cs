@@ -44,7 +44,8 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.GenericBranchDes
         {
             builder.Map<object, string>()
                 .ForDerived<(string? Name, int Count), string>()
-                .UnknownDerivedTypeHandling(UnknownDerivedTypeHandling.Throw);
+                .UnknownDerivedTypeHandling(UnknownDerivedTypeHandling.Throw)
+                .Convert(_ => "base");
             builder.Map<(string? Name, int Count), string>()
                 .Convert(source => source.Name ?? "unnamed");
         }
