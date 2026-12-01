@@ -66,7 +66,6 @@ internal static class RuntimeContractManifest
             TypeKind.Interface,
             IsTypeMapperInterface),
         Requirement("Morphant.Mapper", TypeKind.Class, IsMapper),
-        Requirement("Morphant.RuntimeSupport.MappingHelpers", TypeKind.Class, IsMappingHelpers),
         EnumRequirement(
             "Morphant.MappingMode",
             ("Default", 0),
@@ -388,6 +387,7 @@ internal static class RuntimeContractManifest
         ExceptionRequirement(
             "Morphant.Exceptions.NestedDestinationTypeMismatchException",
             "Morphant.Exceptions.MappingException",
+            ExceptionFactory("Create", 2, Named("Morphant.Context.MappingOperation"), Object),
             Constructor(
                 Named("Morphant.Context.MappingOperation"),
                 SystemType,
@@ -411,6 +411,7 @@ internal static class RuntimeContractManifest
         ExceptionRequirement(
             "Morphant.Exceptions.PolymorphicDestinationTypeMismatchException",
             "Morphant.Exceptions.MappingException",
+            ExceptionFactory("CreateForUpdate", 4, MethodTypeParameter(2), Object),
             Constructor(
                 Named("Morphant.Context.MappingOperation"),
                 SystemType,
@@ -1036,42 +1037,6 @@ internal static class RuntimeContractManifest
                HasScopeExtension(symbol, "Update", includeDestination: true);
     }
 
-    private static bool IsMappingHelpers(INamedTypeSymbol symbol) =>
-        symbol.IsStatic &&
-        HasMethod(symbol, "UpdateInPlace", Accessibility.Public, isStatic: true, arity: 3, Void,
-            [Parameter(MethodTypeParameter(2)), Parameter(MethodTypeParameter(0)),
-                Parameter(Named("System.Func`2", MethodTypeParameter(0), MethodTypeParameter(1))),
-                Parameter(Named("Morphant.Context.MappingContext"))],
-            method => method.TypeParameters[2].HasReferenceTypeConstraint &&
-                !HasConstraints(method.TypeParameters[0]) && !HasConstraints(method.TypeParameters[1])) &&
-        HasMethod(symbol, "UpdateInPlace", Accessibility.Public, isStatic: true, arity: 2, Void,
-            [Parameter(MethodTypeParameter(1)), Parameter(Named("System.Func`1", MethodTypeParameter(0))),
-                Parameter(Named("Morphant.Context.MappingContext"))],
-            method => method.TypeParameters[1].HasReferenceTypeConstraint &&
-                !HasConstraints(method.TypeParameters[0])) &&
-        HasMethod(symbol, "UpdateInPlace", Accessibility.Public, isStatic: true, arity: 4, Void,
-            [Parameter(MethodTypeParameter(3)), Parameter(MethodTypeParameter(0)),
-                Parameter(Named("System.Func`2", MethodTypeParameter(0), MethodTypeParameter(1))),
-                Parameter(Named("Morphant.Context.MappingContext"))],
-            method => method.TypeParameters[3].HasReferenceTypeConstraint &&
-                method.TypeParameters.Take(3).All(parameter => !HasConstraints(parameter))) &&
-        HasMethod(symbol, "UpdateInPlace", Accessibility.Public, isStatic: true, arity: 3, Void,
-            [Parameter(MethodTypeParameter(2)), Parameter(Named("System.Func`1", MethodTypeParameter(0))),
-                Parameter(Named("Morphant.Context.MappingContext"))],
-            method => method.TypeParameters[2].HasReferenceTypeConstraint &&
-                method.TypeParameters.Take(2).All(parameter => !HasConstraints(parameter))) &&
-        HasMethod(symbol, "UpdateDerived", Accessibility.Public, isStatic: true, arity: 4, MethodTypeParameter(3),
-            [Parameter(MethodTypeParameter(2)), Parameter(MethodTypeParameter(1)),
-                Parameter(Named("Morphant.Context.MappingContext"))],
-            method => method.TypeParameters[1].HasReferenceTypeConstraint &&
-                !HasConstraints(method.TypeParameters[0]) && !HasConstraints(method.TypeParameters[2]) &&
-                !HasConstraints(method.TypeParameters[3]));
-
-    private static bool HasConstraints(ITypeParameterSymbol parameter) =>
-        parameter.HasReferenceTypeConstraint || parameter.HasValueTypeConstraint ||
-        parameter.HasConstructorConstraint || parameter.HasNotNullConstraint ||
-        parameter.HasUnmanagedTypeConstraint || !parameter.ConstraintTypes.IsEmpty;
-
     private static bool HasScopeExtension(
         INamedTypeSymbol symbol,
         string name,
@@ -1330,6 +1295,19 @@ internal static class RuntimeContractManifest
                 isStatic: false,
                 type));
     }
+
+    private static MemberRequirement ExceptionFactory(
+        string name,
+        int arity,
+        params TypePattern[] parameterTypes) =>
+        new(symbol => HasMethod(
+            symbol, name, Accessibility.Public, isStatic: true, arity,
+            Named(GetFullMetadataName(symbol)),
+            parameterTypes.Select(static type => Parameter(type)).ToArray(),
+            method => method.TypeParameters.All(parameter =>
+                !parameter.HasReferenceTypeConstraint && !parameter.HasValueTypeConstraint &&
+                !parameter.HasConstructorConstraint && !parameter.HasNotNullConstraint &&
+                !parameter.HasUnmanagedTypeConstraint && parameter.ConstraintTypes.IsEmpty)));
 
     private static ParameterRequirement Parameter(
         TypePattern type,

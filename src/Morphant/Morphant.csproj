@@ -30,7 +30,7 @@
 
     <ItemGroup>
         <AssemblyMetadata Include="Morphant.GeneratorContractVersion"
-                          Value="4" />
+                          Value="5" />
 
         <ProjectReference Include="..\Morphant.Generator\Morphant.Generator.csproj"
                           ReferenceOutputAssembly="false"

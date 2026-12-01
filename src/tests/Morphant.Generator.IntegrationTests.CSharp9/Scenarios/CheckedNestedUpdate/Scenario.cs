@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using Morphant;
 using Morphant.Context;
 using Morphant.Exceptions;
-using Morphant.RuntimeSupport;
 using DestinationMembers = Morphant.Generated.N_7b90cf053b7a6790fbfbf441dba532b7.DestinationMembers;
 
 namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.CheckedNestedUpdate
@@ -128,22 +127,17 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.CheckedNestedUpd
         public static void VerifyContextAccess(bool capture, int destinationKind)
         {
             var source = NewSource(destinationKind);
-            var reads = 0;
+            ITypeMapper<Source, Destination> mapper = capture ? new CapturedMapper() : new StaticMapper();
             Exception? failure = null;
             try
             {
-                if (capture)
-                    MappingHelpers.UpdateInPlace<ChildSource, ChildDestination, IChildDestination>(
-                        source.Target, () => source.ReadChild(ref reads), default);
-                else
-                    MappingHelpers.UpdateInPlace<Source, ChildSource, ChildDestination, IChildDestination>(
-                        source.Target, source, static s => s.ReadChild(), default);
+                mapper.Update(source, source.CreateDestination(), default);
             }
             catch (Exception exception) { failure = exception; }
             var expected = destinationKind == 0 ? null : destinationKind == 1
                 ? typeof(InvalidMappingContextException) : typeof(NestedDestinationTypeMismatchException);
-            if (failure?.GetType() != expected || string.Join(",", source.Events) != (destinationKind == 0 ? "" : "source") ||
-                reads != (capture && destinationKind != 0 ? 1 : 0))
+            if (failure?.GetType() != expected ||
+                string.Join(",", source.Events) != (destinationKind == 0 ? "destination" : "destination,source"))
                 throw new InvalidOperationException("Context access preceded source evaluation or destination validation.", failure);
         }
 

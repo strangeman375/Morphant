@@ -230,24 +230,19 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.SharedNestedUpda
                 throw new InvalidOperationException("Nested source mutations were copied or lost.");
         }
 
-        public static void VerifyContextAccess(bool capture, bool hasChild)
+        public static void VerifyContextAccess(bool hasChild)
         {
-            var events = new List<string>();
-            var destination = hasChild ? new ChildDestination(events) : null;
+            var source = new Source { HasChild = hasChild };
+            ITypeMapper<Source, Destination> mapper = new ConstantMapper();
             try
             {
-                if (capture)
-                    RuntimeSupport.MappingHelpers.UpdateInPlace(destination, () => Read(), default);
-                else
-                    RuntimeSupport.MappingHelpers.UpdateInPlace(destination, events,
-                        static state => { state.Add("read"); return new ChildSource(state); }, default);
+                mapper.Create(source, default);
                 if (hasChild) throw new InvalidOperationException("The invalid context was not accessed.");
             }
             catch (Exceptions.InvalidMappingContextException) when (hasChild) { }
-            if (string.Join(",", events) != (hasChild ? "read" : ""))
+            var expected = hasChild ? "argument,construct,target,byte" : "argument,construct,target";
+            if (string.Join(",", source.Events) != expected)
                 throw new InvalidOperationException("Source evaluation must follow the null guard and precede context access.");
-
-            ChildSource Read() { events.Add("read"); return new ChildSource(events); }
         }
 
         public static void VerifyConstant(string operation)

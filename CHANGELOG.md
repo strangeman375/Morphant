@@ -40,6 +40,8 @@ See [current limitations](docs/limitations.md) for features not yet included.
 
 ### Removed
 
+- `Morphant.RuntimeSupport.MappingHelpers`. Rebuild libraries containing
+  generated mappers when upgrading from 0.5.
 - `TypeMapper<TMapper>`, `MappingBuilder<TMapper, TSource, TDestination>`,
   `IMappingBuilder<TMapper, TSource, TDestination>` and `IMapperDeclaration`.
 - Diagnostics `MORPH0058`, `MORPH0059` and `MORPH0060`; see

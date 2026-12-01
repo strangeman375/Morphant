@@ -170,7 +170,7 @@ namespace Morphant
     {
         var runtime =
             RuntimeContractFixture.Compatible()
-                .WithRevision("3")
+                .WithRevision("4")
                 .CreateReference();
         var result = CompatibilityGeneratorTest.Run(
             LanguageVersion.CSharp9,
@@ -185,19 +185,10 @@ namespace Morphant
         RuntimeContractDefect.MissingMapperAttribute,
         "Morphant.MorphantMapperAttribute",
         "is missing")]
-    [TestCase(RuntimeContractDefect.MissingMappingHelpers, "Morphant.RuntimeSupport.MappingHelpers", "is missing")]
-    [TestCase(RuntimeContractDefect.WrongSourceSelector, "Morphant.RuntimeSupport.MappingHelpers", "has an incompatible shape")]
-    [TestCase(RuntimeContractDefect.MissingCapturedSelector, "Morphant.RuntimeSupport.MappingHelpers", "has an incompatible shape")]
-    [TestCase(RuntimeContractDefect.MissingCheckedStateSelector, "Morphant.RuntimeSupport.MappingHelpers", "has an incompatible shape")]
-    [TestCase(RuntimeContractDefect.MissingCheckedCapturedSelector, "Morphant.RuntimeSupport.MappingHelpers", "has an incompatible shape")]
-    [TestCase(RuntimeContractDefect.MissingDerivedUpdate, "Morphant.RuntimeSupport.MappingHelpers", "has an incompatible shape")]
-    [TestCase(RuntimeContractDefect.WrongDerivedResult, "Morphant.RuntimeSupport.MappingHelpers", "has an incompatible shape")]
-    [TestCase(RuntimeContractDefect.CheckedStateObjectDestination, "Morphant.RuntimeSupport.MappingHelpers", "has an incompatible shape")]
-    [TestCase(RuntimeContractDefect.CheckedCapturedObjectDestination, "Morphant.RuntimeSupport.MappingHelpers", "has an incompatible shape")]
-    [TestCase(RuntimeContractDefect.DerivedObjectDestination, "Morphant.RuntimeSupport.MappingHelpers", "has an incompatible shape")]
-    [TestCase(RuntimeContractDefect.NoCheckedStateDestinationConstraint, "Morphant.RuntimeSupport.MappingHelpers", "has an incompatible shape")]
-    [TestCase(RuntimeContractDefect.NoCheckedCapturedDestinationConstraint, "Morphant.RuntimeSupport.MappingHelpers", "has an incompatible shape")]
-    [TestCase(RuntimeContractDefect.NoDerivedDestinationConstraint, "Morphant.RuntimeSupport.MappingHelpers", "has an incompatible shape")]
+    [TestCase(RuntimeContractDefect.MissingNestedMismatchFactory,
+        "Morphant.Exceptions.NestedDestinationTypeMismatchException", "has an incompatible shape")]
+    [TestCase(RuntimeContractDefect.WrongPolymorphicFactorySource,
+        "Morphant.Exceptions.PolymorphicDestinationTypeMismatchException", "has an incompatible shape")]
     [TestCase(
         RuntimeContractDefect.InternalMapperAttribute,
         "Morphant.MorphantMapperAttribute",

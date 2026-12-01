@@ -11,7 +11,7 @@ internal sealed class RuntimeContractFixture
 
     private static int _assemblyIndex;
     private string _source = LoadSource();
-    private string _revision = "4";
+    private string _revision = "5";
 
     private RuntimeContractFixture()
     {
@@ -103,42 +103,10 @@ internal sealed class RuntimeContractFixture
 
         var replacement = defect switch
         {
-            RuntimeContractDefect.MissingMappingHelpers => new Replacement(
-                "public static class MappingHelpers", "public static class MissingMappingHelpers"),
-            RuntimeContractDefect.WrongSourceSelector => new Replacement(
-                "TDestination? destination,\n            TState state,\n            Func<TState, TSource?> sourceSelector",
-                "TDestination? destination,\n            TState state,\n            Func<TState, bool> sourceSelector"),
-            RuntimeContractDefect.MissingCapturedSelector => new Replacement(
-                "void UpdateInPlace<TSource, TDestination>(\n            TDestination? destination",
-                "void MissingUpdateInPlace<TSource, TDestination>(\n            TDestination? destination"),
-            RuntimeContractDefect.MissingCheckedStateSelector => new Replacement(
-                "void UpdateInPlace<TState, TSource, TDestination, TCurrentDestination>(\n            TCurrentDestination? destination",
-                "void MissingUpdateInPlace<TState, TSource, TDestination, TCurrentDestination>(\n            TCurrentDestination? destination"),
-            RuntimeContractDefect.MissingCheckedCapturedSelector => new Replacement(
-                "void UpdateInPlace<TSource, TDestination, TCurrentDestination>(\n            TCurrentDestination? destination",
-                "void MissingUpdateInPlace<TSource, TDestination, TCurrentDestination>(\n            TCurrentDestination? destination"),
-            RuntimeContractDefect.MissingDerivedUpdate => new Replacement(
-                "TBranchDestination UpdateDerived<", "TBranchDestination MissingUpdateDerived<"),
-            RuntimeContractDefect.WrongDerivedResult => new Replacement(
-                "TBranchDestination UpdateDerived<", "object UpdateDerived<"),
-            RuntimeContractDefect.CheckedStateObjectDestination => new Replacement(
-                "TCurrentDestination? destination,\n            TState state",
-                "object? destination,\n            TState state"),
-            RuntimeContractDefect.CheckedCapturedObjectDestination => new Replacement(
-                "TCurrentDestination? destination,\n            Func<TSource?> sourceSelector",
-                "object? destination,\n            Func<TSource?> sourceSelector"),
-            RuntimeContractDefect.DerivedObjectDestination => new Replacement(
-                "TBranchSource source,\n            TDestination? destination",
-                "TBranchSource source,\n            object? destination"),
-            RuntimeContractDefect.NoCheckedStateDestinationConstraint => new Replacement(
-                "Func<TState, TSource?> sourceSelector,\n            Morphant.Context.MappingContext context)\n            where TCurrentDestination : class { }",
-                "Func<TState, TSource?> sourceSelector,\n            Morphant.Context.MappingContext context) { }"),
-            RuntimeContractDefect.NoCheckedCapturedDestinationConstraint => new Replacement(
-                "Func<TSource?> sourceSelector,\n            Morphant.Context.MappingContext context)\n            where TCurrentDestination : class { }",
-                "Func<TSource?> sourceSelector,\n            Morphant.Context.MappingContext context) { }"),
-            RuntimeContractDefect.NoDerivedDestinationConstraint => new Replacement(
-                "context)\n            where TDestination : class => default!;",
-                "context) => default!;"),
+            RuntimeContractDefect.MissingNestedMismatchFactory => new Replacement(
+                "NestedDestinationTypeMismatchException Create<", "NestedDestinationTypeMismatchException MissingCreate<"),
+            RuntimeContractDefect.WrongPolymorphicFactorySource => new Replacement(
+                "TBranchSource source, object? destination", "object source, object? destination"),
             RuntimeContractDefect.InternalMapperAttribute => new Replacement(
                 "public sealed class MorphantMapperAttribute : Attribute",
                 "internal sealed class MorphantMapperAttribute : Attribute"),
@@ -226,19 +194,8 @@ internal sealed class RuntimeContractFixture
 
 internal enum RuntimeContractDefect
 {
-    MissingMappingHelpers,
-    WrongSourceSelector,
-    MissingCapturedSelector,
-    MissingCheckedStateSelector,
-    MissingCheckedCapturedSelector,
-    MissingDerivedUpdate,
-    WrongDerivedResult,
-    CheckedStateObjectDestination,
-    CheckedCapturedObjectDestination,
-    DerivedObjectDestination,
-    NoCheckedStateDestinationConstraint,
-    NoCheckedCapturedDestinationConstraint,
-    NoDerivedDestinationConstraint,
+    MissingNestedMismatchFactory,
+    WrongPolymorphicFactorySource,
     MissingMapperAttribute,
     InternalMapperAttribute,
     ConfigureReturnsInt,

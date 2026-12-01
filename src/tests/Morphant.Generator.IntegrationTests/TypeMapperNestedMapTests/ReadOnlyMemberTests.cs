@@ -29,9 +29,8 @@ internal sealed class ReadOnlyMemberTests
 
     [Test]
     public void Evaluates_the_source_between_the_null_guard_and_context_access(
-        [Values(false, true)] bool capture,
         [Values(false, true)] bool hasChild) =>
-        CSharp9.Scenarios.SharedNestedUpdate.Scenario.VerifyContextAccess(capture, hasChild);
+        CSharp9.Scenarios.SharedNestedUpdate.Scenario.VerifyContextAccess(hasChild);
 
     [TestCase("Create")]
     [TestCase("UpdateNull")]

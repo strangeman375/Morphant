@@ -566,6 +566,9 @@ namespace Morphant.Exceptions
 
     public sealed class NestedDestinationTypeMismatchException : MappingException
     {
+        public static NestedDestinationTypeMismatchException Create<TSource, TDestination>(
+            MappingOperation operation, object? destination) => throw new NotSupportedException();
+
         public NestedDestinationTypeMismatchException(
             MappingOperation operation,
             Type sourceType,
@@ -609,6 +612,9 @@ namespace Morphant.Exceptions
     public sealed class PolymorphicDestinationTypeMismatchException :
         MappingException
     {
+        public static PolymorphicDestinationTypeMismatchException CreateForUpdate<TSource, TDestination, TBranchSource, TBranchDestination>(
+            TBranchSource source, object? destination) => throw new NotSupportedException();
+
         public PolymorphicDestinationTypeMismatchException(
             MappingOperation operation,
             Type sourceType,
@@ -654,43 +660,5 @@ namespace Morphant.Exceptions
         }
 
         public Type ActualSourceType => throw new NotSupportedException();
-    }
-}
-
-namespace Morphant.RuntimeSupport
-{
-    public static class MappingHelpers
-    {
-        public static void UpdateInPlace<TState, TSource, TDestination>(
-            TDestination? destination,
-            TState state,
-            Func<TState, TSource?> sourceSelector,
-            Morphant.Context.MappingContext context)
-            where TDestination : class { }
-
-        public static void UpdateInPlace<TSource, TDestination>(
-            TDestination? destination,
-            Func<TSource?> sourceSelector,
-            Morphant.Context.MappingContext context)
-            where TDestination : class { }
-
-        public static void UpdateInPlace<TState, TSource, TDestination, TCurrentDestination>(
-            TCurrentDestination? destination,
-            TState state,
-            Func<TState, TSource?> sourceSelector,
-            Morphant.Context.MappingContext context)
-            where TCurrentDestination : class { }
-
-        public static void UpdateInPlace<TSource, TDestination, TCurrentDestination>(
-            TCurrentDestination? destination,
-            Func<TSource?> sourceSelector,
-            Morphant.Context.MappingContext context)
-            where TCurrentDestination : class { }
-
-        public static TBranchDestination UpdateDerived<TSource, TDestination, TBranchSource, TBranchDestination>(
-            TBranchSource source,
-            TDestination? destination,
-            Morphant.Context.MappingContext context)
-            where TDestination : class => default!;
     }
 }

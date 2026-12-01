@@ -10,38 +10,6 @@ namespace Morphant.Generator.UnitTests;
 internal sealed class PublicApiBaselineTests
 {
     [Test]
-    public void Runtime_mapping_helpers_are_hidden_from_IntelliSense()
-    {
-        var type = typeof(RuntimeSupport.MappingHelpers);
-        Assert.That(type.IsAbstract && type.IsSealed, Is.True);
-        Assert.That(type.GetCustomAttribute<System.ComponentModel.EditorBrowsableAttribute>()?.State,
-            Is.EqualTo(System.ComponentModel.EditorBrowsableState.Never));
-    }
-
-    [TestCase("UpdateInPlace", 3, 4, 0, "TDestination")]
-    [TestCase("UpdateInPlace", 2, 3, 0, "TDestination")]
-    [TestCase("UpdateInPlace", 4, 4, 0, "TCurrentDestination")]
-    [TestCase("UpdateInPlace", 3, 3, 0, "TCurrentDestination")]
-    [TestCase("UpdateDerived", 4, 3, 1, "TDestination")]
-    public void Runtime_mapping_helpers_require_typed_reference_destinations(
-        string name, int arity, int parameterCount, int destinationIndex, string destinationName)
-    {
-        var method = typeof(RuntimeSupport.MappingHelpers)
-            .GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly)
-            .Single(method => method.Name == name && method.GetGenericArguments().Length == arity &&
-                method.GetParameters().Length == parameterCount);
-        var destinationType = method.GetParameters()[destinationIndex].ParameterType;
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(destinationType.IsGenericParameter, Is.True);
-            Assert.That(destinationType.Name, Is.EqualTo(destinationName));
-            Assert.That(destinationType.GenericParameterAttributes & GenericParameterAttributes.SpecialConstraintMask,
-                Is.EqualTo(GenericParameterAttributes.ReferenceTypeConstraint));
-        });
-    }
-
-    [Test]
     public void Generator_assembly_does_not_expose_public_API()
     {
         Assert.That(
@@ -458,12 +426,6 @@ T Morphant.Option<T>
   P T Value { get; }
   M Morphant.Option<T> Some(T)
   M System.Boolean TryGetValue(T&)
-T Morphant.RuntimeSupport.MappingHelpers
-  M System.Void UpdateInPlace<TSource, TDestination, TCurrentDestination>(TCurrentDestination, System.Func<TSource>, Morphant.Context.MappingContext)
-  M System.Void UpdateInPlace<TSource, TDestination>(TDestination, System.Func<TSource>, Morphant.Context.MappingContext)
-  M System.Void UpdateInPlace<TState, TSource, TDestination, TCurrentDestination>(TCurrentDestination, TState, System.Func<TState, TSource>, Morphant.Context.MappingContext)
-  M System.Void UpdateInPlace<TState, TSource, TDestination>(TDestination, TState, System.Func<TState, TSource>, Morphant.Context.MappingContext)
-  M TBranchDestination UpdateDerived<TSource, TDestination, TBranchSource, TBranchDestination>(TBranchSource, TDestination, Morphant.Context.MappingContext)
 T Morphant.TypeMapper
   C .ctor()
   M Morphant.Markers.AutoMarker Auto()
