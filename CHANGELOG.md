@@ -22,6 +22,9 @@ See [current limitations](docs/limitations.md) for features not yet included.
 - Nested calls from the DSL and `context.Mapper` use the executing mapper's
   exact pairs, including inherited implementations. Only external nested pairs
   require a DI registration. See [runtime lookup](docs/runtime-dispatch.md).
+- `ITypeMapper<TSource, TDestination>` is now invariant in `TSource`.
+  An inherited mapping keeps its implementation when a derived mapper adds a
+  mapping for a broader source type.
 - Derive mappers from the non-generic `TypeMapper`. All mappers in an assembly
   share the configuration methods of each mapping pair, so their registrations
   must agree on tuple element names, nested nullable annotations and `dynamic`
@@ -70,6 +73,11 @@ tuple names, nested nullable annotations and uses of `dynamic` when migrating
 independent mappers. Register reference pairs in DI as
 `ITypeMapper<Source, Destination>`. Factories and converters may return null.
 See [result nullability](docs/settings/null-handling.md#result-nullability).
+
+If a consumer used an `ITypeMapper<Animal, Dto>` as an `ITypeMapper<Dog, Dto>`,
+change the dependency to `ITypeMapper<Animal, Dto>` and pass the `Dog` value
+directly. If callers need the `Dog` pair itself, declare `Map<Dog, Dto>()` and
+register that pair for DI callers. Rebuild consumers that used the conversion.
 
 If a handwritten mapper used `IMapperDeclaration` to expose additional pairs
 for nested calls, register those pairs with DI and call the application

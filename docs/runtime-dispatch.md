@@ -93,6 +93,10 @@ var created = typeMapper.Create(orderDto);
 var updated = typeMapper.Update(orderDto, order);
 ```
 
+The source type is invariant. An `ITypeMapper<Animal, Dto>` accepts a `Dog`
+value in both `Create` and `Update`. A caller that requests
+`ITypeMapper<Dog, Dto>` needs a mapper that implements that pair.
+
 Nested calls can use each exact pair declared by the same generated mapper.
 For a handwritten implementation of `ITypeMapper<TSource, TDestination>`,
 only the pair selected for the top-level call is available. To reach other
