@@ -58,6 +58,6 @@ same way: `Values = Value<int[]>([.. source.Values])`.
 | `source` | Value passed to the nested mapping |
 | `destination` | Existing nested destination passed to Update; may be `null` |
 
-Nested mappings are always explicit and must be registered as exact mapping
-pairs. See [Nested mapping](../nested-mapping.md) for operation selection and
+Nested mappings select an exact source/destination pair.
+See [Nested mapping](../nested-mapping.md) for operation selection and
 read-only members.

@@ -43,9 +43,8 @@ The generated `ApplicationMapper` implements
 
 ## Register it with DI
 
-Register the concrete mapper, every source/destination mapping it implements,
-and the application `IMapper`. With
-`Microsoft.Extensions.DependencyInjection`:
+Register the concrete mapper, its application entry point and `IMapper` with
+`Microsoft.Extensions.DependencyInjection`.
 
 ```csharp
 using Microsoft.Extensions.DependencyInjection;
@@ -56,8 +55,9 @@ services.AddScoped<ITypeMapper<Customer, CustomerDto>>(
 services.AddScoped<IMapper, Mapper>();
 ```
 
-If one mapper implements several mappings, register every
-`ITypeMapper<TSource, TDestination>` against the same scoped mapper instance.
+If you expose several pairs from one mapper through DI, register them against
+the same scoped instance. A pair used only inside that mapper needs no DI
+registration.
 
 ## Create and update
 

@@ -19,6 +19,9 @@ See [current limitations](docs/limitations.md) for features not yet included.
 
 ### Changed
 
+- Nested calls from the DSL and `context.Mapper` use the executing mapper's
+  exact pairs, including inherited implementations. Only external nested pairs
+  require a DI registration. See [runtime lookup](docs/runtime-dispatch.md).
 - Derive mappers from the non-generic `TypeMapper`. All mappers in an assembly
   share the configuration methods of each mapping pair, so their registrations
   must agree on tuple element names, nested nullable annotations and `dynamic`
@@ -67,6 +70,10 @@ See [result nullability](docs/settings/null-handling.md#result-nullability).
 If a handwritten mapper used `IMapperDeclaration` to expose additional pairs
 for nested calls, register those pairs with DI and call the application
 `IMapper`. See [calling without DI](docs/runtime-dispatch.md#calling-without-di).
+
+If you used DI to substitute a nested pair also declared by the calling
+mapper, move that pair to a separate mapper and register the desired
+implementation. Application-level calls still require one registration.
 
 ## [0.5.0]
 

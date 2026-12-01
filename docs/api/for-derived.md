@@ -21,10 +21,9 @@ The derived source must differ from the base source. Configure each derived
 source at most once on the pair. Both types must be accessible to generated
 code.
 
-The method returns the same mapping builder. It creates a dispatch link only:
-the derived pair must be registered separately, and no mapping rules are
-inherited in either direction. `IncludeBase` remains the independent API for
-rule reuse.
+The method returns the same mapping builder. Declare the derived pair with
+`Map` on this mapper or supply it through DI. Use `IncludeBase` to reuse
+mapping rules.
 
 See [Runtime polymorphism](../runtime-polymorphism.md) for selection, unknown
 types, Update behavior and runtime errors.

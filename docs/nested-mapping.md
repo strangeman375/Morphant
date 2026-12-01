@@ -92,8 +92,8 @@ reassigned.
 
 ## Registration and result
 
-When using the application `IMapper`, every nested source/destination mapping
-must also be registered with DI.
+Declare a nested pair on the current mapper to use its implementation
+directly. Register a pair with DI when another mapper supplies it.
 
 Except for the standalone read-only form above, always use the nested result.
 A nested Update may reuse its destination or return a replacement; writable

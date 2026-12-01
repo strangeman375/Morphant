@@ -56,9 +56,8 @@ builder.Map<OrderDto, Order>()
     });
 ```
 
-When using the application `IMapper`, register the `AddressDto -> Address`
-mapping with DI as well. See [Nested mapping](nested-mapping.md) for Create and
-Update selection.
+Declare the `AddressDto -> Address` pair on this mapper or register its
+external implementation with DI. See [Nested mapping](nested-mapping.md).
 
 ## Map a collection with custom code
 

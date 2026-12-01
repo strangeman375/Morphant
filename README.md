@@ -57,8 +57,8 @@ public sealed partial class ApplicationMapper : TypeMapper
 
 ## Register with DI
 
-Register the generated mapper and each source/destination mapping it
-implements:
+Register the generated mapper and the pairs that the application or other
+mappers call through DI.
 
 ```csharp
 using Microsoft.Extensions.DependencyInjection;

@@ -15,8 +15,8 @@ code does not need to parse exception messages.
 | Create or Update disabled by `MappingMode` | `MappingOperationNotSupportedException` |
 | Null source rejected | `NullSourceException` |
 | Null destination rejected | `NullDestinationException` |
-| No DI registration for the requested source/destination mapping | `MappingNotFoundException` |
-| More than one DI registration for the requested mapping | `AmbiguousMappingException` |
+| A lookup finds no exact pair on a standalone mapper or in DI | `MappingNotFoundException` |
+| A lookup in DI finds more than one registration for the requested pair | `AmbiguousMappingException` |
 | Several incomparable `ForDerived` branches are most specific | `AmbiguousPolymorphicMappingException` |
 | No `ForDerived` branch matches and strict handling is enabled | `UnmatchedPolymorphicMappingException` |
 | Existing Update destination is incompatible with the selected branch | `PolymorphicDestinationTypeMismatchException` |

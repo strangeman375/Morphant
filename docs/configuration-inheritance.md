@@ -37,6 +37,10 @@ implemented by `ApplicationMapper`.
 If `base.Configure(builder)` is not called, base configuration is not
 included.
 
+A base class marked `[MorphantMapper]` also supplies its implemented mapping
+pairs through ordinary inheritance. A nested call from either class uses the
+derived instance's implementation when the derived mapper redeclares a pair.
+
 ## Include mapping rules
 
 ```csharp

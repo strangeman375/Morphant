@@ -1,7 +1,7 @@
 # Runtime polymorphism
 
 Runtime polymorphism lets one exact base mapping route explicitly listed
-runtime source types to separately registered mapping pairs.
+runtime source types to other exact mapping pairs.
 
 ```csharp
 builder.Map<Animal, AnimalDto>()
@@ -32,9 +32,9 @@ Registration order is not a priority. If several incomparable interface
 branches are equally specific, Morphant throws
 `AmbiguousPolymorphicMappingException`.
 
-Register derived pairs using the ordinary
-[DI or standalone lookup rules](runtime-dispatch.md). Once a link matches,
-lookup failures do not fall back to the base mapping.
+A selected branch uses the current mapper's derived pair when available.
+Register an external branch with DI. Once a link matches, a missing pair
+produces a lookup error. See the [lookup rules](runtime-dispatch.md).
 
 ## Unknown runtime types
 

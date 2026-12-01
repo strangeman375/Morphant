@@ -5,8 +5,9 @@
 
 ## Register mappings
 
-Register the generated mapper, each source/destination mapping it implements,
-and `IMapper`. With `Microsoft.Extensions.DependencyInjection`:
+Register the generated mapper, the pairs that callers need from DI, and
+`IMapper`. The example exposes two entry points through
+`Microsoft.Extensions.DependencyInjection`.
 
 ```csharp
 services.AddScoped<ApplicationMapper>();
@@ -31,8 +32,8 @@ to distinguish zero, one and multiple registrations.
 
 ## How a mapping is found
 
-Morphant looks only for the exact
-`ITypeMapper<TSource, TDestination>` service:
+For an application-level call, Morphant looks up the exact
+`ITypeMapper<TSource, TDestination>` service.
 
 | Registrations | Result |
 |---:|---|
@@ -55,6 +56,12 @@ or Update operation.
 
 - `Operation`, the current Create or Update operation;
 - `Mapper`, the `IMapper` used for nested calls.
+
+Nested DSL calls and `context.Mapper.Map` first use an exact pair implemented
+by the executing mapper, including inherited pairs. This also applies when DI
+contains other registrations for that pair. For an external pair, the same
+service provider performs a fresh lookup using the registration rules above.
+Inside that mapping, nested calls use the newly selected mapper's own pairs.
 
 `context.Mapper` belongs to one top-level mapping call. Do not retain it after
 that call returns or use it concurrently within the same call. Parallel calls
