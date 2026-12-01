@@ -3,32 +3,32 @@
 
 |||
 |:---|:---|
-| Generated on: | 12/01/2026 - 11:35:29 |
-| Coverage date: | 12/01/2026 - 11:24:34 - 12/01/2026 - 11:35:24 |
+| Generated on: | 12/01/2026 - 18:08:24 |
+| Coverage date: | 12/01/2026 - 17:53:24 - 12/01/2026 - 18:08:19 |
 | Parser: | MultiReport (2x Cobertura) |
 | Assemblies: | 3 |
-| Classes: | 400 |
-| Files: | 222 |
-| **Line coverage:** | 90.9% (41214 of 45321) |
-| Covered lines: | 41214 |
-| Uncovered lines: | 4107 |
-| Coverable lines: | 45321 |
-| Total lines: | 75727 |
-| **Branch coverage:** | 79.2% (16491 of 20800) |
-| Covered branches: | 16491 |
-| Total branches: | 20800 |
+| Classes: | 398 |
+| Files: | 220 |
+| **Line coverage:** | 90.9% (40985 of 45086) |
+| Covered lines: | 40985 |
+| Uncovered lines: | 4101 |
+| Coverable lines: | 45086 |
+| Total lines: | 75327 |
+| **Branch coverage:** | 79.3% (16256 of 20492) |
+| Covered branches: | 16256 |
+| Total branches: | 20492 |
 | **Method coverage:** | [Feature is only available for sponsors](https://reportgenerator.io/pro) |
 
 </details>
 
 ## Coverage
-<details><summary>Morphant - 97.6%</summary>
+<details><summary>Morphant - 97.2%</summary>
 
 |**Name**|**Line**|**Branch**|
 |:---|---:|---:|
-|**Morphant**|**97.6%**|**82.3%**|
+|**Morphant**|**97.2%**|**79%**|
 |Morphant.Context.MappingContext|100%|100%|
-|Morphant.Context.MappingScope|95.1%|90%|
+|Morphant.Context.MappingScope|93.7%|90%|
 |Morphant.Exceptions.AmbiguousMappingException|100%||
 |Morphant.Exceptions.AmbiguousPolymorphicMappingException|90.3%|69.2%|
 |Morphant.Exceptions.InvalidMappingContextException|100%||
@@ -49,7 +49,6 @@
 |Morphant.Exceptions.UnmatchedPolymorphicMappingException|100%|75%|
 |Morphant.Mapper|100%|100%|
 |Morphant.Option`1|100%|100%|
-|Morphant.RuntimeSupport.MappingHelpers|100%|100%|
 |Morphant.TypeMapperExtensions|100%|100%|
 
 </details>
@@ -72,14 +71,14 @@
 
 |**Name**|**Line**|**Branch**|
 |:---|---:|---:|
-|**Morphant.Generator**|**90.8%**|**79.2%**|
+|**Morphant.Generator**|**90.8%**|**79.3%**|
 |Morphant.Generator.CodeWriter|100%|96.6%|
 |Morphant.Generator.Compatibility.CompatibilityDiagnosticDescriptors|100%||
 |Morphant.Generator.Compatibility.CompilationCompatibility|93.3%|90.9%|
 |Morphant.Generator.Compatibility.CompilationCompatibilityDetector|97.7%|86.5%|
 |Morphant.Generator.Compatibility.LibraryCompatibilityDetector|100%|100%|
 |Morphant.Generator.Compatibility.RuntimeContractCompatibility|100%||
-|Morphant.Generator.Compatibility.RuntimeContractManifest|99.8%|66.8%|
+|Morphant.Generator.Compatibility.RuntimeContractManifest|99.7%|65.3%|
 |Morphant.Generator.ConstructionSurface.BclTuplePlanModelBuilder|100%|90%|
 |Morphant.Generator.ConstructionSurface.BclTuplePlanNaming|100%|100%|
 |Morphant.Generator.ConstructionSurface.ConstructionPlan.ConstructionConstru<br/>ctorModel|100%||
@@ -230,7 +229,7 @@
 |Morphant.Generator.PairConfiguration.PairConfigurationSettings|100%||
 |Morphant.Generator.PairConfiguration.PolymorphicConfigurationIssueModel|100%||
 |Morphant.Generator.PairConfiguration.PolymorphicPairConfigurationModel|100%||
-|Morphant.Generator.PairConfiguration.PolymorphicTypeRelationshipPolicy|85.8%|78.5%|
+|Morphant.Generator.PairConfiguration.PolymorphicTypeRelationshipPolicy|85.8%|79.2%|
 |Morphant.Generator.PairConfiguration.PolymorphismDiagnosticDescriptors|100%||
 |Morphant.Generator.PairConfiguration.PolymorphismDiagnosticPipeline|95.6%|73.8%|
 |Morphant.Generator.PairConfiguration.ResultPolicyConfigurationModel|100%||
@@ -380,7 +379,6 @@
 |Morphant.Generator.TypeMapperGeneration.RuntimeCallbackMethodPlan|100%||
 |Morphant.Generator.TypeMapperGeneration.RuntimeCallbackMethodPlanner|97.4%|87.9%|
 |Morphant.Generator.TypeMapperGeneration.RuntimeCallbackParameterNames|100%||
-|Morphant.Generator.TypeMapperGeneration.RuntimeMappingHelperLowerer|95.6%|75%|
 |Morphant.Generator.TypeMapperGeneration.RuntimeResultMappingPlanner|100%|100%|
 |Morphant.Generator.TypeMapperGeneration.RuntimeResultMappingResult|100%||
 |Morphant.Generator.TypeMapperGeneration.SharedConstructionLowerer|95.2%|82%|
@@ -410,27 +408,27 @@
 |Morphant.Generator.TypeMapperGeneration.TypeMapperDependencyExpressionChild<br/>Model|100%||
 |Morphant.Generator.TypeMapperGeneration.TypeMapperDependencyExpressionModel|100%||
 |Morphant.Generator.TypeMapperGeneration.TypeMapperDependencyExpressionNodeM<br/>odel|100%|100%|
-|Morphant.Generator.TypeMapperGeneration.TypeMapperDerivedMappingModel|80%||
-|Morphant.Generator.TypeMapperGeneration.TypeMapperEmitter|92.8%|87.5%|
+|Morphant.Generator.TypeMapperGeneration.TypeMapperDerivedMappingModel|100%||
+|Morphant.Generator.TypeMapperGeneration.TypeMapperEmitter|92.8%|87.6%|
 |Morphant.Generator.TypeMapperGeneration.TypeMapperFactoryMappingModel|100%||
 |Morphant.Generator.TypeMapperGeneration.TypeMapperGenerationInput|100%||
 |Morphant.Generator.TypeMapperGeneration.TypeMapperLocalValueModel|100%||
 |Morphant.Generator.TypeMapperGeneration.TypeMapperManualMappingModel|100%||
 |Morphant.Generator.TypeMapperGeneration.TypeMapperMappingModel|100%||
-|Morphant.Generator.TypeMapperGeneration.TypeMapperMappingTypePolicy|80.9%|75%|
+|Morphant.Generator.TypeMapperGeneration.TypeMapperMappingTypePolicy|82.6%|80%|
 |Morphant.Generator.TypeMapperGeneration.TypeMapperMemberControlFlowLeafMode<br/>l|100%||
 |Morphant.Generator.TypeMapperGeneration.TypeMapperMemberControlFlowNode|92.3%||
 |Morphant.Generator.TypeMapperGeneration.TypeMapperMemberMappingModel|100%||
 |Morphant.Generator.TypeMapperGeneration.TypeMapperMemberSwitchSectionModel|100%||
 |Morphant.Generator.TypeMapperGeneration.TypeMapperMethodLocalNames|97.1%|97%|
 |Morphant.Generator.TypeMapperGeneration.TypeMapperModel|100%||
-|Morphant.Generator.TypeMapperGeneration.TypeMapperModelBuilder|96.8%|92.4%|
+|Morphant.Generator.TypeMapperGeneration.TypeMapperModelBuilder|96.8%|92.3%|
 |Morphant.Generator.TypeMapperGeneration.TypeMapperNestedMapExpressionModel|100%||
 |Morphant.Generator.TypeMapperGeneration.TypeMapperPipeline|100%||
 |Morphant.Generator.TypeMapperGeneration.TypeMapperProbe|97.8%|87.5%|
 |Morphant.Generator.TypeMapperGeneration.TypeMapperRequest|100%||
 |Morphant.Generator.TypeMapperGeneration.TypeMapperRewrittenDependencyExpres<br/>sion|100%||
-|Morphant.Generator.TypeMapperGeneration.TypeMapperRuntimeEquality|72.7%|62.3%|
+|Morphant.Generator.TypeMapperGeneration.TypeMapperRuntimeEquality|72.3%|62%|
 |Morphant.Generator.TypeMapperGeneration.TypeMapperSwitchSectionModel|100%||
 |Morphant.Generator.TypeMapperGeneration.TypeMapperTransferValidationResult|100%||
 |Morphant.Generator.TypeMapperGeneration.TypeMapperTransferValidator|79%|65.1%|
@@ -446,4 +444,4 @@
 
 ---
 
-Full HTML report: download the **coverage** artifact from [CI run #830](https://github.com/strangeman375/Morphant/actions/runs/46635136914).
+Full HTML report: download the **coverage** artifact from [CI run #847](https://github.com/strangeman375/Morphant/actions/runs/46706766826).
