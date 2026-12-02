@@ -54,6 +54,9 @@ See [current limitations](docs/limitations.md) for features not yet included.
 
 - `ForDerived` matches boxed value tuples by their type, including tuples
   with null elements. Update supports named nullable tuple destinations.
+- A nested `Update` on a read-only member can use a boxed value tuple as
+  its destination. A type mismatch reports the selected mapping pair,
+  including a nullable value-type destination.
 - Update a mapping after edits to the types selected by `IncludeMembers`,
   including selectors inherited through `IncludeBase` or chained after `Members`.
 
