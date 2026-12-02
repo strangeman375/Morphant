@@ -309,6 +309,8 @@ internal sealed class CollectionInitializerLowerer : CSharpSyntaxRewriter
         var flow = _semantic.AnalyzeDataFlow(creation);
         foreach (var name in creation.DescendantNodes().OfType<IdentifierNameSyntax>())
         {
+            // An argument label denotes a parameter of the callee, not a captured variable.
+            if (name.Parent is NameColonSyntax) continue;
             var symbol = _semantic.GetSymbolInfo(name, _cancellationToken).Symbol;
             if (symbol is not (ILocalSymbol or IParameterSymbol or IRangeVariableSymbol) ||
                 !seen.Add(symbol) || symbol.DeclaringSyntaxReferences.Any(reference => creation.Span.Contains(reference.Span))) continue;
