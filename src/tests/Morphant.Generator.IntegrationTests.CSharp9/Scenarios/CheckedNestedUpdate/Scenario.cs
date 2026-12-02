@@ -19,8 +19,9 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.CheckedNestedUpd
     {
         public List<string> Events { get; } = new();
         public IChildDestination? Target { get; set; }
+        public object? Boxed { get; set; }
         public bool ThrowSource { get; set; }
-        public Destination CreateDestination() => new(Target, Events);
+        public Destination CreateDestination() => new(Target, Events, Boxed);
         public ChildSource ReadChild()
         {
             Events.Add("source");
@@ -34,16 +35,18 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.CheckedNestedUpd
     {
         private readonly List<string> _events;
         internal readonly IChildDestination? OriginalChild;
-        public Destination(IChildDestination? child, List<string> events)
+        public Destination(IChildDestination? child, List<string> events, object? existing)
         {
             OriginalChild = child;
             _events = events;
+            Existing = existing;
         }
         public IChildDestination? Child
         {
             get { _events.Add("destination"); return OriginalChild; }
         }
         public int Observed { get; set; }
+        public object? Existing { get; }
     }
 
     [MorphantMapper]
@@ -85,8 +88,57 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.CheckedNestedUpd
         }
     }
 
+    [MorphantMapper]
+    public partial class BoxedTupleMapper : TypeMapper
+    {
+        protected override void Configure(MapperBuilder builder)
+        {
+            builder.Map<ChildSource, (string? Text, int Value)?>()
+                .Convert((source, previous, context) =>
+                {
+                    if (source is null || previous.Value is not { Value: 17 } || context.Operation != MappingOperation.Update)
+                        throw new InvalidOperationException("The nested update received the wrong tuple.");
+                    source.Events.Add("update");
+                    return null;
+                });
+            builder.Map<Source, Destination>()
+                .MemberSelection(MemberSelection.Explicit)
+                .ConstructUsing(source => source.CreateDestination())
+                .Members((source, _) =>
+                {
+                    var existingSource = 0;
+                    var nestedDestination = 0;
+                    var members = new DestinationMembers();
+                    Update<(string? Text, int Value)?>(source.ReadChild(ref existingSource), members.Existing);
+                    Update<(string? Text, int Value)?>(source.ReadChild(ref nestedDestination), members.Existing);
+                    return members with { Observed = existingSource + nestedDestination };
+                });
+        }
+    }
+
     public static class Scenario
     {
+        public static void VerifyBoxedTuple(bool update, object? existing)
+        {
+            var source = new Source { Boxed = existing };
+            ITypeMapper<Source, Destination> mapper = new BoxedTupleMapper();
+            try
+            {
+                var result = update ? mapper.Update(source, source.CreateDestination()) : mapper.Create(source);
+                var expectedEvents = existing is null ? "" : "source,update,source,update";
+                if (existing is Tuple<string, int> || !ReferenceEquals(result.Existing, existing) ||
+                    result.Observed != (existing is null ? 0 : 2) || string.Join(",", source.Events) != expectedEvents)
+                    throw new InvalidOperationException("A read-only tuple update lost a source read, a user local, or the boxed value.");
+            }
+            catch (NestedDestinationTypeMismatchException mismatch) when (existing is Tuple<string, int>)
+            {
+                if (mismatch.Operation != MappingOperation.Update || mismatch.SourceType != typeof(ChildSource) ||
+                    mismatch.DestinationType != typeof((string, int)?) || mismatch.ExpectedDestinationType != mismatch.DestinationType ||
+                    mismatch.ActualDestinationType != existing.GetType() || string.Join(",", source.Events) != "source")
+                    throw new InvalidOperationException("The tuple mismatch lost the nullable mapping pair or evaluation order.", mismatch);
+            }
+        }
+
         public static ChildDestination UpdateChild(ChildSource? source, Option<ChildDestination> previous, MappingContext context)
         {
             if (source is null || !previous.HasValue || context.Operation != MappingOperation.Update)

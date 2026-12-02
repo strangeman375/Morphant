@@ -51,4 +51,13 @@ internal sealed class ReadOnlyMemberTests
         [Values(false, true)] bool capture,
         [Values(0, 1, 2)] int destinationKind) =>
         CSharp9.Scenarios.CheckedNestedUpdate.Scenario.VerifyContextAccess(capture, destinationKind);
+
+    [Test]
+    public void Repeated_updates_check_the_boxed_tuple_type_and_preserve_user_locals(
+        [Values(false, true)] bool update)
+    {
+        CSharp9.Scenarios.CheckedNestedUpdate.Scenario.VerifyBoxedTuple(update, null);
+        CSharp9.Scenarios.CheckedNestedUpdate.Scenario.VerifyBoxedTuple(update, ((string?)null, 17));
+        CSharp9.Scenarios.CheckedNestedUpdate.Scenario.VerifyBoxedTuple(update, Tuple.Create("other", 17));
+    }
 }
