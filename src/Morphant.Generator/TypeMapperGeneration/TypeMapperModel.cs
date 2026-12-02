@@ -228,6 +228,8 @@ internal readonly record struct TypeMapperLocalValueModel
     string? WarningOrigin = null
 );
 
+internal enum EvaluationKind { Statement, Condition, ReadOnlyUpdate }
+
 internal sealed record TypeMapperControlFlowNode
 (
     ImmutableArray<TypeMapperLocalValueModel> Locals,
@@ -248,7 +250,7 @@ internal sealed record TypeMapperControlFlowNode
     TypeMapperDependencyExpressionModel? SwitchDependency = null,
     TypeMapperDependencyExpressionModel? EvaluationDependency = null,
     bool ThrowUsesCurrentMappingOperation = false,
-    bool IsReadOnlyUpdate = false,
+    EvaluationKind EvaluationKind = EvaluationKind.Statement,
     bool ConditionIsBoolean = false,
     bool IsOperationDispatch = false
 );
@@ -287,7 +289,7 @@ internal sealed record TypeMapperMemberControlFlowNode
     TypeMapperDependencyExpressionModel? EvaluationDependency = null,
     bool ThrowUsesCurrentMappingOperation = false,
     MemberPlanningObservation? MemberObservation = null,
-    bool IsReadOnlyUpdate = false
+    EvaluationKind EvaluationKind = EvaluationKind.Statement
 );
 
 internal readonly record struct TypeMapperMemberSwitchSectionModel

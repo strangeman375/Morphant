@@ -457,7 +457,7 @@ namespace TestCase
                         existingDestination);
                 }
 
-                _ = context.Mapper.Map<global::TestCase.ChildSource, global::TestCase.ChildDestination>(
+                context.Mapper.Map<global::TestCase.ChildSource, global::TestCase.ChildDestination>(
                     existingSource,
                     destination: nestedDestination);
             }
@@ -466,7 +466,7 @@ namespace TestCase
             {
                 var emptySource = global::TestCase.TestMapper.ThrowIfEvaluated(source);
 
-                _ = context.Mapper.Map<global::TestCase.ChildSource, global::TestCase.ChildDestination>(
+                context.Mapper.Map<global::TestCase.ChildSource, global::TestCase.ChildDestination>(
                     emptySource,
                     destination: emptyDestination);
             }
@@ -494,7 +494,7 @@ namespace TestCase
                         existingDestination);
                 }
 
-                _ = context.Mapper.Map<global::TestCase.ChildSource, global::TestCase.ChildDestination>(
+                context.Mapper.Map<global::TestCase.ChildSource, global::TestCase.ChildDestination>(
                     existingSource,
                     destination: nestedDestination);
             }
@@ -503,7 +503,7 @@ namespace TestCase
             {
                 var emptySource = global::TestCase.TestMapper.ThrowIfEvaluated(source);
 
-                _ = context.Mapper.Map<global::TestCase.ChildSource, global::TestCase.ChildDestination>(
+                context.Mapper.Map<global::TestCase.ChildSource, global::TestCase.ChildDestination>(
                     emptySource,
                     destination: emptyDestination);
             }

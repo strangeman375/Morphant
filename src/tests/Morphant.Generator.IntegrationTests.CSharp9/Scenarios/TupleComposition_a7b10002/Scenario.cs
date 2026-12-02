@@ -43,6 +43,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.TupleComposition
     [MorphantMapper]
     public partial class TestMapper : TypeMapper
     {
+        public bool _ = true;
         private static readonly List<string> Events = new List<string>();
 
         protected override void Configure(MapperBuilder builder)
@@ -313,6 +314,9 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.TupleComposition
             var created = contract.Create(
                 new ResolveSource(false, 37, "create"),
                 default(MappingContext));
+
+            if (!mapper._)
+                throw new InvalidOperationException("Evaluating the reuse condition overwrote the mapper field.");
 
             if (created.Item1 != 37 ||
                 created.Item2 != "create:final" ||

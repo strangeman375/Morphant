@@ -556,7 +556,7 @@ internal static class TypeMapperEmitter
             WriteEvaluation(
                 writer,
                 evaluationExpression,
-                node.IsReadOnlyUpdate,
+                node.EvaluationKind,
                 localNames);
             WriteControlFlowCreateNode(
                 writer,
@@ -2209,7 +2209,7 @@ internal static class TypeMapperEmitter
             WriteEvaluation(
                 writer,
                 evaluationExpression,
-                node.IsReadOnlyUpdate,
+                node.EvaluationKind,
                 localNames);
             WriteControlFlowUpdateNode(
                 writer,
@@ -2417,7 +2417,7 @@ internal static class TypeMapperEmitter
             WriteEvaluation(
                 writer,
                 evaluationExpression,
-                node.IsReadOnlyUpdate,
+                node.EvaluationKind,
                 localNames);
             WritePostMemberControlFlow(
                 writer,
@@ -2741,18 +2741,21 @@ internal static class TypeMapperEmitter
     private static void WriteEvaluation(
         CodeWriter writer,
         string expression,
-        bool isReadOnlyUpdate,
+        EvaluationKind kind,
         GeneratedLocalNameAllocator localNames)
     {
-        var syntax = SyntaxFactory.ParseExpression(expression);
-        if (isReadOnlyUpdate && syntax is InvocationExpressionSyntax invocation)
+        if (kind == EvaluationKind.ReadOnlyUpdate && SyntaxFactory.ParseExpression(expression) is InvocationExpressionSyntax invocation)
         {
             WriteReadOnlyUpdate(writer, invocation, localNames);
         }
+        else if (kind == EvaluationKind.Condition)
+        {
+            // The branches converge, but evaluating the original condition may have effects.
+            writer.Line($"if ({expression}) {{ }}");
+        }
         else
         {
-            writer.Line(syntax is AssignmentExpressionSyntax
-                ? expression + ";" : "_ = " + expression + ";");
+            writer.Line(expression + ";");
         }
 
         writer.Line();
@@ -2803,7 +2806,7 @@ internal static class TypeMapperEmitter
             arguments[1],
             arguments[1].WithExpression(SyntaxFactory.IdentifierName(destinationName)));
         var call = invocation.WithArgumentList(invocation.ArgumentList.WithArguments(arguments));
-        writer.Line("_ = " + GeneratedCodeReadabilityLowerer.FormatInvocation(call) + ";");
+        writer.Line(GeneratedCodeReadabilityLowerer.FormatInvocation(call) + ";");
         writer.CloseBlock();
     }
 

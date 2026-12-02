@@ -184,7 +184,7 @@ namespace TestCase
             {
                 var item1Source = source.Child;
 
-                _ = context.Mapper.Map<global::TestCase.ChildSource, global::TestCase.ChildDestination>(
+                context.Mapper.Map<global::TestCase.ChildSource, global::TestCase.ChildDestination>(
                     item1Source,
                     destination: item1Destination);
             }
@@ -201,7 +201,7 @@ namespace TestCase
             {
                 var item1Source = source.Child;
 
-                _ = context.Mapper.Map<global::TestCase.ChildSource, global::TestCase.ChildDestination>(
+                context.Mapper.Map<global::TestCase.ChildSource, global::TestCase.ChildDestination>(
                     item1Source,
                     destination: item1Destination);
             }

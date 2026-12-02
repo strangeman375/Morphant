@@ -34,6 +34,7 @@ namespace TestCase
     [MorphantMapper]
     public partial class Mapper : TypeMapper
     {
+        public bool _ { get; set; }
         protected override void Configure(MapperBuilder builder) =>
             builder.Map<Source, Destination>()
                 .Resolve((source, previous) =>
@@ -106,7 +107,7 @@ namespace TestCase
         private global::TestCase.Destination __Create(
             global::TestCase.Source source)
         {
-            _ = source.Reuse;
+            if (source.Reuse) { }
 
             return __Construct(source);
         }

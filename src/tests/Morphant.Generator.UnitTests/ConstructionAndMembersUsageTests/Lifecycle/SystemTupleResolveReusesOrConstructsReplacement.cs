@@ -103,7 +103,7 @@ namespace TestCase
         private global::System.Tuple<int, string> __Create(
             global::TestCase.Source source)
         {
-            _ = source.Id > 0;
+            if (source.Id > 0) { }
 
             return __Construct(source);
         }

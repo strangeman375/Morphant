@@ -48,6 +48,7 @@ namespace TestCase
     [MorphantMapper]
     public partial class TestMapper : TypeMapper
     {
+        public bool _ { get; set; }
         protected override void Configure(MapperBuilder builder) =>
             builder.Map<Source, Destination>()
                 .Members((source, _) =>
@@ -451,7 +452,7 @@ namespace TestCase
                         existingDestination);
                 }
 
-                _ = context.Mapper.Map<global::TestCase.ChildSource, global::TestCase.ChildDestination>(
+                context.Mapper.Map<global::TestCase.ChildSource, global::TestCase.ChildDestination>(
                     existingSource,
                     destination: nestedDestination);
             }
@@ -460,7 +461,7 @@ namespace TestCase
             {
                 var emptySource = global::TestCase.TestMapper.ThrowIfEvaluated(source);
 
-                _ = context.Mapper.Map<global::TestCase.ChildSource, global::TestCase.ChildDestination>(
+                context.Mapper.Map<global::TestCase.ChildSource, global::TestCase.ChildDestination>(
                     emptySource,
                     destination: emptyDestination);
             }
@@ -486,7 +487,7 @@ namespace TestCase
                         existingDestination);
                 }
 
-                _ = context.Mapper.Map<global::TestCase.ChildSource, global::TestCase.ChildDestination>(
+                context.Mapper.Map<global::TestCase.ChildSource, global::TestCase.ChildDestination>(
                     existingSource,
                     destination: nestedDestination);
             }
@@ -495,7 +496,7 @@ namespace TestCase
             {
                 var emptySource = global::TestCase.TestMapper.ThrowIfEvaluated(source);
 
-                _ = context.Mapper.Map<global::TestCase.ChildSource, global::TestCase.ChildDestination>(
+                context.Mapper.Map<global::TestCase.ChildSource, global::TestCase.ChildDestination>(
                     emptySource,
                     destination: emptyDestination);
             }

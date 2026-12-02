@@ -459,7 +459,7 @@ namespace TestCase
         private global::TestCase.Destination __Create(
             global::TestCase.Source source)
         {
-            _ = source.TryGetValue(out global::TestCase.Destination? current);
+            if (source.TryGetValue(out global::TestCase.Destination? current)) { }
 
             return __Construct(source, current);
         }

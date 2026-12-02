@@ -1241,10 +1241,7 @@ internal static class DeclarativeNestedMapExpression
             "Morphant.NestedUpdateDestinationProbe.g.cs",
             writer =>
             {
-                writer.OpenBlock(
-                    $"private void {methodName}({sourceTypeName} value)");
-                writer.Line($"_ = ({destinationTypeName})value;");
-                writer.CloseBlock();
+                writer.Line($"private {destinationTypeName} {methodName}({sourceTypeName} value) => ({destinationTypeName})value;");
             });
         var diagnostics = csharpCompilation
             .WithOptions(

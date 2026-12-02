@@ -53,6 +53,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.CheckedNestedUpd
     [MorphantMapper]
     public partial class StaticMapper : TypeMapper
     {
+        public object? _;
         protected override void Configure(MapperBuilder builder)
         {
             builder.Map<ChildSource, ChildDestination>()
@@ -159,6 +160,9 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.CheckedNestedUpd
             Exception? failure = null;
             try { result = operation == "Create" ? mapper.Create(source) : mapper.Update(source, previous); }
             catch (Exception exception) { failure = exception; }
+
+            if (mapper is StaticMapper { _: not null })
+                throw new InvalidOperationException("The nested return value overwrote the mapper field.");
 
             var expectedFailure = destinationKind == 0 ? null : throwSource
                 ? typeof(SourceReadException) : destinationKind == 2 ? typeof(NestedDestinationTypeMismatchException) : null;

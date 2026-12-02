@@ -188,7 +188,7 @@ namespace TestCase
                 {
                     var childSource = source.ReadChild(context.Operation);
 
-                    _ = context.Mapper.Map<global::TestCase.ChildSource, global::TestCase.ChildDestination>(
+                    context.Mapper.Map<global::TestCase.ChildSource, global::TestCase.ChildDestination>(
                         childSource,
                         destination: childDestination);
                 }
@@ -208,7 +208,7 @@ namespace TestCase
             {
                 var childSource = source.ReadChild(context.Operation);
 
-                _ = context.Mapper.Map<global::TestCase.ChildSource, global::TestCase.ChildDestination>(
+                context.Mapper.Map<global::TestCase.ChildSource, global::TestCase.ChildDestination>(
                     childSource,
                     destination: childDestination);
             }

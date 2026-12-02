@@ -41,7 +41,7 @@ internal static class TypeMapperRuntimeEquality
                StringComparer.Ordinal.Equals(
                    left.EvaluationExpression,
                    right.EvaluationExpression) &&
-               left.IsReadOnlyUpdate == right.IsReadOnlyUpdate &&
+               left.EvaluationKind == right.EvaluationKind &&
                AreEquivalentNode(
                    left.EvaluationContinuation,
                    right.EvaluationContinuation) &&
@@ -345,7 +345,7 @@ internal static class TypeMapperRuntimeEquality
                StringComparer.Ordinal.Equals(
                    left.EvaluationExpression,
                    right.EvaluationExpression) &&
-               left.IsReadOnlyUpdate == right.IsReadOnlyUpdate &&
+               left.EvaluationKind == right.EvaluationKind &&
                AreEquivalent(
                    left.EvaluationContinuation,
                    right.EvaluationContinuation) &&

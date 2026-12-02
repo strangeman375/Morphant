@@ -634,7 +634,7 @@ internal static class DeclarativeControlFlowLowerer
                         EvaluationContinuation: evaluationContinuation,
                         // The source of a read-only update is evaluated inside its destination guard.
                         EvaluationDependency: isReadOnlyUpdate ? null : expression.Value.DependencyExpression,
-                        IsReadOnlyUpdate: isReadOnlyUpdate);
+                        EvaluationKind: isReadOnlyUpdate ? EvaluationKind.ReadOnlyUpdate : EvaluationKind.Statement);
             }
 
             if (node is DeclarativeConditionalSyntaxNode conditional)
@@ -718,8 +718,8 @@ internal static class DeclarativeControlFlowLowerer
                         EvaluationExpression:
                             condition.Value.Expression,
                         EvaluationContinuation: whenTrue,
-                        EvaluationDependency:
-                            condition.Value.DependencyExpression)
+                        EvaluationDependency: condition.Value.DependencyExpression,
+                        EvaluationKind: EvaluationKind.Condition)
                     : new TypeMapperControlFlowNode(
                         Locals: ImmutableArray<TypeMapperLocalValueModel>.Empty,
                         condition.Value.Expression,
@@ -1017,7 +1017,7 @@ internal static class DeclarativeControlFlowLowerer
             node.EvaluationDependency,
             node.ThrowUsesCurrentMappingOperation,
             node.Leaf?.MemberObservation,
-            node.IsReadOnlyUpdate);
+            node.EvaluationKind);
     }
 
     private static string BuildUnmatchedSwitchException(
