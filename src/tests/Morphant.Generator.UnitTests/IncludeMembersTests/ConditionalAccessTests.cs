@@ -7,7 +7,7 @@ namespace Morphant.Generator.UnitTests.IncludeMembersTests;
 internal sealed class ConditionalAccessTests
 {
     [Test]
-    public async Task Uses_conditional_access_after_a_receiver_cast_and_guards_casts_inside_the_path()
+    public async Task Preserves_conditional_access_when_casting_to_the_selected_base_receiver()
     {
         // lang=c#
         const string source =
@@ -128,7 +128,7 @@ namespace TestCase
             return new global::TestCase.Destination()
             {
                 BeforeName = ((global::TestCase.BaseSource)(source.Head)).Before?.BeforeName,
-                AfterName = (source.Tail is { } tail && ((global::TestCase.BaseSource)(tail)).After is { } after ? after.AfterName : default(string?))
+                AfterName = ((global::TestCase.BaseSource?)source.Tail)?.After?.AfterName
             };
         }
 
@@ -137,7 +137,7 @@ namespace TestCase
             global::TestCase.Destination destination)
         {
             destination.BeforeName = ((global::TestCase.BaseSource)(source.Head)).Before?.BeforeName;
-            destination.AfterName = (source.Tail is { } tail && ((global::TestCase.BaseSource)(tail)).After is { } after ? after.AfterName : default(string?));
+            destination.AfterName = ((global::TestCase.BaseSource?)source.Tail)?.After?.AfterName;
 
             return destination;
         }

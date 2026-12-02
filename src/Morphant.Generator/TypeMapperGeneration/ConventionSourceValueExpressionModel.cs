@@ -40,20 +40,30 @@ internal sealed class ConventionSourceValueExpressionModel
             return RenderGuardedExpression(localNames);
         }
 
+        var expression = ReceiverExpression;
+        var accessOperator = ".";
         var hasConditionalAccess = false;
         foreach (var segment in Path)
         {
-            // A cast inside an existing conditional chain can break its
-            // short-circuiting. Casts before the chain do not need guards.
-            if (hasConditionalAccess && segment.ReceiverTypeName is not null)
+            if (hasConditionalAccess && segment.ReceiverTypeName is { } receiverType)
             {
-                return RenderGuardedExpression(localNames);
+                // A cast ends the preceding conditional chain. Resume it only
+                // when this receiver itself has a null guard.
+                if (accessOperator != "?.") return RenderGuardedExpression(localNames);
+                expression = $"(({receiverType}?){expression})";
             }
-
+            else
+            {
+                expression = CastReceiver(expression, segment.ReceiverTypeName);
+            }
+            expression += accessOperator + Identifier(segment.Name);
+            if (segment.SuppressesNull) expression += "!";
+            if (segment.UnwrapsNullableValue) expression += ".Value";
+            accessOperator = segment.RequiresGuard ? "?." : ".";
             hasConditionalAccess |= segment.RequiresGuard;
         }
 
-        return RenderConditionalAccessExpression();
+        return expression + accessOperator + Identifier(MemberName);
     }
 
     public bool Equals(ConventionSourceValueExpressionModel? other)
@@ -114,31 +124,6 @@ internal sealed class ConventionSourceValueExpressionModel
 
             return hashCode;
         }
-    }
-
-    private string RenderConditionalAccessExpression()
-    {
-        var expression = ReceiverExpression;
-        var accessOperator = ".";
-
-        foreach (var segment in Path)
-        {
-            expression = CastReceiver(expression, segment.ReceiverTypeName);
-            expression += accessOperator + Identifier(segment.Name);
-            accessOperator = segment.RequiresGuard ? "?." : ".";
-
-            if (segment.SuppressesNull)
-            {
-                expression += "!";
-            }
-
-            if (segment.UnwrapsNullableValue)
-            {
-                expression += ".Value";
-            }
-        }
-
-        return expression + accessOperator + Identifier(MemberName);
     }
 
     private string RenderGuardedExpression(
