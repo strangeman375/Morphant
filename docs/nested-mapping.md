@@ -64,8 +64,10 @@ way.
 
 ## Read-only members
 
-A readable reference-type member can be updated in place even without a
-setter when its current value can be passed to a nested Update:
+A readable reference-type property or field exposed by the generated member
+plan can be updated in place. Its declared type determines eligibility. For
+example, the plan omits read-only members declared as `object`, `string`, or
+`IReadOnlyList<T>`, regardless of their current value.
 
 `OrderMembers` below is the generated callback result type; import the
 namespace shown for it by the IDE. Pass a member selected through this object
