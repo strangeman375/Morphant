@@ -2267,7 +2267,8 @@ internal static class TypeMapperEmitter
                 writer,
                 evaluationExpression,
                 node.EvaluationKind,
-                localNames);
+                localNames,
+                node.BooleanDiscardMarker);
             WritePostMemberControlFlow(
                 writer,
                 mapping,
@@ -2592,7 +2593,7 @@ internal static class TypeMapperEmitter
         string expression,
         EvaluationKind kind,
         GeneratedLocalNameAllocator localNames,
-        string? booleanDiscardMarker = null)
+        string? booleanDiscardMarker)
     {
         if (kind == EvaluationKind.ReadOnlyUpdate && SyntaxFactory.ParseExpression(expression) is InvocationExpressionSyntax invocation)
         {

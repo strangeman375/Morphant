@@ -1007,7 +1007,8 @@ internal static class DeclarativeControlFlowLowerer
             node.EvaluationDependency,
             node.ThrowUsesCurrentMappingOperation,
             node.Leaf?.MemberObservation,
-            node.EvaluationKind);
+            node.EvaluationKind,
+            node.BooleanDiscardMarker);
     }
 
     private static string BuildUnmatchedSwitchException(

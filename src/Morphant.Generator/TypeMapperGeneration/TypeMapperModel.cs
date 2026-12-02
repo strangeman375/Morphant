@@ -290,7 +290,8 @@ internal sealed record TypeMapperMemberControlFlowNode
     TypeMapperDependencyExpressionModel? EvaluationDependency = null,
     bool ThrowUsesCurrentMappingOperation = false,
     MemberPlanningObservation? MemberObservation = null,
-    EvaluationKind EvaluationKind = EvaluationKind.Statement
+    EvaluationKind EvaluationKind = EvaluationKind.Statement,
+    string? BooleanDiscardMarker = null
 );
 
 internal readonly record struct TypeMapperMemberSwitchSectionModel
