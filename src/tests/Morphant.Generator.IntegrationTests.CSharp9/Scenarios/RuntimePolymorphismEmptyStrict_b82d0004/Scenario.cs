@@ -4,12 +4,16 @@
 
 using System;
 using Morphant;
+using Morphant.Context;
 using Morphant.Exceptions;
 
 namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.RuntimePolymorphismEmptyStrict_b82d0004
 {
     public interface IAnimal { }
-    public sealed class Dog : IAnimal { }
+    public abstract class Animal { }
+    public abstract class AnimalDto { }
+    public sealed class Dog : Animal, IAnimal { }
+    public sealed class DogDto : AnimalDto { }
     public class ConcreteAnimal { }
 
     [MorphantMapper]
@@ -25,11 +29,31 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.RuntimePolymorph
                 .UnknownDerivedTypeHandling(
                     UnknownDerivedTypeHandling.Throw)
                 .Convert(_ => "concrete-base");
+            builder.Map<Animal, AnimalDto>().UnknownDerivedTypeHandling(UnknownDerivedTypeHandling.Throw);
         }
     }
 
     public static class Scenario
     {
+        public static void VerifyAbstract(bool update)
+        {
+            ITypeMapper<Animal, AnimalDto> mapper = new TestMapper();
+            var dog = new Dog();
+            try
+            {
+                if (update) mapper.Update(dog, new DogDto());
+                else mapper.Create(dog);
+            }
+            catch (UnmatchedPolymorphicMappingException error) when (
+                error.Operation == (update ? MappingOperation.Update : MappingOperation.Create) &&
+                error.SourceType == typeof(Animal) && error.DestinationType == typeof(AnimalDto) &&
+                error.ActualSourceType == typeof(Dog))
+            {
+                return;
+            }
+            throw new InvalidOperationException("An empty strict table accepted a subtype of its abstract source.");
+        }
+
         public static void Verify()
         {
             var mapper = new TestMapper();
