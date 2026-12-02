@@ -905,7 +905,7 @@ internal static class TypeMapperEmitter
         if (constructor.DeferTupleConstruction)
         {
             WritePostMemberControlFlow(writer, mapping, mapping.PostMemberControlFlow!,
-                Identifier(mapping.ResultLocalName), localNames, operationExpression: operationExpression,
+                Identifier(mapping.ResultLocalName), localNames.Clone(), operationExpression: operationExpression,
                 tupleReconstruction: mapping.CreateTupleReconstruction);
             return;
         }
@@ -1031,7 +1031,7 @@ internal static class TypeMapperEmitter
                 mapping,
                 postControlFlow,
                 Identifier(mapping.ResultLocalName),
-                localNames,
+                localNames.Clone(),
                 operationExpression: operationExpression,
                 tupleReconstruction: mapping.CreateTupleReconstruction);
             return;
@@ -1155,7 +1155,7 @@ internal static class TypeMapperEmitter
                 mapping,
                 postControlFlow,
                 assignmentTarget,
-                localNames,
+                localNames.Clone(),
                 returnExpression,
                 operationExpression);
             return;
@@ -2364,7 +2364,7 @@ internal static class TypeMapperEmitter
                 mapping,
                 postControlFlow,
                 "destination",
-                localNames,
+                localNames.Clone(),
                 operationExpression:
                     MappingOperationExpression(update: true));
             return;
