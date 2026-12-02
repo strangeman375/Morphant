@@ -93,12 +93,9 @@ namespace TestCase
         private (int Id, string Name) __Create(
             global::TestCase.Source source)
         {
-            int id = source.Id;
-            string? name = source.FromMembers();
-
             return (
-                Id: id,
-                Name: name);
+                Id: source.Id,
+                Name: source.FromMembers());
         }
 
         private (int Id, string Name) __Update(
@@ -112,12 +109,9 @@ namespace TestCase
                 return destination;
             }
 
-            int id = source.Id;
-            string? name = source.FromMembers();
-
             return (
-                Id: id,
-                Name: name);
+                Id: source.Id,
+                Name: source.FromMembers());
         }
     }
 }

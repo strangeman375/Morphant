@@ -59,8 +59,37 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.TupleLiteralComp
                 });
     }
 
+    [MorphantMapper]
+    public partial class OrderedMapper : TypeMapper
+    {
+        protected override void Configure(MapperBuilder builder)
+        {
+            builder.Map<Source, (int Total, string Name)>()
+                .Construct(source => new(Value<int>(source.ReadConversion()), Ignore()))
+                .Members(source => new() { Name = source.FinalName() });
+            builder.Map<Source, (string Name, int Total)>()
+                .Construct(source => new(Ignore(), Value<int>(source.ReadConversion())))
+                .Members(source => new() { Name = source.FinalName() });
+        }
+    }
+
     public static class Scenario
     {
+        public static void VerifyComposedOrder(bool memberFirst)
+        {
+            var source = new Source();
+            var mapper = new OrderedMapper();
+            int total;
+            string name;
+            if (memberFirst)
+                (name, total) = ((ITypeMapper<Source, (string Name, int Total)>)mapper).Create(source);
+            else
+                (total, name) = ((ITypeMapper<Source, (int Total, string Name)>)mapper).Create(source);
+
+            if (total != 30 || name != "final" || string.Join(",", source.Events) != "operand,conversion,member")
+                throw new InvalidOperationException("The constructor conversion must run before the member callback.");
+        }
+
         public static void Verify(bool referenceTuple, bool update, bool branch, bool nullDestination = false)
         {
             var source = new Source { Branch = branch };

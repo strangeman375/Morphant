@@ -5,6 +5,11 @@ namespace Morphant.Generator.IntegrationTests.TupleMappingTests;
 [TestFixture]
 internal sealed class LiteralCompositionTests
 {
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Converts_the_constructor_operand_before_the_member_callback(bool memberFirst) =>
+        Scenario.VerifyComposedOrder(memberFirst);
+
     [Test]
     public void Preserves_reads_conversions_and_member_branch_order(
         [Values(false, true)] bool referenceTuple,

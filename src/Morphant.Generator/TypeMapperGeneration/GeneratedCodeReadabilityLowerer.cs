@@ -255,19 +255,26 @@ internal static class GeneratedCodeReadabilityLowerer
                 IsEvaluationOnly = false
             };
         });
+        // An ordinary member rule can replace the synthetic default from Ignore.
+        var composed = arguments.Where(argument =>
+            !(argument.IsEvaluationOnly && argument.RuleOrigin == ConstructorParameterRuleOrigin.Ignore &&
+              argument.EvaluationLocals.IsDefaultOrEmpty && mapping.CreatePostMemberMappings.Any(member =>
+                  member.DestinationMemberName == argument.ParameterName && !member.UsesPreparedDestination)))
+            .Concat(finalArguments).ToImmutableArray();
+
+        // A tuple evaluates its elements left to right. When that is already the
+        // declared order, each expression can be evaluated at its point of use.
+        if (constructor.Arguments.All(argument => argument.ValueLocalName is null) &&
+            composed.All(argument => !argument.IsEvaluationOnly && argument.EvaluationLocals.IsDefaultOrEmpty) &&
+            composed.Select(argument => argument.TupleElementOrdinal)
+                .SequenceEqual(Enumerable.Range(1, constructor.Arguments.Length)))
+        {
+            composed = composed.Select(argument => argument with { ValueLocalName = null }).ToImmutableArray();
+        }
+
         return mapping with
         {
-            CreateConstructor = constructor with
-            {
-                Arguments = arguments.Where(argument =>
-                        // Ignore supplies a synthetic default. A later ordinary
-                        // value can declare the local without first storing it.
-                        !(argument.IsEvaluationOnly && argument.RuleOrigin == ConstructorParameterRuleOrigin.Ignore &&
-                          Normalize(argument.EvaluationLocals).IsEmpty &&
-                          mapping.CreatePostMemberMappings.Any(member =>
-                              member.DestinationMemberName == argument.ParameterName && !member.UsesPreparedDestination)))
-                    .ToImmutableArray().AddRange(finalArguments)
-            },
+            CreateConstructor = constructor with { Arguments = composed },
             CreatePostMemberMappings = ImmutableArray<TypeMapperMemberMappingModel>.Empty,
             CreateTupleReconstruction = null
         };

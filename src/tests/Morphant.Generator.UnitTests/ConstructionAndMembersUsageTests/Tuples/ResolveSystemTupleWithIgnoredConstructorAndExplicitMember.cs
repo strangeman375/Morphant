@@ -98,12 +98,9 @@ namespace TestCase
         private global::System.Tuple<int, string> __Create(
             global::TestCase.Source source)
         {
-            int item1 = source.Id;
-            string? item2 = source.FromMembers();
-
             return new global::System.Tuple<int, string>(
-                item1: item1,
-                item2: item2);
+                item1: source.Id,
+                item2: source.FromMembers());
         }
 
         private global::System.Tuple<int, string> __Update(
