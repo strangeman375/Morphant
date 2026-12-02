@@ -1682,10 +1682,10 @@ internal static class TypeMapperEmitter
             ? candidates[0].Match + " && " + candidates[1].Match
             : string.Join(" +\n    ", candidates.Select(candidate => $"({candidate.Match} ? 1 : 0)")) + " > 1";
         writer.OpenBlock($"if ({ambiguous})");
-        writer.Line("throw global::Morphant.Exceptions.AmbiguousPolymorphicMappingException.Create<");
+        writer.Line("throw " + GeneratedCodeReadabilityLowerer.FormatExceptionFactory(
+            "global::Morphant.Exceptions.AmbiguousPolymorphicMappingException.Create",
+            mapping.SourceRuntimeTypeName, mapping.DestinationRuntimeTypeName));
         writer.Indent();
-        writer.Line(mapping.SourceRuntimeTypeName + ",");
-        writer.Line(mapping.DestinationRuntimeTypeName + ">(");
         writer.Line(MappingOperationExpression(update) + ",");
         writer.Line(source + ",");
         for (var index = 0; index < candidates.Length; index++)
@@ -1705,13 +1705,9 @@ internal static class TypeMapperEmitter
         string sourceExpression,
         bool update)
     {
-        writer.Line(
-            "throw global::Morphant.Exceptions." +
-            "UnmatchedPolymorphicMappingException.Create<");
-        writer.Indent();
-        writer.Line(mapping.SourceRuntimeTypeName + ",");
-        writer.Line(mapping.DestinationRuntimeTypeName + ">(");
-        writer.Unindent();
+        writer.Line("throw " + GeneratedCodeReadabilityLowerer.FormatExceptionFactory(
+            "global::Morphant.Exceptions.UnmatchedPolymorphicMappingException.Create",
+            mapping.SourceRuntimeTypeName, mapping.DestinationRuntimeTypeName));
         writer.Indent();
         writer.Line(MappingOperationExpression(update) + ",");
         writer.Line(sourceExpression + ");");
@@ -1756,12 +1752,11 @@ internal static class TypeMapperEmitter
         writer.Line($"if ({mismatch})");
         writer.Line("{");
         writer.Indent();
-        writer.Line("throw global::Morphant.Exceptions.PolymorphicDestinationTypeMismatchException.CreateForUpdate<");
+        writer.Line("throw " + GeneratedCodeReadabilityLowerer.FormatExceptionFactory(
+            "global::Morphant.Exceptions.PolymorphicDestinationTypeMismatchException.CreateForUpdate",
+            mapping.SourceRuntimeTypeName, mapping.DestinationRuntimeTypeName,
+            derivedMapping.SourceTypeName, derivedMapping.DestinationTypeName));
         writer.Indent();
-        writer.Line(mapping.SourceRuntimeTypeName + ",");
-        writer.Line(mapping.DestinationRuntimeTypeName + ",");
-        writer.Line(derivedMapping.SourceTypeName + ",");
-        writer.Line(derivedMapping.DestinationTypeName + ">(");
         writer.Line(sourceLocalName + ",");
         writer.Line("destination);");
         writer.Unindent();

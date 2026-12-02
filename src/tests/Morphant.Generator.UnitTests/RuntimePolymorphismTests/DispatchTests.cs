@@ -1106,9 +1106,7 @@ namespace TestCase
         {
             if (source.GetType() != typeof(object[]))
             {
-                throw global::Morphant.Exceptions.UnmatchedPolymorphicMappingException.Create<
-                    object[],
-                    int>(
+                throw global::Morphant.Exceptions.UnmatchedPolymorphicMappingException.Create<object[], int>(
                     global::Morphant.Context.MappingOperation.Create,
                     source);
             }
@@ -1123,9 +1121,7 @@ namespace TestCase
         {
             if (source.GetType() != typeof(object[]))
             {
-                throw global::Morphant.Exceptions.UnmatchedPolymorphicMappingException.Create<
-                    object[],
-                    int>(
+                throw global::Morphant.Exceptions.UnmatchedPolymorphicMappingException.Create<object[], int>(
                     global::Morphant.Context.MappingOperation.Update,
                     source);
             }

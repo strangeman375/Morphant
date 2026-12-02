@@ -7,6 +7,7 @@ namespace Morphant.Generator.TypeMapperGeneration;
 
 internal static class GeneratedCodeReadabilityLowerer
 {
+    private const int SingleLineExpressionLimit = 100;
     private const string NestedMismatchFactory = "global::Morphant.Exceptions.NestedDestinationTypeMismatchException.Create";
 
     public static TypeMapperModel Lower(TypeMapperModel model)
@@ -615,7 +616,7 @@ internal static class GeneratedCodeReadabilityLowerer
 
     private static bool NeedsMultilineFormatting(string expression)
     {
-        if (expression.Length <= 100 || UserExpressionLayout.HasLineBreak(expression)) return false;
+        if (expression.Length <= SingleLineExpressionLimit || UserExpressionLayout.HasLineBreak(expression)) return false;
 
         var syntax = SyntaxFactory.ParseExpression(expression);
         // Keep a user-written switch on its original line, including switches
@@ -801,10 +802,10 @@ internal static class GeneratedCodeReadabilityLowerer
         return expression switch
         {
             SwitchExpressionSyntax switchExpression => FormatSwitchExpression(switchExpression),
-            ConditionalExpressionSyntax conditional when Normalize(expression).Length > 100 =>
+            ConditionalExpressionSyntax conditional when Normalize(expression).Length > SingleLineExpressionLimit =>
                 Normalize(conditional.Condition) + "\n    ? " + Normalize(conditional.WhenTrue) +
                 "\n    : " + Normalize(conditional.WhenFalse),
-            InvocationExpressionSyntax invocation when Normalize(expression).Length > 100 =>
+            InvocationExpressionSyntax invocation when Normalize(expression).Length > SingleLineExpressionLimit =>
                 FormatInvocation(invocation, formatArguments: true),
             ParenthesizedExpressionSyntax parenthesized =>
                 "(" + FormatComplexExpression(parenthesized.Expression) + ")",
@@ -903,12 +904,15 @@ internal static class GeneratedCodeReadabilityLowerer
         return true;
     }
 
-    internal static string FormatNestedMismatchFactory(TypeArgumentListSyntax typeArguments)
+    internal static string FormatNestedMismatchFactory(TypeArgumentListSyntax typeArguments) =>
+        FormatExceptionFactory(NestedMismatchFactory, typeArguments.Arguments.Select(Normalize).ToArray());
+
+    internal static string FormatExceptionFactory(string method, params string[] typeArguments)
     {
-        var compact = NestedMismatchFactory + Normalize(typeArguments) + "(";
-        return compact.Length <= 100
+        var compact = method + "<" + string.Join(", ", typeArguments) + ">(";
+        return compact.Length <= SingleLineExpressionLimit
             ? compact
-            : NestedMismatchFactory + "<\n    " + string.Join(",\n    ", typeArguments.Arguments.Select(type => Normalize(type))) + ">(";
+            : method + "<\n    " + string.Join(",\n    ", typeArguments) + ">(";
     }
 
     private static ExpressionSyntax UnwrapParentheses(
