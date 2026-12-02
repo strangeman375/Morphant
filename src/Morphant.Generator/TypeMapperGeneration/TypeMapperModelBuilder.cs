@@ -1384,7 +1384,6 @@ internal static class TypeMapperModelBuilder
     {
         if (mapping.Failure is not null ||
             mapping.ManualMapping is not null ||
-            !PolymorphicBasePlanReachability.IsReachable(mapping) ||
             !settings.IsMappingModeValid ||
             !settings.IsNullSourceHandlingValid)
         {
@@ -1411,8 +1410,7 @@ internal static class TypeMapperModelBuilder
         EffectiveMappingSettings settings)
     {
         return mapping.Failure is null &&
-               !mapping.DerivedMappings.IsDefaultOrEmpty &&
-               PolymorphicBasePlanReachability.IsReachable(mapping) &&
+               PolymorphicBasePlanReachability.RequiresDispatch(mapping) &&
                settings.IsMappingModeValid &&
                settings.SupportsCreate &&
                settings.IsUnknownDerivedTypeHandlingValid &&
@@ -1425,8 +1423,7 @@ internal static class TypeMapperModelBuilder
         EffectiveMappingSettings settings)
     {
         return mapping.Failure is null &&
-               !mapping.DerivedMappings.IsDefaultOrEmpty &&
-               PolymorphicBasePlanReachability.IsReachable(mapping) &&
+               PolymorphicBasePlanReachability.RequiresDispatch(mapping) &&
                settings.IsMappingModeValid &&
                settings.SupportsUpdate &&
                settings.IsUnknownDerivedTypeHandlingValid &&
@@ -1522,7 +1519,6 @@ internal static class TypeMapperModelBuilder
     {
         return mapping.Failure is null &&
                mapping.ManualMapping is null &&
-               PolymorphicBasePlanReachability.IsReachable(mapping) &&
                mapping.UpdateOperationFailure is null &&
                settings.IsMappingModeValid &&
                settings.SupportsUpdate &&

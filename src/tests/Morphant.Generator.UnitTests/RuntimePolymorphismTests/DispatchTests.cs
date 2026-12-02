@@ -1096,13 +1096,9 @@ namespace TestCase
             object[]? source,
             global::Morphant.Context.MappingContext context)
         {
-            if (source is not null && source.GetType() != typeof(object[]))
+            if (source is not null && __TryCreatePolymorphic(source, out var polymorphicDestination))
             {
-                throw global::Morphant.Exceptions.UnmatchedPolymorphicMappingException.Create<
-                    object[],
-                    int>(
-                    global::Morphant.Context.MappingOperation.Create,
-                    source);
+                return polymorphicDestination;
             }
 
             return __ConvertDestination(source);
@@ -1114,7 +1110,36 @@ namespace TestCase
             int destination,
             global::Morphant.Context.MappingContext context)
         {
-            if (source is not null && source.GetType() != typeof(object[]))
+            if (source is not null && __TryUpdatePolymorphic(source, out var polymorphicDestination))
+            {
+                return polymorphicDestination;
+            }
+
+            return __ConvertDestination(source);
+        }
+
+        private bool __TryCreatePolymorphic(
+            object[] source,
+            out int result)
+        {
+            if (source.GetType() != typeof(object[]))
+            {
+                throw global::Morphant.Exceptions.UnmatchedPolymorphicMappingException.Create<
+                    object[],
+                    int>(
+                    global::Morphant.Context.MappingOperation.Create,
+                    source);
+            }
+
+            result = default!;
+            return false;
+        }
+
+        private bool __TryUpdatePolymorphic(
+            object[] source,
+            out int result)
+        {
+            if (source.GetType() != typeof(object[]))
             {
                 throw global::Morphant.Exceptions.UnmatchedPolymorphicMappingException.Create<
                     object[],
@@ -1123,7 +1148,8 @@ namespace TestCase
                     source);
             }
 
-            return __ConvertDestination(source);
+            result = default!;
+            return false;
         }
 
         private int __ConvertDestination(object[]? source) => source!.Length;

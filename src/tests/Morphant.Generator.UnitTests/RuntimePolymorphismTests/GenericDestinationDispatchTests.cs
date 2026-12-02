@@ -61,18 +61,12 @@ namespace TestCase
                 return default!;
             }
 
-            switch (source)
+            if (__TryCreatePolymorphic(source, context, out var polymorphicDestination))
             {
-                case global::TestCase.Dog polymorphicSource:
-                    return context.Mapper.Map<global::TestCase.Dog, T>(polymorphicSource)!;
-
-                default:
-                    throw global::Morphant.Exceptions.UnmatchedPolymorphicMappingException.Create<
-                        global::TestCase.Animal,
-                        object>(
-                        global::Morphant.Context.MappingOperation.Create,
-                        source);
+                return polymorphicDestination!;
             }
+
+            return __Create(global::Morphant.Context.MappingOperation.Create);
         }
 
         /// <inheritdoc/>
@@ -86,6 +80,45 @@ namespace TestCase
                 return default!;
             }
 
+            if (__TryUpdatePolymorphic(source, destination, context, out var polymorphicDestination))
+            {
+                return polymorphicDestination!;
+            }
+
+            if (destination is null)
+            {
+                return __Create(global::Morphant.Context.MappingOperation.Update);
+            }
+
+            return __Update(destination);
+        }
+
+        private bool __TryCreatePolymorphic(
+            global::TestCase.Animal source,
+            global::Morphant.Context.MappingContext context,
+            out object? result)
+        {
+            switch (source)
+            {
+                case global::TestCase.Dog polymorphicSource:
+                    result = context.Mapper.Map<global::TestCase.Dog, T>(polymorphicSource);
+                    return true;
+
+                default:
+                    throw global::Morphant.Exceptions.UnmatchedPolymorphicMappingException.Create<
+                        global::TestCase.Animal,
+                        object>(
+                        global::Morphant.Context.MappingOperation.Create,
+                        source);
+            }
+        }
+
+        private bool __TryUpdatePolymorphic(
+            global::TestCase.Animal source,
+            object? destination,
+            global::Morphant.Context.MappingContext context,
+            out object? result)
+        {
             switch (source)
             {
                 case global::TestCase.Dog polymorphicSource:
@@ -100,7 +133,8 @@ namespace TestCase
                             destination);
                     }
 
-                    return context.Mapper.Map<global::TestCase.Dog, T>(polymorphicSource, (T?)destination)!;
+                    result = context.Mapper.Map<global::TestCase.Dog, T>(polymorphicSource, (T?)destination);
+                    return true;
 
                 default:
                     throw global::Morphant.Exceptions.UnmatchedPolymorphicMappingException.Create<
@@ -109,6 +143,22 @@ namespace TestCase
                         global::Morphant.Context.MappingOperation.Update,
                         source);
             }
+        }
+
+        private object __Create(
+            global::Morphant.Context.MappingOperation operation)
+        {
+            throw new global::Morphant.Exceptions.MappingConfigurationException(
+                operation,
+                typeof(global::TestCase.Animal),
+                typeof(object),
+                "No destination construction is configured.");
+        }
+
+        private object __Update(
+            object destination)
+        {
+            return destination;
         }
     }
 }
