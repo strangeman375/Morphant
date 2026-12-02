@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Operations;
 
 namespace Morphant.Generator.TypeMapperGeneration;
 
@@ -819,18 +820,18 @@ internal static class DeclarativeControlFlowLowerer
             return false;
         }
 
-        bool IsMappingSelector(DeclarativeRuntimeLocalSyntax local) => local.IsDslSelector ||
-            local.Initializer.DescendantNodesAndSelf().OfType<MemberAccessExpressionSyntax>().Any(access =>
-                access.Name.Identifier.ValueText == "HasValue" && previousParameter is not null &&
-                    SymbolEqualityComparer.Default.Equals(semanticModel.GetSymbolInfo(access.Expression, cancellationToken).Symbol, previousParameter) ||
-                access.Name.Identifier.ValueText == "Operation" && contextParameter is not null &&
-                    SymbolEqualityComparer.Default.Equals(semanticModel.GetSymbolInfo(access.Expression, cancellationToken).Symbol, contextParameter));
+        bool CanOmitUnusedLocal(DeclarativeRuntimeLocalSyntax local) =>
+            lowered.DescendantLocal(local.PlaceholderName) is
+                { StoredValueTypeName: "bool", ValueExpression: "true" or "false" } ||
+            local.Initializer.Parent is EqualsValueClauseSyntax clause && clause.SyntaxTree == semanticModel.SyntaxTree &&
+            semanticModel.GetOperation(clause, cancellationToken) is
+                IVariableInitializerOperation { Value.ConstantValue.HasValue: true };
 
         var requiredLocals = CollectRequiredLocals(
             lowered,
             program.RuntimeLocals,
             preserveRuntimeLocals,
-            IsMappingSelector);
+            CanOmitUnusedLocal);
         requiredLocals.UnionWith(program.BoundLocals.Select(local => local.PlaceholderName));
 
         var pruned = PruneLocals(lowered, requiredLocals);
@@ -1025,7 +1026,7 @@ internal static class DeclarativeControlFlowLowerer
         TypeMapperControlFlowNode root,
         ImmutableArray<DeclarativeRuntimeLocalSyntax> locals,
         bool preserveRuntimeLocals,
-        Func<DeclarativeRuntimeLocalSyntax, bool> isMappingSelector)
+        Func<DeclarativeRuntimeLocalSyntax, bool> canOmitUnusedLocal)
     {
         var expressions = EnumerateExpressions(
                 root,
@@ -1035,13 +1036,8 @@ internal static class DeclarativeControlFlowLowerer
 
         foreach (var local in locals)
         {
-            if (preserveRuntimeLocals && (!isMappingSelector(local) ||
-                    root.DescendantLocal(local.PlaceholderName)?.ValueExpression
-                        is not ("true" or "false")) ||
-                expressions.Any(expression =>
-                    ReferencesIdentifier(
-                        expression,
-                        local.PlaceholderName)))
+            if (expressions.Any(expression => ReferencesIdentifier(expression, local.PlaceholderName)) ||
+                preserveRuntimeLocals && !canOmitUnusedLocal(local))
             {
                 required.Add(local.PlaceholderName);
             }

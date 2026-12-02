@@ -169,10 +169,10 @@ internal sealed class DeclarativeExecutionFacts(
         if (expression is IdentifierNameSyntax identifier && identifier.SyntaxTree == semanticModel.SyntaxTree &&
             semanticModel.GetSymbolInfo(identifier).Symbol is ILocalSymbol symbol &&
             (symbol.Type.SpecialType == SpecialType.System_Boolean || symbol.Type.TypeKind == TypeKind.Enum) &&
-            localInitializers is not null && localInitializers.TryGetValue(symbol, out var initializer) && visiting.Add(symbol))
+            localInitializers is not null && localInitializers.TryGetValue(symbol, out var initializer) &&
+            !semanticModel.GetConstantValue(initializer, cancellationToken).HasValue && visiting.Add(symbol))
         {
-            // Runtime numeric equality involves promotions and NaN semantics.
-            // Only boolean/enum aliases can establish an operation fact here.
+            // Follow aliases of operation facts. A constant initializer does not make an ordinary local a constant.
             var known = TryConstant(initializer, visiting, out value);
             visiting.Remove(symbol);
             return known;

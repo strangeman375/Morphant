@@ -82,13 +82,11 @@ internal sealed class ConstructExpressionRewriter : CSharpSyntaxRewriter
         _resultName = resultName;
         _contextParameter = contextParameter;
         _contextName = contextName;
-        // A non-const local initialized with a constant is still a user-written runtime read.
         var localInitializers = transferScope.DescendantNodes().OfType<VariableDeclaratorSyntax>()
             .Where(local => local.Initializer is not null)
             .Select(local => (Symbol: semanticModel.GetDeclaredSymbol(local), Value: local.Initializer!.Value))
             .Where(local => local.Symbol is not null &&
-                localSubstitutions is not null && localSubstitutions.ContainsKey(local.Symbol) &&
-                !semanticModel.GetConstantValue(local.Value).HasValue)
+                localSubstitutions is not null && localSubstitutions.ContainsKey(local.Symbol))
             .ToDictionary(local => local.Symbol!, local => local.Value, SymbolEqualityComparer.Default);
         _executionFacts = new DeclarativeExecutionFacts(semanticModel, previousParameter,
             bool.TryParse(previousSubstitution?.HasValueExpression, out var hasPrevious) ? hasPrevious : null,
