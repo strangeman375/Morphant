@@ -105,7 +105,7 @@ internal readonly record struct TypeMapperDerivedMappingModel
     bool? DestinationCanBeNull,
     bool DestinationMatchesBase,
     ImmutableArray<int> MoreSpecificMappingIndexes,
-    ImmutableArray<int> DisqualifyingMappingIndexes
+    string? AmbiguityMatchName
 );
 
 internal readonly record struct TypeMapperManualMappingModel

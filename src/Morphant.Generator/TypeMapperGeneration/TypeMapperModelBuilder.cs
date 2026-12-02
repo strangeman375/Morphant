@@ -1198,7 +1198,7 @@ internal static class TypeMapperModelBuilder
         {
             var mapping = configured[index];
             var moreSpecific = ImmutableArray.CreateBuilder<int>();
-            var disqualifying = ImmutableArray.CreateBuilder<int>();
+            var canBeAmbiguous = false;
 
             for (var candidateIndex = 0;
                  candidateIndex < configured.Length;
@@ -1225,14 +1225,8 @@ internal static class TypeMapperModelBuilder
                     moreSpecific.Add(candidateIndex);
                 }
 
-                if (!mappingIsAssignableToCandidate &&
-                    (candidateIsAssignableToMapping ||
-                     CanHaveCommonRuntimeSubtype(
-                         mapping.SourceType,
-                         candidate.SourceType)))
-                {
-                    disqualifying.Add(candidateIndex);
-                }
+                canBeAmbiguous |= !mappingIsAssignableToCandidate && !candidateIsAssignableToMapping &&
+                    CanHaveCommonRuntimeSubtype(mapping.SourceType, candidate.SourceType);
             }
 
             var destinationMatchType = GetRuntimeMatchType(
@@ -1260,7 +1254,7 @@ internal static class TypeMapperModelBuilder
                     mapping.DestinationType) ==
                     configuration.Pair.Identity.Destination,
                 moreSpecific.ToImmutable(),
-                disqualifying.ToImmutable()));
+                canBeAmbiguous ? "matches" + mapping.SourceType.Name : null));
         }
 
         return result.ToImmutable();

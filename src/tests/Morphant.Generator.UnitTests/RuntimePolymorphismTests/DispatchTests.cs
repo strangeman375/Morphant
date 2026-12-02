@@ -553,33 +553,28 @@ namespace TestCase
             global::Morphant.Context.MappingContext context,
             out global::TestCase.RootDto? result)
         {
+            var matchesIWorking = source is global::TestCase.IWorking;
+            var matchesIPet = source is global::TestCase.IPet;
+            if (matchesIWorking && matchesIPet)
+            {
+                throw global::Morphant.Exceptions.AmbiguousPolymorphicMappingException.Create<
+                    global::TestCase.IRoot,
+                    global::TestCase.RootDto>(
+                    global::Morphant.Context.MappingOperation.Create,
+                    source,
+                    (matchesIWorking, typeof(global::TestCase.IWorking), typeof(global::TestCase.WorkingDto)),
+                    (matchesIPet, typeof(global::TestCase.IPet), typeof(global::TestCase.PetDto)));
+            }
+
             switch (source)
             {
-                case global::TestCase.IWorking polymorphicSource
-                    when source is not global::TestCase.IPet:
+                case global::TestCase.IWorking polymorphicSource:
                     result = context.Mapper.Map<global::TestCase.IWorking, global::TestCase.WorkingDto>(polymorphicSource);
                     return true;
 
-                case global::TestCase.IPet polymorphicSource
-                    when source is not global::TestCase.IWorking:
+                case global::TestCase.IPet polymorphicSource:
                     result = context.Mapper.Map<global::TestCase.IPet, global::TestCase.PetDto>(polymorphicSource);
                     return true;
-
-                case { } when source is global::TestCase.IWorking ||
-                    source is global::TestCase.IPet:
-                    throw global::Morphant.Exceptions.AmbiguousPolymorphicMappingException.Create<
-                        global::TestCase.IRoot,
-                        global::TestCase.RootDto>(
-                        global::Morphant.Context.MappingOperation.Create,
-                        source,
-                        (
-                            source is global::TestCase.IWorking,
-                            typeof(global::TestCase.IWorking),
-                            typeof(global::TestCase.WorkingDto)),
-                        (
-                            source is global::TestCase.IPet,
-                            typeof(global::TestCase.IPet),
-                            typeof(global::TestCase.PetDto)));
 
                 default:
                     result = default!;
@@ -593,10 +588,22 @@ namespace TestCase
             global::Morphant.Context.MappingContext context,
             out global::TestCase.RootDto? result)
         {
+            var matchesIWorking = source is global::TestCase.IWorking;
+            var matchesIPet = source is global::TestCase.IPet;
+            if (matchesIWorking && matchesIPet)
+            {
+                throw global::Morphant.Exceptions.AmbiguousPolymorphicMappingException.Create<
+                    global::TestCase.IRoot,
+                    global::TestCase.RootDto>(
+                    global::Morphant.Context.MappingOperation.Update,
+                    source,
+                    (matchesIWorking, typeof(global::TestCase.IWorking), typeof(global::TestCase.WorkingDto)),
+                    (matchesIPet, typeof(global::TestCase.IPet), typeof(global::TestCase.PetDto)));
+            }
+
             switch (source)
             {
-                case global::TestCase.IWorking polymorphicSource
-                    when source is not global::TestCase.IPet:
+                case global::TestCase.IWorking polymorphicSource:
                     if (destination is not (null or global::TestCase.WorkingDto))
                     {
                         throw global::Morphant.Exceptions.PolymorphicDestinationTypeMismatchException.CreateForUpdate<
@@ -611,8 +618,7 @@ namespace TestCase
                     result = context.Mapper.Map<global::TestCase.IWorking, global::TestCase.WorkingDto>(polymorphicSource, (global::TestCase.WorkingDto?)destination);
                     return true;
 
-                case global::TestCase.IPet polymorphicSource
-                    when source is not global::TestCase.IWorking:
+                case global::TestCase.IPet polymorphicSource:
                     if (destination is not (null or global::TestCase.PetDto))
                     {
                         throw global::Morphant.Exceptions.PolymorphicDestinationTypeMismatchException.CreateForUpdate<
@@ -626,22 +632,6 @@ namespace TestCase
 
                     result = context.Mapper.Map<global::TestCase.IPet, global::TestCase.PetDto>(polymorphicSource, (global::TestCase.PetDto?)destination);
                     return true;
-
-                case { } when source is global::TestCase.IWorking ||
-                    source is global::TestCase.IPet:
-                    throw global::Morphant.Exceptions.AmbiguousPolymorphicMappingException.Create<
-                        global::TestCase.IRoot,
-                        global::TestCase.RootDto>(
-                        global::Morphant.Context.MappingOperation.Update,
-                        source,
-                        (
-                            source is global::TestCase.IWorking,
-                            typeof(global::TestCase.IWorking),
-                            typeof(global::TestCase.WorkingDto)),
-                        (
-                            source is global::TestCase.IPet,
-                            typeof(global::TestCase.IPet),
-                            typeof(global::TestCase.PetDto)));
 
                 default:
                     result = default!;

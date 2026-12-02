@@ -544,9 +544,7 @@ internal static class TypeMapperRuntimeEquality
                 !AreEquivalent(
                     leftMapping.MoreSpecificMappingIndexes,
                     rightMapping.MoreSpecificMappingIndexes) ||
-                !AreEquivalent(
-                    leftMapping.DisqualifyingMappingIndexes,
-                    rightMapping.DisqualifyingMappingIndexes))
+                leftMapping.AmbiguityMatchName != rightMapping.AmbiguityMatchName)
             {
                 return false;
             }

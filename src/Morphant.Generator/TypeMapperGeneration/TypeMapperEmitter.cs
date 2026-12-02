@@ -1591,23 +1591,16 @@ internal static class TypeMapperEmitter
             return;
         }
 
-        var sourceLocalName = localNames.Allocate(
-            "polymorphicSource");
+        WritePolymorphicAmbiguityGuard(writer, mapping, localNames, sourceExpression, update);
+        var sourceLocalName = localNames.Allocate("polymorphicSource");
         writer.Line("switch (" + sourceExpression + ")");
         writer.Line("{");
         writer.Indent();
 
-        for (var index = 0; index < derivedMappings.Length; index++)
+        // A subtype has fewer more-specific registrations than any of its ancestors.
+        foreach (var derivedMapping in derivedMappings.OrderBy(branch => branch.MoreSpecificMappingIndexes.Length))
         {
-            var derivedMapping = derivedMappings[index];
-            WritePolymorphicSourceCase(
-                writer,
-                sourceExpression,
-                derivedMappings,
-                index,
-                derivedMapping.DisqualifyingMappingIndexes,
-                sourceLocalName);
-
+            writer.Line($"case {derivedMapping.SourceMatchTypeName} {sourceLocalName}:");
             writer.Indent();
 
             if (update)
@@ -1631,21 +1624,6 @@ internal static class TypeMapperEmitter
 
             writer.Unindent();
 
-            writer.Line();
-        }
-
-        var ambiguousMappingIndexes =
-            GetPotentiallyAmbiguousMappingIndexes(derivedMappings);
-
-        if (!ambiguousMappingIndexes.IsEmpty)
-        {
-            WritePolymorphicAmbiguityCase(
-                writer,
-                mapping,
-                derivedMappings,
-                ambiguousMappingIndexes,
-                sourceExpression,
-                update);
             writer.Line();
         }
 
@@ -1677,165 +1655,40 @@ internal static class TypeMapperEmitter
         writer.Line("}");
     }
 
-    private static void WritePolymorphicSourceCase(
-        CodeWriter writer,
-        string sourceExpression,
-        ImmutableArray<TypeMapperDerivedMappingModel> derivedMappings,
-        int mappingIndex,
-        ImmutableArray<int> excludedMappingIndexes,
-        string sourceLocalName)
+    private static void WritePolymorphicAmbiguityGuard(
+        CodeWriter writer, TypeMapperMappingModel mapping, GeneratedLocalNameAllocator names,
+        string source, bool update)
     {
-        var mapping = derivedMappings[mappingIndex];
-        var caseLabel = "case " + mapping.SourceMatchTypeName + " " +
-                        sourceLocalName;
+        var candidates = mapping.DerivedMappings.Where(branch => branch.AmbiguityMatchName is not null)
+            .Select(branch => (Branch: branch, Match: names.Allocate(branch.AmbiguityMatchName!))).ToArray();
+        if (candidates.Length == 0) return;
 
-        if (excludedMappingIndexes.IsEmpty)
+        foreach (var (branch, match) in candidates)
         {
-            writer.Line(caseLabel + ":");
-            return;
+            var exclusions = branch.MoreSpecificMappingIndexes.Select(index =>
+                $" &&\n    {source} is not {mapping.DerivedMappings[index].SourceMatchTypeName}");
+            writer.Line($"var {match} = {source} is {branch.SourceMatchTypeName}{string.Concat(exclusions)};");
         }
 
-        writer.Line(caseLabel);
+        var ambiguous = candidates.Length == 2
+            ? candidates[0].Match + " && " + candidates[1].Match
+            : string.Join(" +\n    ", candidates.Select(candidate => $"({candidate.Match} ? 1 : 0)")) + " > 1";
+        writer.OpenBlock($"if ({ambiguous})");
+        writer.Line("throw global::Morphant.Exceptions.AmbiguousPolymorphicMappingException.Create<");
         writer.Indent();
-        writer.Line(
-            "when " + sourceExpression + " is not " +
-            derivedMappings[excludedMappingIndexes[0]].SourceMatchTypeName +
-            (excludedMappingIndexes.Length == 1 ? ":" : " &&"));
-
-        for (var index = 1; index < excludedMappingIndexes.Length; index++)
-        {
-            var excludedIndex = excludedMappingIndexes[index];
-            var suffix = index == excludedMappingIndexes.Length - 1
-                ? ":"
-                : " &&";
-
-            writer.Line(
-                sourceExpression + " is not " +
-                derivedMappings[excludedIndex].SourceMatchTypeName +
-                suffix);
-        }
-
-        writer.Unindent();
-    }
-
-    private static ImmutableArray<int>
-        GetPotentiallyAmbiguousMappingIndexes(
-        ImmutableArray<TypeMapperDerivedMappingModel> mappings)
-    {
-        var indexes = ImmutableArray.CreateBuilder<int>();
-
-        for (var index = 0; index < mappings.Length; index++)
-        {
-            for (var other = 0; other < mappings.Length; other++)
-            {
-                if (index != other &&
-                    mappings[index].DisqualifyingMappingIndexes.Contains(
-                        other) &&
-                    mappings[other].DisqualifyingMappingIndexes.Contains(
-                        index))
-                {
-                    indexes.Add(index);
-                    break;
-                }
-            }
-        }
-
-        return indexes.ToImmutable();
-    }
-
-    private static void WritePolymorphicAmbiguityCase(
-        CodeWriter writer,
-        TypeMapperMappingModel mapping,
-        ImmutableArray<TypeMapperDerivedMappingModel> derivedMappings,
-        ImmutableArray<int> ambiguousMappingIndexes,
-        string sourceExpression,
-        bool update)
-    {
-        writer.Line(
-            "case { } when " + sourceExpression + " is " +
-            derivedMappings[ambiguousMappingIndexes[0]]
-                .SourceMatchTypeName +
-            (ambiguousMappingIndexes.Length == 1 ? ":" : " ||"));
-        writer.Indent();
-
-        for (var index = 1;
-             index < ambiguousMappingIndexes.Length;
-             index++)
-        {
-            var suffix = index == ambiguousMappingIndexes.Length - 1
-                ? ":"
-                : " ||";
-
-            writer.Line(
-                sourceExpression + " is " +
-                derivedMappings[ambiguousMappingIndexes[index]]
-                    .SourceMatchTypeName + suffix);
-        }
-
-        writer.Unindent();
-        writer.Indent();
-        writer.Line(
-            "throw global::Morphant.Exceptions." +
-            "AmbiguousPolymorphicMappingException.Create<");
-        writer.Indent();
-        writer.Line(
-            mapping.SourceRuntimeTypeName + ",");
-        writer.Line(
-            mapping.DestinationRuntimeTypeName + ">(");
-        writer.Unindent();
-        writer.Indent();
+        writer.Line(mapping.SourceRuntimeTypeName + ",");
+        writer.Line(mapping.DestinationRuntimeTypeName + ">(");
         writer.Line(MappingOperationExpression(update) + ",");
-        writer.Line(sourceExpression + ",");
-
-        for (var index = 0;
-             index < ambiguousMappingIndexes.Length;
-             index++)
+        writer.Line(source + ",");
+        for (var index = 0; index < candidates.Length; index++)
         {
-            var mappingIndex = ambiguousMappingIndexes[index];
-            WritePolymorphicBranchMatch(
-                writer,
-                sourceExpression,
-                derivedMappings,
-                mappingIndex,
-                isLast: index == ambiguousMappingIndexes.Length - 1);
+            var (branch, match) = candidates[index];
+            writer.Line($"({match}, typeof({branch.SourceRuntimeTypeName}), typeof({branch.DestinationRuntimeTypeName}))" +
+                (index == candidates.Length - 1 ? ");" : ","));
         }
-
         writer.Unindent();
-        writer.Unindent();
-    }
-
-    private static void WritePolymorphicBranchMatch(
-        CodeWriter writer,
-        string sourceExpression,
-        ImmutableArray<TypeMapperDerivedMappingModel> derivedMappings,
-        int mappingIndex,
-        bool isLast)
-    {
-        var mapping = derivedMappings[mappingIndex];
-        var moreSpecificMappings = mapping.MoreSpecificMappingIndexes;
-
-        writer.Line("(");
-        writer.Indent();
-        writer.Line(
-            sourceExpression + " is " + mapping.SourceMatchTypeName +
-            (moreSpecificMappings.IsEmpty ? "," : " &&"));
-
-        for (var index = 0; index < moreSpecificMappings.Length; index++)
-        {
-            var suffix = index == moreSpecificMappings.Length - 1
-                ? ","
-                : " &&";
-            writer.Line(
-                sourceExpression + " is not " +
-                derivedMappings[moreSpecificMappings[index]]
-                    .SourceMatchTypeName + suffix);
-        }
-
-        writer.Line("typeof(" + mapping.SourceRuntimeTypeName + "),");
-        writer.Line(
-            "typeof(" + mapping.DestinationRuntimeTypeName + "))" +
-            (isLast ? ");" : ","));
-        writer.Unindent();
+        writer.CloseBlock();
+        writer.Line();
     }
 
     private static void WriteUnmatchedPolymorphicCase(
