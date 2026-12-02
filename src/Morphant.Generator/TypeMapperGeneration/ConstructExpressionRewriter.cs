@@ -1061,7 +1061,21 @@ internal sealed class ConstructExpressionRewriter : CSharpSyntaxRewriter
             .Syntax as ArgumentSyntax;
     }
 
-    private static void AppendCallerInfoArguments(
+    public override SyntaxNode? VisitBracketedArgumentList(BracketedArgumentListSyntax node)
+    {
+        var rewritten = (BracketedArgumentListSyntax)base.VisitBracketedArgumentList(node)!;
+        if (node.Parent is null ||
+            _semanticModel.GetOperation(node.Parent) is not IPropertyReferenceOperation { Property.IsIndexer: true } indexer)
+        {
+            return rewritten;
+        }
+
+        var arguments = rewritten.Arguments;
+        AppendCallerInfoArguments(ref arguments, indexer);
+        return rewritten.WithArguments(arguments);
+    }
+
+    private void AppendCallerInfoArguments(
         ref SeparatedSyntaxList<ArgumentSyntax> arguments,
         IOperation? operation)
     {
@@ -1069,6 +1083,7 @@ internal sealed class ConstructExpressionRewriter : CSharpSyntaxRewriter
         {
             IInvocationOperation invocation => invocation.Arguments,
             IObjectCreationOperation creation => creation.Arguments,
+            IPropertyReferenceOperation property => property.Arguments,
             _ => default
         };
 
@@ -1081,16 +1096,15 @@ internal sealed class ConstructExpressionRewriter : CSharpSyntaxRewriter
         {
             if (argument.ArgumentKind != ArgumentKind.DefaultValue ||
                 argument.Parameter is not { } parameter ||
-                !HasCallerInfoAttribute(parameter) ||
-                !TryBuildCallerInfoExpression(
-                    argument.Value,
-                    out var expression))
+                !HasCallerInfoAttribute(parameter))
             {
                 continue;
             }
 
+            var value = CollectionCallerInformation.FormatDefaultArgument(argument,
+                type => TypeMapperMappingTypePolicy.GetGeneratedTypeName(SubstituteMapperType(type)));
             arguments = arguments.Add(
-                SyntaxFactory.Argument(expression)
+                SyntaxFactory.Argument(SyntaxFactory.ParseExpression(value))
                     .WithNameColon(
                         SyntaxFactory.NameColon(
                             SyntaxFactory.IdentifierName(
@@ -1108,43 +1122,6 @@ internal sealed class ConstructExpressionRewriter : CSharpSyntaxRewriter
                 CallerFilePathAttributeMetadataName or
                 CallerLineNumberAttributeMetadataName or
                 CallerMemberNameAttributeMetadataName);
-    }
-
-    private static bool TryBuildCallerInfoExpression(
-        IOperation operation,
-        out ExpressionSyntax expression)
-    {
-        while (operation is IConversionOperation
-               {
-                   Operand: var operand
-               })
-        {
-            operation = operand;
-        }
-
-        if (operation.ConstantValue is not
-            {
-                HasValue: true
-            } constant)
-        {
-            expression = null!;
-            return false;
-        }
-
-        expression = constant.Value switch
-        {
-            null => SyntaxFactory.LiteralExpression(
-                SyntaxKind.NullLiteralExpression),
-            string value => SyntaxFactory.LiteralExpression(
-                SyntaxKind.StringLiteralExpression,
-                SyntaxFactory.Literal(value)),
-            int value => SyntaxFactory.LiteralExpression(
-                SyntaxKind.NumericLiteralExpression,
-                SyntaxFactory.Literal(value)),
-            _ => null!
-        };
-
-        return expression is not null;
     }
 
     private static ExpressionSyntax BuildDestinationConversion(

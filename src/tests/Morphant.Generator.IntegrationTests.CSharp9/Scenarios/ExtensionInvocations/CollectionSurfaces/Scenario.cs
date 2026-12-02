@@ -11,6 +11,13 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.ExtensionInvocat
         public bool Reuse { get; set; }
         public int Count { get; set; }
         public int Next() => ++Count;
+        public int this[int index, [CallerMemberName] object? member = null,
+            [CallerFilePath] string file = "", [CallerLineNumber] int line = 0,
+            [CallerArgumentExpression("index")] string expression = ""] =>
+            Equals(member, "Configure") && System.IO.Path.GetFileName(file) == "CollectionCallbacks.cs" &&
+            line == 200 && expression == "source.Next()" ? index : throw new InvalidOperationException("Wrong indexer caller information.");
+        public int this[int index, string member, string file, int line, string expression] =>
+            throw new InvalidOperationException("Wrong indexer overload.");
     }
     public sealed class Destination
     {
@@ -35,7 +42,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.ExtensionInvocat
             builder.Map<Source, Destination>()
                 .MemberSelection(MemberSelection.Explicit)
 #line 200 "CollectionCallbacks.cs"
-                .Construct(source => new(new Bag { source.Next() }.Value));
+                .Construct(source => new(new Bag { source[source.Next()] }.Value));
 #line default
     }
     [MorphantMapper]
@@ -48,7 +55,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.ExtensionInvocat
                 {
                     if (previous.HasValue && source.Reuse) return previous.Value;
 #line 200 "CollectionCallbacks.cs"
-                    return new(new Bag { source.Next() }.Value);
+                    return new(new Bag { source[source.Next()] }.Value);
                 });
 #line default
     }
@@ -60,7 +67,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.ExtensionInvocat
                 .MemberSelection(MemberSelection.Explicit)
                 .Construct(source => new("initial"))
 #line 200 "CollectionCallbacks.cs"
-                .Members(source => new() { Value = new Bag { source.Next() }.Value });
+                .Members(source => new() { Value = new Bag { source[source.Next()] }.Value });
 #line default
     }
     [MorphantMapper]
@@ -69,7 +76,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.ExtensionInvocat
         protected override void Configure(MapperBuilder builder) =>
             builder.Map<Source, Destination>()
                 #line 200 "CollectionCallbacks.cs"
-.Convert(source => new Destination(new Bag { source!.Next() }.Value));
+.Convert(source => new Destination(new Bag { source?[source.Next()] ?? 0 }.Value));
 #line default
     }
     [MorphantMapper]
@@ -79,7 +86,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.ExtensionInvocat
             builder.Map<Source, Destination>()
                 .MemberSelection(MemberSelection.Explicit)
 #line 200 "CollectionCallbacks.cs"
-                .ConstructUsing(source => new Destination(new Bag { source.Next() }.Value));
+                .ConstructUsing(source => new Destination(new Bag { source[source.Next()] }.Value));
 #line default
     }
     [MorphantMapper]
@@ -92,7 +99,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.ExtensionInvocat
                 {
                     if (previous.HasValue && source.Reuse) return previous.Value;
 #line 200 "CollectionCallbacks.cs"
-                    return new Destination(new Bag { source.Next() }.Value);
+                    return new Destination(new Bag { source[source.Next()] }.Value);
                 });
 #line default
     }
@@ -111,7 +118,10 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.ExtensionInvocat
 #line 200 "CollectionCallbacks.cs"
                 var file = SourceFile();
 #line default
-                var expected = "1:Configure:" + file + ":200:" + (index == 3 ? "source!.Next()" : "source.Next()");
+                var expected = "1:Configure:" + file + ":200:" + (index == 3 ? "source?[source.Next()] ?? 0" : "source[source.Next()]");
+                if (index == 3 && mappers[index].Create(null).Value !=
+                    "0:Configure:" + file + ":200:source?[source.Next()] ?? 0")
+                    throw new InvalidOperationException("A null receiver must skip the index argument and getter.");
                 var created = mappers[index].Create(source);
                 if (created.Value != expected || source.Count != 1)
                     throw new InvalidOperationException("Create must call the selected generic Add once with all original caller values: " + created.Value);

@@ -19,6 +19,13 @@ namespace ExtensionCases
         public bool Reuse { get; set; }
         public int Count { get; set; }
         public int Next() => ++Count;
+        public int this[int index, [CallerMemberName] object? member = null,
+            [CallerFilePath] string file = "", [CallerLineNumber] int line = 0,
+            [CallerArgumentExpression("index")] string expression = ""] =>
+            Equals(member, "Configure") && System.IO.Path.GetFileName(file) == "CollectionCallbacks.cs" &&
+            line == 200 && expression == "source.Next()" ? index : throw new InvalidOperationException("Wrong indexer caller information.");
+        public int this[int index, string member, string file, int line, string expression] =>
+            throw new InvalidOperationException("Wrong indexer overload.");
     }
     public sealed class Destination
     {
@@ -43,7 +50,7 @@ namespace ExtensionCases
             builder.Map<Source, Destination>()
                 .MemberSelection(MemberSelection.Explicit)
 #line 200 "CollectionCallbacks.cs"
-                .Construct(source => new(new Bag { source.Next() }.Value));
+                .Construct(source => new(new Bag { source[source.Next()] }.Value));
 #line default
     }
     [MorphantMapper]
@@ -56,7 +63,7 @@ namespace ExtensionCases
                 {
                     if (previous.HasValue && source.Reuse) return previous.Value;
 #line 200 "CollectionCallbacks.cs"
-                    return new(new Bag { source.Next() }.Value);
+                    return new(new Bag { source[source.Next()] }.Value);
                 });
 #line default
     }
@@ -68,7 +75,7 @@ namespace ExtensionCases
                 .MemberSelection(MemberSelection.Explicit)
                 .Construct(source => new("initial"))
 #line 200 "CollectionCallbacks.cs"
-                .Members(source => new() { Value = new Bag { source.Next() }.Value });
+                .Members(source => new() { Value = new Bag { source[source.Next()] }.Value });
 #line default
     }
     [MorphantMapper]
@@ -77,7 +84,7 @@ namespace ExtensionCases
         protected override void Configure(MapperBuilder builder) =>
             builder.Map<Source, Destination>()
                 #line 200 "CollectionCallbacks.cs"
-.Convert(source => new Destination(new Bag { source!.Next() }.Value));
+.Convert(source => new Destination(new Bag { source?[source.Next()] ?? 0 }.Value));
 #line default
     }
     [MorphantMapper]
@@ -87,7 +94,7 @@ namespace ExtensionCases
             builder.Map<Source, Destination>()
                 .MemberSelection(MemberSelection.Explicit)
 #line 200 "CollectionCallbacks.cs"
-                .ConstructUsing(source => new Destination(new Bag { source.Next() }.Value));
+                .ConstructUsing(source => new Destination(new Bag { source[source.Next()] }.Value));
 #line default
     }
     [MorphantMapper]
@@ -100,7 +107,7 @@ namespace ExtensionCases
                 {
                     if (previous.HasValue && source.Reuse) return previous.Value;
 #line 200 "CollectionCallbacks.cs"
-                    return new Destination(new Bag { source.Next() }.Value);
+                    return new Destination(new Bag { source[source.Next()] }.Value);
                 });
 #line default
     }
@@ -489,7 +496,7 @@ namespace ExtensionCases
             global::ExtensionCases.Source source)
         {
             var bag = new global::ExtensionCases.Bag();
-            bag.Add<int>(source.Next(), member: (object?)"Configure", file: "CollectionCallbacks.cs", line: 200, expression: "source.Next()");
+            bag.Add<int>(source[source.Next(), member: (object?)"Configure", @file: "CollectionCallbacks.cs", line: 200, expression: "source.Next()"], member: (object?)"Configure", file: "CollectionCallbacks.cs", line: 200, expression: "source[source.Next()]");
             return new global::ExtensionCases.Destination(
                 value: bag.Value);
         }
@@ -568,7 +575,7 @@ namespace ExtensionCases
         private global::ExtensionCases.Destination? __ConstructUsing(global::ExtensionCases.Source source)
         {
             var bag = new global::ExtensionCases.Bag();
-            bag.Add<int>(source.Next(), member: (object?)"Configure", file: "CollectionCallbacks.cs", line: 200, expression: "source.Next()");
+            bag.Add<int>(source[source.Next(), member: (object?)"Configure", @file: "CollectionCallbacks.cs", line: 200, expression: "source.Next()"], member: (object?)"Configure", file: "CollectionCallbacks.cs", line: 200, expression: "source[source.Next()]");
             return new global::ExtensionCases.Destination(bag.Value);
         }
     }
@@ -609,7 +616,7 @@ namespace ExtensionCases
         private global::ExtensionCases.Destination? __ConvertDestination(global::ExtensionCases.Source? source)
         {
             var bag = new global::ExtensionCases.Bag();
-            bag.Add<int>(source!.Next(), member: (object?)"Configure", file: "CollectionCallbacks.cs", line: 200, expression: "source!.Next()");
+            bag.Add<int>(source?[source.Next(), member: (object?)"Configure", @file: "CollectionCallbacks.cs", line: 200, expression: "source.Next()"] ?? 0, member: (object?)"Configure", file: "CollectionCallbacks.cs", line: 200, expression: "source?[source.Next()] ?? 0");
             return new global::ExtensionCases.Destination(bag.Value);
         }
     }
@@ -678,7 +685,7 @@ namespace ExtensionCases
             global::ExtensionCases.Bag CreateBag()
             {
                 var bag = new global::ExtensionCases.Bag();
-                bag.Add<int>(source.Next(), member: (object?)"Configure", file: "CollectionCallbacks.cs", line: 200, expression: "source.Next()");
+                bag.Add<int>(source[source.Next(), member: (object?)"Configure", @file: "CollectionCallbacks.cs", line: 200, expression: "source.Next()"], member: (object?)"Configure", file: "CollectionCallbacks.cs", line: 200, expression: "source[source.Next()]");
                 return bag;
             }
         }
@@ -694,7 +701,7 @@ namespace ExtensionCases
             global::ExtensionCases.Bag CreateBag()
             {
                 var bag = new global::ExtensionCases.Bag();
-                bag.Add<int>(source.Next(), member: (object?)"Configure", file: "CollectionCallbacks.cs", line: 200, expression: "source.Next()");
+                bag.Add<int>(source[source.Next(), member: (object?)"Configure", @file: "CollectionCallbacks.cs", line: 200, expression: "source.Next()"], member: (object?)"Configure", file: "CollectionCallbacks.cs", line: 200, expression: "source[source.Next()]");
                 return bag;
             }
         }
@@ -756,7 +763,7 @@ namespace ExtensionCases
             global::ExtensionCases.Source source)
         {
             var bag = new global::ExtensionCases.Bag();
-            bag.Add<int>(source.Next(), member: (object?)"Configure", file: "CollectionCallbacks.cs", line: 200, expression: "source.Next()");
+            bag.Add<int>(source[source.Next(), member: (object?)"Configure", @file: "CollectionCallbacks.cs", line: 200, expression: "source.Next()"], member: (object?)"Configure", file: "CollectionCallbacks.cs", line: 200, expression: "source[source.Next()]");
             return new global::ExtensionCases.Destination(
                 value: bag.Value);
         }
@@ -844,7 +851,7 @@ namespace ExtensionCases
                 return previous.Value;
         #line 200 "CollectionCallbacks.cs"
             var bag = new global::ExtensionCases.Bag();
-            bag.Add<int>(source.Next(), member: (object?)"Configure", file: "CollectionCallbacks.cs", line: 200, expression: "source.Next()");
+            bag.Add<int>(source[source.Next(), member: (object?)"Configure", @file: "CollectionCallbacks.cs", line: 200, expression: "source.Next()"], member: (object?)"Configure", file: "CollectionCallbacks.cs", line: 200, expression: "source[source.Next()]");
             return new global::ExtensionCases.Destination(bag.Value);
         }
     }
@@ -1230,7 +1237,7 @@ public partial class ConstructMapper :
         global::ExtensionCases.Source source)
     {
         var bag = new global::ExtensionCases.Bag();
-        bag.Add<int>(source.Next(), member: (object?)"Configure", file: "CollectionCallbacks.cs", line: 200, expression: "source.Next()");
+        bag.Add<int>(source[source.Next(), member: (object?)"Configure", @file: "CollectionCallbacks.cs", line: 200, expression: "source.Next()"], member: (object?)"Configure", file: "CollectionCallbacks.cs", line: 200, expression: "source[source.Next()]");
         return new global::ExtensionCases.Destination(
             value: bag.Value);
     }
@@ -1308,7 +1315,7 @@ public partial class ConstructUsingMapper :
     private global::ExtensionCases.Destination? __ConstructUsing(global::ExtensionCases.Source source)
     {
         var bag = new global::ExtensionCases.Bag();
-        bag.Add<int>(source.Next(), member: (object?)"Configure", file: "CollectionCallbacks.cs", line: 200, expression: "source.Next()");
+        bag.Add<int>(source[source.Next(), member: (object?)"Configure", @file: "CollectionCallbacks.cs", line: 200, expression: "source.Next()"], member: (object?)"Configure", file: "CollectionCallbacks.cs", line: 200, expression: "source[source.Next()]");
         return new global::ExtensionCases.Destination(bag.Value);
     }
 }
@@ -1348,7 +1355,7 @@ public partial class ConvertMapper :
     private global::ExtensionCases.Destination? __ConvertDestination(global::ExtensionCases.Source? source)
     {
         var bag = new global::ExtensionCases.Bag();
-        bag.Add<int>(source!.Next(), member: (object?)"Configure", file: "CollectionCallbacks.cs", line: 200, expression: "source!.Next()");
+        bag.Add<int>(source?[source.Next(), member: (object?)"Configure", @file: "CollectionCallbacks.cs", line: 200, expression: "source.Next()"] ?? 0, member: (object?)"Configure", file: "CollectionCallbacks.cs", line: 200, expression: "source?[source.Next()] ?? 0");
         return new global::ExtensionCases.Destination(bag.Value);
     }
 }
@@ -1416,7 +1423,7 @@ public partial class MembersMapper :
         global::ExtensionCases.Bag CreateBag()
         {
             var bag = new global::ExtensionCases.Bag();
-            bag.Add<int>(source.Next(), member: (object?)"Configure", file: "CollectionCallbacks.cs", line: 200, expression: "source.Next()");
+            bag.Add<int>(source[source.Next(), member: (object?)"Configure", @file: "CollectionCallbacks.cs", line: 200, expression: "source.Next()"], member: (object?)"Configure", file: "CollectionCallbacks.cs", line: 200, expression: "source[source.Next()]");
             return bag;
         }
     }
@@ -1432,7 +1439,7 @@ public partial class MembersMapper :
         global::ExtensionCases.Bag CreateBag()
         {
             var bag = new global::ExtensionCases.Bag();
-            bag.Add<int>(source.Next(), member: (object?)"Configure", file: "CollectionCallbacks.cs", line: 200, expression: "source.Next()");
+            bag.Add<int>(source[source.Next(), member: (object?)"Configure", @file: "CollectionCallbacks.cs", line: 200, expression: "source.Next()"], member: (object?)"Configure", file: "CollectionCallbacks.cs", line: 200, expression: "source[source.Next()]");
             return bag;
         }
     }
@@ -1493,7 +1500,7 @@ public partial class ResolveMapper :
         global::ExtensionCases.Source source)
     {
         var bag = new global::ExtensionCases.Bag();
-        bag.Add<int>(source.Next(), member: (object?)"Configure", file: "CollectionCallbacks.cs", line: 200, expression: "source.Next()");
+        bag.Add<int>(source[source.Next(), member: (object?)"Configure", @file: "CollectionCallbacks.cs", line: 200, expression: "source.Next()"], member: (object?)"Configure", file: "CollectionCallbacks.cs", line: 200, expression: "source[source.Next()]");
         return new global::ExtensionCases.Destination(
             value: bag.Value);
     }
@@ -1580,7 +1587,7 @@ public partial class ResolveUsingMapper :
             return previous.Value;
     #line 200 "CollectionCallbacks.cs"
         var bag = new global::ExtensionCases.Bag();
-        bag.Add<int>(source.Next(), member: (object?)"Configure", file: "CollectionCallbacks.cs", line: 200, expression: "source.Next()");
+        bag.Add<int>(source[source.Next(), member: (object?)"Configure", @file: "CollectionCallbacks.cs", line: 200, expression: "source.Next()"], member: (object?)"Configure", file: "CollectionCallbacks.cs", line: 200, expression: "source[source.Next()]");
         return new global::ExtensionCases.Destination(bag.Value);
     }
 }

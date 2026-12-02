@@ -56,7 +56,7 @@ internal static class CollectionCallerInformation
             if (method.IsExtensionMethod)
                 placeholders.Insert(0, (method.Parameters[0].RefKind == RefKind.Ref ? "ref " : "") + Receiver);
             placeholders.AddRange(call.Arguments.Where(IsCaller).Select(argument =>
-                Escape(argument.Parameter!.Name) + ": " + Constant(argument, typeName)));
+                Escape(argument.Parameter!.Name) + ": " + FormatDefaultArgument(argument, typeName)));
             var lastCaller = call.Arguments.Where(IsCaller).Select(argument => argument.Parameter!.Ordinal)
                 .DefaultIfEmpty(-1).Max();
             var defaults = call.Arguments.Where(argument => argument.ArgumentKind == ArgumentKind.DefaultValue &&
@@ -67,7 +67,7 @@ internal static class CollectionCallerInformation
             metadata.Add(target + "." + name + "(" + string.Join(", ", placeholders) + ")");
             metadata.Add(argumentTypes);
             foreach (var argument in defaults)
-                arguments = arguments.Add(SyntaxFactory.ParseExpression(Constant(argument, typeName)));
+                arguments = arguments.Add(SyntaxFactory.ParseExpression(FormatDefaultArgument(argument, typeName)));
 
             if (lastCaller >= 0)
             {
@@ -169,7 +169,7 @@ internal static class CollectionCallerInformation
                 .WithParameterOptions(SymbolDisplayParameterOptions.IncludeType | SymbolDisplayParameterOptions.IncludeParamsRefOut));
     }
 
-    private static string Constant(IArgumentOperation argument, Func<ITypeSymbol, string> typeName)
+    internal static string FormatDefaultArgument(IArgumentOperation argument, Func<ITypeSymbol, string> typeName)
     {
         var value = argument.Value;
         while (value is IConversionOperation conversion) value = conversion.Operand;
