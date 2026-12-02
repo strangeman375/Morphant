@@ -509,9 +509,7 @@ namespace TestCase
             {
                 int compatibleValue => compatibleValue,
                 var incompatibleValue => throw
-                    global::Morphant.Exceptions.NestedDestinationTypeMismatchException.Create<
-                        int,
-                        int>(
+                    global::Morphant.Exceptions.NestedDestinationTypeMismatchException.Create<int, int>(
                         global::Morphant.Context.MappingOperation.Update,
                         incompatibleValue),
             };
@@ -584,9 +582,7 @@ namespace TestCase
             {
                 int compatibleValue => compatibleValue,
                 var incompatibleValue => throw
-                    global::Morphant.Exceptions.NestedDestinationTypeMismatchException.Create<
-                        int,
-                        int>(
+                    global::Morphant.Exceptions.NestedDestinationTypeMismatchException.Create<int, int>(
                         global::Morphant.Context.MappingOperation.Update,
                         incompatibleValue),
             };

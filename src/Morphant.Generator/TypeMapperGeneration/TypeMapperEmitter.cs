@@ -2640,10 +2640,8 @@ internal static class TypeMapperEmitter
             var typedName = names.Allocate("nestedDestination");
             var method = (GenericNameSyntax)((MemberAccessExpressionSyntax)invocation.Expression).Name;
             writer.OpenBlock($"if ({destinationName} is not {cast.Type} {typedName})");
-            writer.Line("throw global::Morphant.Exceptions.NestedDestinationTypeMismatchException.Create<");
+            writer.Line("throw " + GeneratedCodeReadabilityLowerer.FormatNestedMismatchFactory(method.TypeArgumentList));
             writer.Indent();
-            writer.Line(method.TypeArgumentList.Arguments[0] + ",");
-            writer.Line(method.TypeArgumentList.Arguments[1] + ">(");
             writer.Line("global::Morphant.Context.MappingOperation.Update,");
             writer.Line(destinationName + ");");
             writer.Unindent();

@@ -7,6 +7,8 @@ namespace Morphant.Generator.TypeMapperGeneration;
 
 internal static class GeneratedCodeReadabilityLowerer
 {
+    private const string NestedMismatchFactory = "global::Morphant.Exceptions.NestedDestinationTypeMismatchException.Create";
+
     public static TypeMapperModel Lower(TypeMapperModel model)
     {
         return model with
@@ -881,26 +883,13 @@ internal static class GeneratedCodeReadabilityLowerer
                     Identifier.ValueText: "Create"
                 } createMethod
             } ||
-            !Normalize(invocation.Expression).StartsWith(
-                "global::Morphant.Exceptions." +
-                "NestedDestinationTypeMismatchException.Create<",
-                StringComparison.Ordinal))
+            !Normalize(invocation.Expression).StartsWith(NestedMismatchFactory + "<", StringComparison.Ordinal))
         {
             lines = Array.Empty<string>();
             return false;
         }
 
-        var result = new List<string>
-        {
-            "global::Morphant.Exceptions.NestedDestinationTypeMismatchException.Create<"
-        };
-        var typeArguments = createMethod.TypeArgumentList.Arguments;
-        for (var index = 0; index < typeArguments.Count; index++)
-        {
-            result.Add("    " + Normalize(typeArguments[index]) +
-                (index == typeArguments.Count - 1 ? ">(" : ","));
-        }
-
+        var result = FormatNestedMismatchFactory(createMethod.TypeArgumentList).Split('\n').ToList();
         var arguments = invocation.ArgumentList.Arguments;
 
         for (var index = 0; index < arguments.Count; index++)
@@ -912,6 +901,14 @@ internal static class GeneratedCodeReadabilityLowerer
 
         lines = result;
         return true;
+    }
+
+    internal static string FormatNestedMismatchFactory(TypeArgumentListSyntax typeArguments)
+    {
+        var compact = NestedMismatchFactory + Normalize(typeArguments) + "(";
+        return compact.Length <= 100
+            ? compact
+            : NestedMismatchFactory + "<\n    " + string.Join(",\n    ", typeArguments.Arguments.Select(type => Normalize(type))) + ">(";
     }
 
     private static ExpressionSyntax UnwrapParentheses(
