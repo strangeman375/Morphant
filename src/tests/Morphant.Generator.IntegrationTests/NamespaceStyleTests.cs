@@ -18,6 +18,8 @@ internal sealed class NamespaceStyleTests
             Assert.That(result.Verbatim, Is.EqualTo(expected.Verbatim));
             Assert.That(result.Interpolated, Is.EqualTo(expected.Interpolated));
             Assert.That(result.Raw, Is.EqualTo(expected.Raw));
+            Assert.That(result.Utf8Verbatim, Is.EqualTo(Scenario.ExpectedUtf8()));
+            Assert.That(result.Utf8Raw, Is.EqualTo(Scenario.ExpectedUtf8()));
             Assert.That(reused, Is.EqualTo(existing));
         });
     }

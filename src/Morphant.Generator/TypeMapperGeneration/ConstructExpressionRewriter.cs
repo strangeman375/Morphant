@@ -975,13 +975,17 @@ internal sealed class ConstructExpressionRewriter : CSharpSyntaxRewriter
     {
         // Indenting a physical newline in a literal changes its value. Escape
         // the token's content while preserving the surrounding expression layout.
-        return node.IsKind(SyntaxKind.StringLiteralExpression) &&
-               UserExpressionLayout.HasLineBreak(node.Token.Text)
-            ? SyntaxFactory.LiteralExpression(
-                    SyntaxKind.StringLiteralExpression,
-                    SyntaxFactory.Literal(node.Token.ValueText))
-                .WithTriviaFrom(node)
-            : base.VisitLiteralExpression(node);
+        if (node.Kind() is not (SyntaxKind.StringLiteralExpression or SyntaxKind.Utf8StringLiteralExpression) ||
+            !UserExpressionLayout.HasLineBreak(node.Token.Text))
+        {
+            return base.VisitLiteralExpression(node);
+        }
+
+        var literal = SyntaxFactory.Literal(node.Token.ValueText);
+        return (node.IsKind(SyntaxKind.Utf8StringLiteralExpression)
+            ? SyntaxFactory.ParseExpression(literal.Text + "u8")
+            : SyntaxFactory.LiteralExpression(SyntaxKind.StringLiteralExpression, literal))
+            .WithTriviaFrom(node);
     }
 
     public override SyntaxNode? VisitImplicitObjectCreationExpression(

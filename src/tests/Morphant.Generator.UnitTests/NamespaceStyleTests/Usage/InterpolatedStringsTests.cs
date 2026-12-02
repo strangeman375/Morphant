@@ -25,9 +25,10 @@ internal sealed partial class InterpolatedStringsTests
 
     [TestCase(false)]
     [TestCase(true)]
-    public void Preserves_raw_interpolations_in_construction_and_members(bool crlf)
+    public void Preserves_raw_interpolations_and_multiline_utf8_in_construction_and_members(bool crlf)
     {
-        Verify(RawSource, LanguageVersion.CSharp11, crlf, RawFileMapper);
+        Verify(RawSource, LanguageVersion.CSharp11, crlf,
+            crlf ? RawFileMapper : RawFileMapper.Replace(@"\r\n", @"\n"));
     }
 
     private static void Verify(

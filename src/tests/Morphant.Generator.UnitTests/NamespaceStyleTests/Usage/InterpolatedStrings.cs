@@ -72,7 +72,8 @@ namespace Example
                       "quoted" {braces}
 
                     last
-                    """))
+                    """ + global::System.Text.Encoding.UTF8.GetString(@"café
+  second"u8)))
                 .Members(source => new()
                 {
                     Value = $$"""
@@ -80,7 +81,10 @@ namespace Example
                           "quoted" {braces}
 
                         last
-                        """
+                        """ + global::System.Text.Encoding.UTF8.GetString("""
+                            café
+                              second
+                            """u8)
                 });
     }
 }
@@ -309,14 +313,14 @@ public partial class Mapper :
                       "quoted" {braces}
 
                     last
-                    """)
+                    """ + global::System.Text.Encoding.UTF8.GetString("café\r\n  second"u8))
         {
             Value = $$"""
                         member {{source.Name}}
                           "quoted" {braces}
 
                         last
-                        """
+                        """ + global::System.Text.Encoding.UTF8.GetString("café\r\n  second"u8)
         };
     }
 
@@ -329,7 +333,7 @@ public partial class Mapper :
                           "quoted" {braces}
 
                         last
-                        """;
+                        """ + global::System.Text.Encoding.UTF8.GetString("café\r\n  second"u8);
 
         return destination;
     }

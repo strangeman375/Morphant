@@ -19,6 +19,8 @@ public sealed class Destination
     public string Verbatim { get; set; } = string.Empty;
     public string Interpolated { get; set; } = string.Empty;
     public string Raw { get; set; } = string.Empty;
+    public byte[] Utf8Verbatim { get; set; } = [];
+    public byte[] Utf8Raw { get; set; } = [];
 }
 
 [MorphantMapper]
@@ -36,12 +38,21 @@ public partial class Mapper : TypeMapper
                 Raw = $$"""
                     first {{source.Name}}
                       second
-                    """
+                    """,
+                Utf8Verbatim = @"café
+  second"u8.ToArray(),
+                Utf8Raw = """
+                    café
+                      second
+                    """u8.ToArray()
             });
 }
 
 public static class Scenario
 {
+    public static byte[] ExpectedUtf8() => @"café
+  second"u8.ToArray();
+
     public static (string Verbatim, string Interpolated, string Raw) ExpectedStrings()
     {
         var name = "value";
