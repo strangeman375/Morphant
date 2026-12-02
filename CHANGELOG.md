@@ -76,8 +76,11 @@ See [result nullability](docs/settings/null-handling.md#result-nullability).
 
 If a consumer used an `ITypeMapper<Animal, Dto>` as an `ITypeMapper<Dog, Dto>`,
 change the dependency to `ITypeMapper<Animal, Dto>` and pass the `Dog` value
-directly. If callers need the `Dog` pair itself, declare `Map<Dog, Dto>()` and
-register that pair for DI callers. Rebuild consumers that used the conversion.
+directly. On a concrete mapper with several pairs, `mapper.Update(dog, dto)`
+can infer `Dog` as the source. Call `mapper.Update<Animal, Dto>(dog, dto)` to
+select the base pair. If callers need the `Dog` pair itself, declare
+`Map<Dog, Dto>()` and register it for DI callers. Rebuild consumers that used
+the conversion.
 
 If a handwritten mapper used `IMapperDeclaration` to expose additional pairs
 for nested calls, register those pairs with DI and call the application
