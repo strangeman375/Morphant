@@ -820,15 +820,27 @@ internal static class DeclarativeControlFlowLowerer
             return false;
         }
 
+        DataFlowAnalysis? callbackFlow = null;
         bool CanOmitUnusedLocal(DeclarativeRuntimeLocalSyntax local)
         {
-            if (local.Initializer.Parent is EqualsValueClauseSyntax clause && clause.SyntaxTree == semanticModel.SyntaxTree &&
-                semanticModel.GetOperation(clause, cancellationToken) is IVariableInitializerOperation { Value.ConstantValue.HasValue: true })
-                return true;
+            var foldedBoolean = lowered.DescendantLocal(local.PlaceholderName)?.ValueExpression is "true" or "false";
+            // A structured selection stores its condition in a generated local.
+            if (local.IsDslSelector) return foldedBoolean;
 
-            // A structured selection stores the condition, even when its declared symbol is a construction plan.
-            return lowered.DescendantLocal(local.PlaceholderName) is { ValueExpression: "true" or "false" } stored &&
-                (local.IsDslSelector || stored.StoredValueTypeName == "bool");
+            if (local.Initializer.Parent?.Parent is not VariableDeclaratorSyntax declaration ||
+                semanticModel.GetOperation(declaration, cancellationToken) is not
+                    IVariableDeclaratorOperation { Initializer: { } initializer } variable ||
+                declaration.FirstAncestorOrSelf<LambdaExpressionSyntax>()?.Body is not BlockSyntax block)
+                return false;
+
+            var isConstant = initializer.Value.ConstantValue.HasValue ||
+                foldedBoolean && variable.Symbol.Type.SpecialType == SpecialType.System_Boolean;
+            if (!isConstant) return false;
+
+            // Keep intentionally unused declarations and their diagnostics.
+            callbackFlow ??= semanticModel.AnalyzeDataFlow(block);
+            return callbackFlow is { Succeeded: true } &&
+                callbackFlow.ReadInside.Contains(variable.Symbol, SymbolEqualityComparer.Default);
         }
 
         var requiredLocals = CollectRequiredLocals(
