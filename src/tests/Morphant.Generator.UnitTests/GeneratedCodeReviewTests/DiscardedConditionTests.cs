@@ -56,7 +56,7 @@ namespace TestCase
             {
                 if (source.Local)
                 {
-                    bool _ = source.Local;
+                    bool _ = true;
                     if (source.Reuse && previous.HasValue) return previous.Value;
                     return new(_ ? 1 : 0);
                 }
@@ -132,7 +132,7 @@ namespace TestCase
         {
             if (source.Local)
             {
-                bool _ = source.Local;
+                bool _ = true;
 
                 if (source.Reuse) { }
 
@@ -154,7 +154,7 @@ namespace TestCase
         {
             if (source.Local)
             {
-                bool _ = source.Local;
+                bool _ = true;
 
                 if (source.Reuse)
                 {

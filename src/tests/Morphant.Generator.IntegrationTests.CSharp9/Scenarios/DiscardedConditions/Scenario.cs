@@ -42,7 +42,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.DiscardedConditi
             {
                 if (source.Local)
                 {
-                    bool _ = source.Local;
+                    bool _ = true;
                     if (source.Reuse && previous.HasValue) return previous.Value;
                     return new(_ ? 1 : 0);
                 }
