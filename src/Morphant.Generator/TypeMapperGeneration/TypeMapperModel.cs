@@ -248,8 +248,7 @@ internal sealed record TypeMapperControlFlowNode
     TypeMapperDependencyExpressionModel? SwitchDependency = null,
     TypeMapperDependencyExpressionModel? EvaluationDependency = null,
     bool ThrowUsesCurrentMappingOperation = false,
-    string? EvaluationCondition = null,
-    ImmutableArray<TypeMapperLocalValueModel> EvaluationLocals = default,
+    bool IsReadOnlyUpdate = false,
     bool ConditionIsBoolean = false,
     bool IsOperationDispatch = false
 );
@@ -288,8 +287,7 @@ internal sealed record TypeMapperMemberControlFlowNode
     TypeMapperDependencyExpressionModel? EvaluationDependency = null,
     bool ThrowUsesCurrentMappingOperation = false,
     MemberPlanningObservation? MemberObservation = null,
-    string? EvaluationCondition = null,
-    ImmutableArray<TypeMapperLocalValueModel> EvaluationLocals = default
+    bool IsReadOnlyUpdate = false
 );
 
 internal readonly record struct TypeMapperMemberSwitchSectionModel

@@ -323,7 +323,9 @@ generated-source expectations. Follow the general principles in
 - For a standalone read-only update, read the destination once. When it is
   non-null, evaluate the source, validate the destination type, then call
   nested Update. Preserve source side effects, variable mutations and typed
-  mismatch exceptions. Keep the guard local to the operation.
+  mismatch exceptions. Name captured source and destination values after the
+  selected member. Bind a narrower destination with a single negative type
+  guard inside the operation.
 - A selected `ForDerived` Update validates the supplied destination before
   invoking the branch. Pass null only when the branch destination can
   represent it, including for closed type arguments. Return the branch

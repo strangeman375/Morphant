@@ -602,35 +602,24 @@ internal static class DeclarativeControlFlowLowerer
                 var expression = RewriteDependency(
                     evaluation.Expression);
                 var evaluationContinuation = BuildNode(evaluation.Next);
+                var observations = nestedMapUsages.Observations
+                    .Where(observation => evaluation.Expression.Span.Contains(observation.Producer.Span))
+                    .ToImmutableArray();
 
-                if (evaluationContinuation is not null)
+                if (evaluationContinuation is not null && !observations.IsEmpty)
                 {
-                    var observations = nestedMapUsages.Observations
-                        .Where(observation =>
-                            evaluation.Expression.Span.Contains(
-                                observation.Producer.Span))
-                        .ToImmutableArray();
-
-                    if (!observations.IsEmpty)
-                    {
-                        evaluationContinuation =
-                            AttachNestedObservations(
-                                evaluationContinuation,
-                                observations);
-                    }
+                    evaluationContinuation = AttachNestedObservations(evaluationContinuation, observations);
                 }
 
-                if (expression is null &&
-                    evaluationContinuation is not null &&
-                    nestedMapUsages.Observations.Any(observation =>
-                        evaluation.Expression.Span.Contains(
-                            observation.Producer.Span) &&
-                        observation.FailureKind !=
-                            NestedMappingFailureKind.None))
+                if (expression is null && observations.Any(observation =>
+                        observation.FailureKind != NestedMappingFailureKind.None))
                 {
                     return evaluationContinuation;
                 }
 
+                var isReadOnlyUpdate = observations.Any(observation =>
+                    observation.Producer.Span == evaluation.Expression.Span &&
+                    observation.DestinationOrigin == NestedDestinationOrigin.ReadOnlyProxy);
                 return expression is null || evaluationContinuation is null
                     ? null
                     : new TypeMapperControlFlowNode(
@@ -643,8 +632,9 @@ internal static class DeclarativeControlFlowLowerer
                         EvaluationExpression:
                             expression.Value.Expression,
                         EvaluationContinuation: evaluationContinuation,
-                        EvaluationDependency:
-                            expression.Value.DependencyExpression);
+                        // The source of a read-only update is evaluated inside its destination guard.
+                        EvaluationDependency: isReadOnlyUpdate ? null : expression.Value.DependencyExpression,
+                        IsReadOnlyUpdate: isReadOnlyUpdate);
             }
 
             if (node is DeclarativeConditionalSyntaxNode conditional)
@@ -1026,7 +1016,8 @@ internal static class DeclarativeControlFlowLowerer
             node.SwitchDependency,
             node.EvaluationDependency,
             node.ThrowUsesCurrentMappingOperation,
-            node.Leaf?.MemberObservation);
+            node.Leaf?.MemberObservation,
+            node.IsReadOnlyUpdate);
     }
 
     private static string BuildUnmatchedSwitchException(

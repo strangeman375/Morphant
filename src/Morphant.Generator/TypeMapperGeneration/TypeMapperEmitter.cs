@@ -556,8 +556,8 @@ internal static class TypeMapperEmitter
             WriteEvaluation(
                 writer,
                 evaluationExpression,
-                node.EvaluationCondition,
-                node.EvaluationLocals);
+                node.IsReadOnlyUpdate,
+                localNames);
             WriteControlFlowCreateNode(
                 writer,
                 node.EvaluationContinuation!,
@@ -2209,8 +2209,8 @@ internal static class TypeMapperEmitter
             WriteEvaluation(
                 writer,
                 evaluationExpression,
-                node.EvaluationCondition,
-                node.EvaluationLocals);
+                node.IsReadOnlyUpdate,
+                localNames);
             WriteControlFlowUpdateNode(
                 writer,
                 node.EvaluationContinuation!,
@@ -2417,8 +2417,8 @@ internal static class TypeMapperEmitter
             WriteEvaluation(
                 writer,
                 evaluationExpression,
-                node.EvaluationCondition,
-                node.EvaluationLocals);
+                node.IsReadOnlyUpdate,
+                localNames);
             WritePostMemberControlFlow(
                 writer,
                 mapping,
@@ -2741,35 +2741,70 @@ internal static class TypeMapperEmitter
     private static void WriteEvaluation(
         CodeWriter writer,
         string expression,
-        string? condition,
-        ImmutableArray<TypeMapperLocalValueModel> locals)
+        bool isReadOnlyUpdate,
+        GeneratedLocalNameAllocator localNames)
     {
-        var statement = SyntaxFactory.ParseExpression(expression) is AssignmentExpressionSyntax
-            ? expression + ";" : "_ = " + expression + ";";
-        if (condition is null)
+        var syntax = SyntaxFactory.ParseExpression(expression);
+        if (isReadOnlyUpdate && syntax is InvocationExpressionSyntax invocation)
         {
-            WriteLocalValues(
-                writer,
-                locals.IsDefault
-                    ? ImmutableArray<TypeMapperLocalValueModel>.Empty
-                    : locals);
-            writer.Line(statement);
-            writer.Line();
-            return;
+            WriteReadOnlyUpdate(writer, invocation, localNames);
+        }
+        else
+        {
+            writer.Line(syntax is AssignmentExpressionSyntax
+                ? expression + ";" : "_ = " + expression + ";");
         }
 
-        writer.Line($"if ({condition})");
-        writer.Line("{");
-        writer.Indent();
-        WriteLocalValues(
-            writer,
-            locals.IsDefault
-                ? ImmutableArray<TypeMapperLocalValueModel>.Empty
-                : locals);
-        writer.Line(statement);
-        writer.Unindent();
-        writer.Line("}");
         writer.Line();
+    }
+
+    private static void WriteReadOnlyUpdate(
+        CodeWriter writer,
+        InvocationExpressionSyntax invocation,
+        GeneratedLocalNameAllocator names)
+    {
+        var arguments = invocation.ArgumentList.Arguments;
+        var destination = arguments[1];
+        var cast = destination.Expression as CastExpressionSyntax;
+        var member = (MemberAccessExpressionSyntax)(cast?.Expression ?? destination.Expression);
+        var memberName = member.Name.Identifier.ValueText;
+        var destinationName = names.Allocate(
+            GeneratedCodeReadabilityLowerer.BuildMemberLocalName(memberName, "Destination"));
+        writer.OpenBlock($"if ({member} is {{ }} {destinationName})");
+
+        var source = arguments[0];
+        if (!GeneratedCodeReadabilityLowerer.IsStableValue(source.Expression))
+        {
+            var sourceName = names.Allocate(
+                GeneratedCodeReadabilityLowerer.BuildMemberLocalName(memberName, "Source"));
+            writer.Line($"var {sourceName} = {source.Expression};");
+            writer.Line();
+            arguments = arguments.Replace(source, source.WithExpression(SyntaxFactory.IdentifierName(sourceName)));
+        }
+
+        if (cast is not null)
+        {
+            var typedName = names.Allocate("nestedDestination");
+            var method = (GenericNameSyntax)((MemberAccessExpressionSyntax)invocation.Expression).Name;
+            writer.OpenBlock($"if ({destinationName} is not {cast.Type} {typedName})");
+            writer.Line("throw global::Morphant.Exceptions.NestedDestinationTypeMismatchException.Create<");
+            writer.Indent();
+            writer.Line(method.TypeArgumentList.Arguments[0] + ",");
+            writer.Line(method.TypeArgumentList.Arguments[1] + ">(");
+            writer.Line("global::Morphant.Context.MappingOperation.Update,");
+            writer.Line(destinationName + ");");
+            writer.Unindent();
+            writer.CloseBlock();
+            writer.Line();
+            destinationName = typedName;
+        }
+
+        arguments = arguments.Replace(
+            arguments[1],
+            arguments[1].WithExpression(SyntaxFactory.IdentifierName(destinationName)));
+        var call = invocation.WithArgumentList(invocation.ArgumentList.WithArguments(arguments));
+        writer.Line("_ = " + GeneratedCodeReadabilityLowerer.FormatInvocation(call) + ";");
+        writer.CloseBlock();
     }
 
     private static void WriteMultilineDeclaration(

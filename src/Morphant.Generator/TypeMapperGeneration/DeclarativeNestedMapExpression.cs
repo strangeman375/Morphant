@@ -460,8 +460,6 @@ internal static class DeclarativeNestedMapExpression
 
         string? generatedDestinationExpression = null;
         ITypeSymbol? generatedDestinationType = null;
-        var guardNullDestination = false;
-        string? guardVariableName = null;
         string? compatibleDestinationName = null;
         string? incompatibleDestinationName = null;
 
@@ -481,10 +479,6 @@ internal static class DeclarativeNestedMapExpression
 
             generatedDestinationExpression = readOnly.Expression;
             generatedDestinationType = readOnly.MemberType;
-            guardNullDestination = true;
-            guardVariableName = usageRegistry.AllocateGuardName(
-                BuildPreferredDestinationName(readOnly.MemberName),
-                mapperType);
         }
         else if (nestedOperation == DeclarativeNestedMapOperation.Update &&
                  method.Name == "Map")
@@ -516,22 +510,15 @@ internal static class DeclarativeNestedMapExpression
             generatedDestinationType = adaptiveCurrentType;
         }
 
-        if (generatedDestinationType is { } currentDestinationType &&
+        if (readOnlyTarget is null && generatedDestinationType is { } currentDestinationType &&
             !SymbolEqualityComparer.IncludeNullability.Equals(
                 currentDestinationType,
                 destinationType))
         {
-            var targetName = readOnlyTarget?.MemberName ??
-                targetContext?.SourceMemberName ??
-                "Destination";
-            var targetSuffix = char.ToUpperInvariant(targetName[0]) +
-                               targetName.Substring(1);
-            compatibleDestinationName = usageRegistry.AllocateGuardName(
-                "compatible" + targetSuffix,
-                mapperType);
-            incompatibleDestinationName = usageRegistry.AllocateGuardName(
-                "incompatible" + targetSuffix,
-                mapperType);
+            var targetName = targetContext?.SourceMemberName ?? "Destination";
+            var targetSuffix = char.ToUpperInvariant(targetName[0]) + targetName.Substring(1);
+            compatibleDestinationName = usageRegistry.AllocateGuardName("compatible" + targetSuffix, mapperType);
+            incompatibleDestinationName = usageRegistry.AllocateGuardName("incompatible" + targetSuffix, mapperType);
         }
 
         mapping = new TypeMapperNestedMapExpressionModel(
@@ -546,8 +533,7 @@ internal static class DeclarativeNestedMapExpression
             inferredSourceMemberName,
             generatedDestinationExpression,
             generatedDestinationType,
-            guardNullDestination,
-            guardVariableName,
+            readOnlyTarget is not null,
             TypeMapperMappingTypePolicy.GetGeneratedRuntimeTypeName(
                 MappingTypeNormalization.NormalizePreviousDestination(
                     destinationType,
@@ -596,17 +582,6 @@ internal static class DeclarativeNestedMapExpression
                 targetContext?.Paths ?? usageRegistry.Paths));
         usageRegistry.Observe(mapping.Observation);
         return true;
-    }
-
-    private static string BuildPreferredDestinationName(string memberName)
-    {
-        var prefix = char.ToLowerInvariant(memberName[0]) +
-                     memberName.Substring(1);
-        return prefix.EndsWith(
-                "Destination",
-                StringComparison.Ordinal)
-            ? prefix
-            : prefix + "Destination";
     }
 
     private static ImmutableArray<NestedMappingObservation>
@@ -1142,7 +1117,6 @@ internal static class DeclarativeNestedMapExpression
             ? GeneratedMemberNaming.GetDestinationName(destination, property.Name)
             : property.Name;
         target = new ReadOnlyMemberUpdateTarget(
-            destinationName,
             memberType,
             resultName + "." + Identifier(destinationName),
             property);
@@ -1470,8 +1444,7 @@ internal readonly record struct TypeMapperNestedMapExpressionModel
     string? InferredSourceMemberName,
     string? GeneratedDestinationExpression,
     ITypeSymbol? GeneratedDestinationType,
-    bool GuardNullDestination,
-    string? GuardVariableName,
+    bool IsReadOnlyUpdate,
     string RuntimeDestinationTypeName,
     string? CompatibleDestinationName,
     string? IncompatibleDestinationName,
@@ -1628,7 +1601,6 @@ internal sealed class DeclarativeNestedMapUsageRegistry
 }
 
 internal readonly record struct ReadOnlyMemberUpdateTarget(
-    string MemberName,
     ITypeSymbol MemberType,
     string Expression,
     ISymbol Member);

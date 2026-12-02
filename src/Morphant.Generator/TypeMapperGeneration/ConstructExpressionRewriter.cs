@@ -643,7 +643,7 @@ internal sealed class ConstructExpressionRewriter : CSharpSyntaxRewriter
                             _sourceName + "." +
                             Identifier(sourceMember))));
             }
-            else if (nestedMap.GuardNullDestination)
+            else if (nestedMap.IsReadOnlyUpdate)
             {
                 if (GetSourceArgument(node) is not { } sourceArgument)
                 {
@@ -658,65 +658,23 @@ internal sealed class ConstructExpressionRewriter : CSharpSyntaxRewriter
                 arguments = ((ArgumentListSyntax)Visit(node.ArgumentList)!).Arguments;
             }
 
-            if (nestedMap.GeneratedDestinationExpression is
-                    { } destinationExpression &&
-                nestedMap.GeneratedDestinationType is
-                    { } destinationType)
+            if (nestedMap.GeneratedDestinationExpression is { } destinationExpression &&
+                nestedMap.GeneratedDestinationType is { } destinationType)
             {
-                var generatedDestination =
-                    nestedMap.GuardNullDestination
-                        ? BuildDestinationConversion(
-                            nestedMap.GuardVariableName!,
-                            destinationType,
-                            nestedMap.DestinationType,
-                            nestedMap.Operation,
-                            nestedMap.RuntimeSourceTypeName,
-                            nestedMap.DestinationTypeName,
-                            nestedMap.RuntimeDestinationTypeName,
-                            nestedMap.CompatibleDestinationName!,
-                            nestedMap.IncompatibleDestinationName!,
-                            allowNull: false)
-                        : BuildDestinationConversion(
-                            destinationExpression,
-                            destinationType,
-                            nestedMap.DestinationType,
-                            nestedMap.Operation,
-                            nestedMap.RuntimeSourceTypeName,
-                            nestedMap.DestinationTypeName,
-                            nestedMap.RuntimeDestinationTypeName,
-                            nestedMap.CompatibleDestinationName!,
-                            nestedMap.IncompatibleDestinationName!,
-                            allowNull: true);
+                var generatedDestination = BuildDestinationConversion(
+                    destinationExpression,
+                    destinationType,
+                    nestedMap);
                 arguments = arguments.Add(
                     SyntaxFactory.Argument(generatedDestination)
                         .WithNameColon(
                             SyntaxFactory.NameColon("destination")));
             }
 
-            var rewrittenInvocation = node
+            return node
                 .WithExpression(method)
                 .WithArgumentList(
-                    node.ArgumentList.WithArguments(arguments));
-
-            if (nestedMap.GuardNullDestination &&
-                nestedMap.GeneratedDestinationExpression is
-                    { } guardedDestination &&
-                nestedMap.GuardVariableName is { } guardVariable)
-            {
-                return SyntaxFactory.ParseExpression(
-                        guardedDestination +
-                        " is { } " +
-                        Identifier(guardVariable) +
-                        " ? " +
-                        UserExpressionLayout.Normalize(rewrittenInvocation, node)
-                            .ToFullString() +
-                        " : default(" +
-                        nestedMap.DestinationTypeName +
-                        ")")
-                    .WithTriviaFrom(node);
-            }
-
-            return rewrittenInvocation
+                    node.ArgumentList.WithArguments(arguments))
                 .WithTriviaFrom(node);
         }
 
@@ -1187,77 +1145,57 @@ internal sealed class ConstructExpressionRewriter : CSharpSyntaxRewriter
     private static ExpressionSyntax BuildDestinationConversion(
         string expression,
         ITypeSymbol sourceType,
-        ITypeSymbol destinationType,
-        DeclarativeNestedMapOperation operation,
-        string runtimeSourceTypeName,
-        string destinationTypeName,
-        string runtimeDestinationTypeName,
-        string compatibleDestinationName,
-        string incompatibleDestinationName,
-        bool allowNull)
+        TypeMapperNestedMapExpressionModel mapping)
     {
+        var destinationType = mapping.DestinationType;
         if (SymbolEqualityComparer.Default.Equals(
                 sourceType,
                 destinationType) ||
             string.Equals(
                 TypeMapperMappingTypePolicy.GetGeneratedRuntimeTypeName(
                     sourceType),
-                runtimeDestinationTypeName,
+                mapping.RuntimeDestinationTypeName,
                 StringComparison.Ordinal))
         {
             return SyntaxFactory.ParseExpression(expression);
         }
 
-        var castTypeName = allowNull
-            ? BuildMaybeNullTypeName(
-                destinationType,
-                destinationTypeName)
-            : destinationTypeName;
-
-        var mappingOperation =
-            "global::Morphant.Context.MappingOperation." + operation;
-        var actualDestinationExpression =
-            Identifier(incompatibleDestinationName);
-        var mismatch =
-            "throw global::Morphant.Exceptions." +
-            "NestedDestinationTypeMismatchException.Create<" +
-            runtimeSourceTypeName + ", " +
-            runtimeDestinationTypeName + ">(" +
-            mappingOperation + ", " +
-            actualDestinationExpression + ")";
-
-        if (!allowNull)
+        if (mapping.IsReadOnlyUpdate)
         {
-            return SyntaxFactory.ParseExpression(
-                expression + " switch { " +
-                runtimeDestinationTypeName + " " +
-                Identifier(compatibleDestinationName) + " => " +
-                Identifier(compatibleDestinationName) + ", " +
-                "var " + Identifier(incompatibleDestinationName) +
-                " => " + mismatch + " }");
+            var patternType = destinationType is INamedTypeSymbol
+                { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable
+                ? nullable.TypeArguments[0] : destinationType;
+            var typeName = patternType is INamedTypeSymbol { IsTupleType: true }
+                ? TypeMapperMappingTypePolicy.GetGeneratedTypePatternName(patternType)
+                : TypeMapperMappingTypePolicy.GetGeneratedNonNullDestinationTypeName(patternType);
+            // WriteReadOnlyUpdate binds this conversion in a checked type pattern.
+            return SyntaxFactory.CastExpression(
+                SyntaxFactory.ParseTypeName(typeName),
+                SyntaxFactory.ParseExpression(expression));
         }
 
+        string Mismatch(string actual) =>
+            "throw global::Morphant.Exceptions.NestedDestinationTypeMismatchException.Create<" +
+            $"{mapping.RuntimeSourceTypeName}, {mapping.RuntimeDestinationTypeName}>" +
+            $"(global::Morphant.Context.MappingOperation.{mapping.Operation}, {actual})";
+
+        var compatible = Identifier(mapping.CompatibleDestinationName!);
+        var incompatible = Identifier(mapping.IncompatibleDestinationName!);
+        var castTypeName = BuildMaybeNullTypeName(destinationType, mapping.DestinationTypeName);
         var nullResult = destinationType.IsValueType &&
                          destinationType is not INamedTypeSymbol
                          {
                              OriginalDefinition.SpecialType:
                                  SpecialType.System_Nullable_T
                          }
-            ? "throw global::Morphant.Exceptions." +
-              "NestedDestinationTypeMismatchException.Create<" +
-              runtimeSourceTypeName + ", " +
-              runtimeDestinationTypeName + ">(" +
-              mappingOperation + ", null)"
+            ? Mismatch("null")
             : $"default({castTypeName})";
 
         return SyntaxFactory.ParseExpression(
             expression + " switch { " +
             "null => " + nullResult + ", " +
-            runtimeDestinationTypeName + " " +
-            Identifier(compatibleDestinationName) + " => " +
-            Identifier(compatibleDestinationName) + ", " +
-            "var " + Identifier(incompatibleDestinationName) + " => " +
-            mismatch + " }");
+            mapping.RuntimeDestinationTypeName + " " + compatible + " => " + compatible + ", " +
+            "var " + incompatible + " => " + Mismatch(incompatible) + " }");
     }
 
     private static string BuildMaybeNullTypeName(
@@ -2523,7 +2461,7 @@ internal sealed class ConstructExpressionRewriter : CSharpSyntaxRewriter
                 nestedMapMappings.TryGetValue(
                     candidate,
                     out var mapping) &&
-                mapping.GuardNullDestination);
+                mapping.IsReadOnlyUpdate);
 
         if (invocation is null ||
             semanticModel.GetOperation(

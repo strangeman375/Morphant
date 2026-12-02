@@ -58,30 +58,9 @@ internal static class GeneratedCodeReadabilityLowerer
         if (node.EvaluationContinuation is
                 { } evaluationContinuation)
         {
-            var continuation = LowerNode(
-                evaluationContinuation,
-                create,
-                names);
-
-            if (TryLowerGuardedEvaluation(
-                    node.EvaluationExpression!,
-                    names.Clone(),
-                    out var condition,
-                    out var expression,
-                    out var locals))
-            {
-                return node with
-                {
-                    EvaluationExpression = expression,
-                    EvaluationContinuation = continuation,
-                    EvaluationCondition = condition,
-                    EvaluationLocals = locals
-                };
-            }
-
             return node with
             {
-                EvaluationContinuation = continuation
+                EvaluationContinuation = LowerNode(evaluationContinuation, create, names)
             };
         }
 
@@ -149,7 +128,6 @@ internal static class GeneratedCodeReadabilityLowerer
             {
                 Locals.IsDefaultOrEmpty: true,
                 MemberMappings.IsDefaultOrEmpty: true,
-                EvaluationLocals.IsDefaultOrEmpty: true,
                 Condition: null, SwitchExpression: null, EvaluationExpression: null,
                 ThrowExpression: null, Failure: null
             })
@@ -389,30 +367,9 @@ internal static class GeneratedCodeReadabilityLowerer
         if (node.EvaluationContinuation is
                 { } evaluationContinuation)
         {
-            var continuation = LowerMemberNode(
-                evaluationContinuation,
-                sourceName,
-                names);
-
-            if (TryLowerGuardedEvaluation(
-                    node.EvaluationExpression!,
-                    names.Clone(),
-                    out var condition,
-                    out var expression,
-                    out var locals))
-            {
-                return node with
-                {
-                    EvaluationExpression = expression,
-                    EvaluationContinuation = continuation,
-                    EvaluationCondition = condition,
-                    EvaluationLocals = locals
-                };
-            }
-
             return node with
             {
-                EvaluationContinuation = continuation
+                EvaluationContinuation = LowerMemberNode(evaluationContinuation, sourceName, names)
             };
         }
 
@@ -496,7 +453,6 @@ internal static class GeneratedCodeReadabilityLowerer
                     !TryLowerMapInvocation(
                         expression,
                         mapping.DestinationMemberName,
-                        forceSourceLocal: false,
                         names,
                         out var lowered))
                 {
@@ -625,7 +581,6 @@ internal static class GeneratedCodeReadabilityLowerer
             TryLowerMapInvocation(
                 expression,
                 argument.ParameterName,
-                forceSourceLocal: false,
                 names,
                 out var lowered))
         {
@@ -664,41 +619,9 @@ internal static class GeneratedCodeReadabilityLowerer
             evaluatedNodes.OfType<InvocationExpressionSyntax>().Skip(1).Any();
     }
 
-    private static bool TryLowerGuardedEvaluation(
-        string expression,
-        GeneratedLocalNameAllocator names,
-        out string condition,
-        out string loweredExpression,
-        out ImmutableArray<TypeMapperLocalValueModel> locals)
-    {
-        var syntax = UnwrapParentheses(
-            SyntaxFactory.ParseExpression(expression));
-
-        if (syntax is not ConditionalExpressionSyntax conditional ||
-            !IsDiscardedDefault(conditional.WhenFalse) ||
-            !TryLowerMapInvocation(
-                Normalize(conditional.WhenTrue),
-                "Nested",
-                forceSourceLocal: true,
-                names,
-                out var lowered))
-        {
-            condition = string.Empty;
-            loweredExpression = string.Empty;
-            locals = ImmutableArray<TypeMapperLocalValueModel>.Empty;
-            return false;
-        }
-
-        condition = Normalize(conditional.Condition);
-        loweredExpression = lowered.Expression;
-        locals = lowered.Locals;
-        return true;
-    }
-
     private static bool TryLowerMapInvocation(
         string expression,
         string targetName,
-        bool forceSourceLocal,
         GeneratedLocalNameAllocator names,
         out LoweredInvocation lowered)
     {
@@ -725,11 +648,9 @@ internal static class GeneratedCodeReadabilityLowerer
             }
         }
 
-        var hasComplexDestination = destinationIndex >= 0 &&
-            UnwrapParentheses(arguments[destinationIndex].Expression) is
-                SwitchExpressionSyntax or ConditionalExpressionSyntax;
-
-        if (!forceSourceLocal && !hasComplexDestination)
+        if (destinationIndex < 0 ||
+            UnwrapParentheses(arguments[destinationIndex].Expression) is not
+                (SwitchExpressionSyntax or ConditionalExpressionSyntax))
         {
             lowered = default;
             return false;
@@ -740,9 +661,7 @@ internal static class GeneratedCodeReadabilityLowerer
         var rewrittenArguments = arguments;
         var sourceIndex = FindSourceArgument(arguments);
 
-        if (sourceIndex >= 0 &&
-            (forceSourceLocal || hasComplexDestination) &&
-            !IsStableValue(arguments[sourceIndex].Expression))
+        if (sourceIndex >= 0 && !IsStableValue(arguments[sourceIndex].Expression))
         {
             var sourceName = names.Allocate(
                 BuildSourceLocalName(
@@ -760,23 +679,14 @@ internal static class GeneratedCodeReadabilityLowerer
                     SyntaxFactory.IdentifierName(sourceName)));
         }
 
-        if (hasComplexDestination)
-        {
-            var destinationName = names.Allocate(
-                BuildDestinationLocalName(targetName));
-            var destinationExpression = UnwrapParentheses(
-                arguments[destinationIndex].Expression);
-            locals.Add(new TypeMapperLocalValueModel(
-                "var",
-                destinationName,
-                FormatComplexExpression(destinationExpression),
-                IsConst: false,
-                IsSynthetic: true));
-            rewrittenArguments = rewrittenArguments.Replace(
-                rewrittenArguments[destinationIndex],
-                rewrittenArguments[destinationIndex].WithExpression(
-                    SyntaxFactory.IdentifierName(destinationName)));
-        }
+        var destinationName = names.Allocate(BuildMemberLocalName(targetName, "Destination"));
+        var destinationExpression = UnwrapParentheses(arguments[destinationIndex].Expression);
+        locals.Add(new TypeMapperLocalValueModel(
+            "var", destinationName, FormatComplexExpression(destinationExpression),
+            IsConst: false, IsSynthetic: true));
+        rewrittenArguments = rewrittenArguments.Replace(
+            rewrittenArguments[destinationIndex],
+            rewrittenArguments[destinationIndex].WithExpression(SyntaxFactory.IdentifierName(destinationName)));
 
         var rewritten = invocation.WithArgumentList(
             invocation.ArgumentList.WithArguments(rewrittenArguments));
@@ -819,17 +729,7 @@ internal static class GeneratedCodeReadabilityLowerer
         };
     }
 
-    private static bool IsDiscardedDefault(ExpressionSyntax expression)
-    {
-        expression = UnwrapParentheses(expression);
-        return expression is DefaultExpressionSyntax or
-            LiteralExpressionSyntax
-            {
-                RawKind: (int)SyntaxKind.DefaultLiteralExpression
-            };
-    }
-
-    private static bool IsStableValue(ExpressionSyntax expression)
+    internal static bool IsStableValue(ExpressionSyntax expression)
     {
         expression = UnwrapParentheses(expression);
 
@@ -888,14 +788,10 @@ internal static class GeneratedCodeReadabilityLowerer
         return "nestedSource";
     }
 
-    private static string BuildDestinationLocalName(string targetName)
+    internal static string BuildMemberLocalName(string targetName, string suffix)
     {
         var name = ToCamelCase(targetName);
-        return name.EndsWith(
-                "Destination",
-                StringComparison.Ordinal)
-            ? name
-            : name + "Destination";
+        return name.EndsWith(suffix, StringComparison.Ordinal) ? name : name + suffix;
     }
 
     private static string ToCamelCase(string value)
@@ -905,7 +801,7 @@ internal static class GeneratedCodeReadabilityLowerer
             : char.ToLowerInvariant(value[0]) + value.Substring(1);
     }
 
-    private static string FormatInvocation(
+    internal static string FormatInvocation(
         InvocationExpressionSyntax invocation,
         bool formatArguments = false)
     {

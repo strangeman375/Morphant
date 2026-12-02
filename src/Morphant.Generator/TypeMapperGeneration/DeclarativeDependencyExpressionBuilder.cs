@@ -686,7 +686,7 @@ internal static class DeclarativeDependencyExpressionBuilder
                     }
 
                     builder.Append("|guard-destination:");
-                    builder.Append(nestedMap.GuardNullDestination);
+                    builder.Append(nestedMap.IsReadOnlyUpdate);
                 }
                 else
                 {
