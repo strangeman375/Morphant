@@ -42,6 +42,7 @@ internal static class TypeMapperRuntimeEquality
                    left.EvaluationExpression,
                    right.EvaluationExpression) &&
                left.EvaluationKind == right.EvaluationKind &&
+               left.BooleanDiscardMarker == right.BooleanDiscardMarker &&
                AreEquivalentNode(
                    left.EvaluationContinuation,
                    right.EvaluationContinuation) &&

@@ -121,7 +121,7 @@ namespace TestCase
             global::TestCase.Source source,
             global::System.Tuple<int, string> destination)
         {
-            if (source.Id > 0) { }
+            _ = source.Id > 0;
 
             return destination;
         }

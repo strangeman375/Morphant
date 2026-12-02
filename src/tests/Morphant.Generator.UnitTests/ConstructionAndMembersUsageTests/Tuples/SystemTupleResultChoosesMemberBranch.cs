@@ -112,7 +112,7 @@ namespace TestCase
         private global::System.Tuple<int, string> __Update(
             global::System.Tuple<int, string> destination)
         {
-            if (destination.Item1 > 0) { }
+            _ = destination.Item1 > 0;
 
             return destination;
         }

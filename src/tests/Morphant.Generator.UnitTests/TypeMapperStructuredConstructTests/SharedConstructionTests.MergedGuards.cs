@@ -117,7 +117,7 @@ namespace TestCase
         private global::TestCase.Destination __Create(
             global::TestCase.Source source)
         {
-            if (source.Check(0) || source.Check(1)) { }
+            _ = source.Check(0) || source.Check(1);
 
             return __Construct(source);
         }

@@ -176,7 +176,7 @@ namespace TestCase
             global::TestCase.Source source,
             global::Morphant.Context.MappingContext context)
         {
-            if (source.Reuse) { }
+            _ = source.Reuse;
 
             return __Construct(source, context);
         }

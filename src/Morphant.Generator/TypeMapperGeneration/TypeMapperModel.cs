@@ -251,6 +251,7 @@ internal sealed record TypeMapperControlFlowNode
     TypeMapperDependencyExpressionModel? EvaluationDependency = null,
     bool ThrowUsesCurrentMappingOperation = false,
     EvaluationKind EvaluationKind = EvaluationKind.Statement,
+    string? BooleanDiscardMarker = null,
     bool ConditionIsBoolean = false,
     bool IsOperationDispatch = false
 );

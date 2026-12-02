@@ -557,7 +557,8 @@ internal static class TypeMapperEmitter
                 writer,
                 evaluationExpression,
                 node.EvaluationKind,
-                localNames);
+                localNames,
+                node.BooleanDiscardMarker);
             WriteControlFlowCreateNode(
                 writer,
                 node.EvaluationContinuation!,
@@ -2057,7 +2058,8 @@ internal static class TypeMapperEmitter
                 writer,
                 evaluationExpression,
                 node.EvaluationKind,
-                localNames);
+                localNames,
+                node.BooleanDiscardMarker);
             WriteControlFlowUpdateNode(
                 writer,
                 node.EvaluationContinuation!,
@@ -2589,7 +2591,8 @@ internal static class TypeMapperEmitter
         CodeWriter writer,
         string expression,
         EvaluationKind kind,
-        GeneratedLocalNameAllocator localNames)
+        GeneratedLocalNameAllocator localNames,
+        string? booleanDiscardMarker = null)
     {
         if (kind == EvaluationKind.ReadOnlyUpdate && SyntaxFactory.ParseExpression(expression) is InvocationExpressionSyntax invocation)
         {
@@ -2598,7 +2601,7 @@ internal static class TypeMapperEmitter
         else if (kind == EvaluationKind.Condition)
         {
             // The branches converge, but evaluating the original condition may have effects.
-            writer.Line($"if ({expression}) {{ }}");
+            writer.Line($"if ({expression}) {{{booleanDiscardMarker} }}");
         }
         else
         {

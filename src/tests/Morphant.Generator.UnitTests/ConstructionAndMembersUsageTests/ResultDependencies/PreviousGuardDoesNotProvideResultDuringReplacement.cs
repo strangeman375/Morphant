@@ -109,7 +109,7 @@ namespace TestCase
         private global::TestCase.Destination __Create(
             global::TestCase.Source source)
         {
-            if (source.Reuse) { }
+            _ = source.Reuse;
 
             return new global::TestCase.Destination(
                 name: source.FromConstruct())

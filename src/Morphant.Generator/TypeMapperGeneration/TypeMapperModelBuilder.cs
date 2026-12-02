@@ -159,7 +159,8 @@ internal static class TypeMapperModelBuilder
             syntax = PrivateHelperParameters.RemoveUnused(syntax);
             syntax = localNames.Restore(syntax);
             syntax = TransferredProjectionNames.Restore(syntax);
-            return ExtensionInvocationSimplifier.Simplify(syntax).ToString();
+            syntax = ExtensionInvocationSimplifier.Simplify(syntax);
+            return ConditionEvaluation.RestoreDiscards(syntax).ToString();
         }
     }
 

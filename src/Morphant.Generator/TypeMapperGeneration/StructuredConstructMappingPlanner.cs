@@ -653,18 +653,8 @@ internal static class StructuredConstructMappingPlanner
             if (assignsPrevious)
             {
                 var evaluation = rewriteExpression(condition);
-                return evaluation is null ? null : new TypeMapperControlFlowNode(
-                    Locals: ImmutableArray<TypeMapperLocalValueModel>.Empty,
-                    Condition: null,
-                    WhenTrue: null,
-                    WhenFalse: null,
-                    Leaf: null,
-                    ThrowExpression: null,
-                    EvaluationExpression: evaluation.Value.Expression,
-                    EvaluationContinuation: continuation,
-                    EvaluationDependency: evaluation.Value.DependencyExpression,
-                    EvaluationKind: DeclarativeControlFlowLowerer.GetConditionEvaluationKind(
-                        condition, evaluation.Value.Expression, semanticModel, cancellationToken));
+                return evaluation is null ? null : ConditionEvaluation.Preserve(condition, evaluation.Value,
+                    continuation, semanticModel, cancellationToken);
             }
 
             return continuation;
@@ -767,19 +757,7 @@ internal static class StructuredConstructMappingPlanner
         return TypeMapperRuntimeEquality.AreEquivalent(
             whenTrue,
             whenFalse)
-            ? new TypeMapperControlFlowNode(
-                Locals: ImmutableArray<TypeMapperLocalValueModel>.Empty,
-                Condition: null,
-                WhenTrue: null,
-                WhenFalse: null,
-                Leaf: null,
-                ThrowExpression: null,
-                EvaluationExpression:
-                    rewrittenCondition.Value.Expression,
-                EvaluationContinuation: whenTrue,
-                EvaluationDependency: rewrittenCondition.Value.DependencyExpression,
-                EvaluationKind: DeclarativeControlFlowLowerer.GetConditionEvaluationKind(
-                    condition, rewrittenCondition.Value.Expression, semanticModel, cancellationToken))
+            ? ConditionEvaluation.Preserve(condition, rewrittenCondition.Value, whenTrue, semanticModel, cancellationToken)
             : new TypeMapperControlFlowNode(
                 Locals: ImmutableArray<TypeMapperLocalValueModel>.Empty,
                 rewrittenCondition.Value.Expression,
