@@ -820,12 +820,16 @@ internal static class DeclarativeControlFlowLowerer
             return false;
         }
 
-        bool CanOmitUnusedLocal(DeclarativeRuntimeLocalSyntax local) =>
-            lowered.DescendantLocal(local.PlaceholderName) is
-                { StoredValueTypeName: "bool", ValueExpression: "true" or "false" } ||
-            local.Initializer.Parent is EqualsValueClauseSyntax clause && clause.SyntaxTree == semanticModel.SyntaxTree &&
-            semanticModel.GetOperation(clause, cancellationToken) is
-                IVariableInitializerOperation { Value.ConstantValue.HasValue: true };
+        bool CanOmitUnusedLocal(DeclarativeRuntimeLocalSyntax local)
+        {
+            if (local.Initializer.Parent is EqualsValueClauseSyntax clause && clause.SyntaxTree == semanticModel.SyntaxTree &&
+                semanticModel.GetOperation(clause, cancellationToken) is IVariableInitializerOperation { Value.ConstantValue.HasValue: true })
+                return true;
+
+            // A structured selection stores the condition, even when its declared symbol is a construction plan.
+            return lowered.DescendantLocal(local.PlaceholderName) is { ValueExpression: "true" or "false" } stored &&
+                (local.IsDslSelector || stored.StoredValueTypeName == "bool");
+        }
 
         var requiredLocals = CollectRequiredLocals(
             lowered,
