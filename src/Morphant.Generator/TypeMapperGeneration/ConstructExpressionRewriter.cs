@@ -1102,7 +1102,8 @@ internal sealed class ConstructExpressionRewriter : CSharpSyntaxRewriter
             }
 
             var value = CollectionCallerInformation.FormatDefaultArgument(argument,
-                type => TypeMapperMappingTypePolicy.GetGeneratedTypeName(SubstituteMapperType(type)));
+                type => TypeMapperMappingTypePolicy.GetGeneratedTypeName(
+                    SubstituteMapperType(type).WithNullableAnnotation(NullableAnnotation.NotAnnotated)));
             arguments = arguments.Add(
                 SyntaxFactory.Argument(SyntaxFactory.ParseExpression(value))
                     .WithNameColon(
