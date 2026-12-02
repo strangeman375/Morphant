@@ -209,6 +209,8 @@ generated-source expectations. Follow the general principles in
   diagnostic or rejecting the mapping. Do not add locals or otherwise
   complicate expressions solely to obtain extension syntax. Conflict handling
   must be deterministic and must not prefer the first registered mapping.
+- Preserve caller information and overload selection on indexers. Conditional
+  access skips argument evaluation when its receiver is null.
 - Preserve the original caller information in implicit collection-initializer
   `Add` calls. Keep the initializer when explicitly supplying caller arguments
   preserves the selected overload and conversions. Otherwise use explicit

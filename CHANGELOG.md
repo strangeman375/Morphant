@@ -57,6 +57,12 @@ See [current limitations](docs/limitations.md) for features not yet included.
 - A nested `Update` on a read-only member can use a boxed value tuple as
   its destination. A type mismatch reports the selected mapping pair,
   including a nullable value-type destination.
+- A nested `Map` on a writable member can reuse a boxed named tuple or a
+  collection with nullable elements. A type mismatch reports the declared
+  source and destination types.
+- Mapping callbacks preserve caller information and overload selection for
+  indexers, including conditional access. Multiline UTF-8 literals keep
+  their original bytes and line endings.
 - Update a mapping after edits to the types selected by `IncludeMembers`,
   including selectors inherited through `IncludeBase` or chained after `Members`.
 
