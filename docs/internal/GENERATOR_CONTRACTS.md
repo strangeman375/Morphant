@@ -237,6 +237,8 @@ generated-source expectations. Follow the general principles in
   user-written expression layout or comments.
 - Preserve user-written locals; do not inline their values or split the
   internal calls of a user-written expression into additional computations.
+  Preserve reads of non-`const` locals with constant initializers wherever
+  those reads remain reachable after operation specialization.
 - Introduce supporting locals only when required by mapping operations,
   evaluation order, conditional execution, a single evaluation shared by the
   mapping contract, or reads before mutation. Preserve selected overloads,
