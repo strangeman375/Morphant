@@ -333,7 +333,7 @@ internal static class TypeMapperEmitter
                 writer.Unindent();
                 writer.Line("{");
                 writer.Indent();
-                WriteTryPolymorphicCall(
+                WritePolymorphicCall(
                     writer,
                     mapping,
                     update: false,
@@ -403,14 +403,19 @@ internal static class TypeMapperEmitter
 
         WriteNonNullSourceNormalization(writer, mapping);
 
-        if (mapping.TryCreatePolymorphicMethodName is not null)
+        if (PolymorphicBasePlanReachability.RequiresDispatch(mapping))
         {
-            WriteTryPolymorphicCall(
+            WritePolymorphicCall(
                 writer,
                 mapping,
                 update: false,
                 mapping.NonNullSourceName,
                 localNames);
+            if (!PolymorphicBasePlanReachability.IsReachable(mapping))
+            {
+                writer.CloseBlock();
+                return;
+            }
             writer.Line();
         }
 
@@ -436,13 +441,40 @@ internal static class TypeMapperEmitter
         writer.Line("}");
     }
 
-    private static void WriteTryPolymorphicCall(
+    private static void WritePolymorphicCall(
         CodeWriter writer,
         TypeMapperMappingModel mapping,
         bool update,
         string sourceExpression,
         GeneratedLocalNameAllocator localNames)
     {
+        var baseReachable = PolymorphicBasePlanReachability.IsReachable(mapping);
+        var converterAcceptsNull = mapping.ManualMapping is not null && mapping.SourceCanBeNull;
+        if (mapping.DerivedMappings.IsDefaultOrEmpty)
+        {
+            var guard = baseReachable
+                ? $"{sourceExpression}.GetType() != typeof({mapping.SourceMatchTypeName})"
+                : null;
+            if (converterAcceptsNull)
+            {
+                var hasSource = sourceExpression + " is not null";
+                guard = guard is null ? hasSource : hasSource + " && " + guard;
+            }
+
+            if (guard is not null) writer.OpenBlock($"if ({guard})");
+            WriteUnmatchedPolymorphicException(writer, mapping, sourceExpression, update);
+            if (guard is not null) writer.CloseBlock();
+            return;
+        }
+
+        if (!baseReachable)
+        {
+            if (converterAcceptsNull) writer.OpenBlock($"if ({sourceExpression} is not null)");
+            WritePolymorphicDispatch(writer, mapping, update, localNames, sourceExpression, resultExpression: null);
+            if (converterAcceptsNull) writer.CloseBlock();
+            return;
+        }
+
         var methodName = update
             ? mapping.TryUpdatePolymorphicMethodName
             : mapping.TryCreatePolymorphicMethodName;
@@ -1269,7 +1301,7 @@ internal static class TypeMapperEmitter
                 writer.Unindent();
                 writer.Line("{");
                 writer.Indent();
-                WriteTryPolymorphicCall(
+                WritePolymorphicCall(
                     writer,
                     mapping,
                     update: true,
@@ -1446,14 +1478,19 @@ internal static class TypeMapperEmitter
             WriteNonNullSourceNormalization(writer, mapping);
         }
 
-        if (mapping.TryUpdatePolymorphicMethodName is not null)
+        if (PolymorphicBasePlanReachability.RequiresDispatch(mapping))
         {
-            WriteTryPolymorphicCall(
+            WritePolymorphicCall(
                 writer,
                 mapping,
                 update: true,
                 mapping.NonNullSourceName,
                 localNames);
+            if (!PolymorphicBasePlanReachability.IsReachable(mapping))
+            {
+                writer.CloseBlock();
+                return;
+            }
             writer.Line();
         }
 
@@ -1582,14 +1619,9 @@ internal static class TypeMapperEmitter
         bool update,
         GeneratedLocalNameAllocator localNames,
         string sourceExpression,
-        string resultExpression)
+        string? resultExpression)
     {
         var derivedMappings = mapping.DerivedMappings;
-
-        if (!PolymorphicBasePlanReachability.RequiresDispatch(mapping))
-        {
-            return;
-        }
 
         WritePolymorphicAmbiguityGuard(writer, mapping, localNames, sourceExpression, update);
         var sourceLocalName = localNames.Allocate("polymorphicSource");
@@ -1610,16 +1642,13 @@ internal static class TypeMapperEmitter
                     mapping,
                     derivedMapping,
                     sourceLocalName,
-                    resultExpression);
+                    resultExpression,
+                    localNames);
             }
             else
             {
-                writer.Line(
-                    resultExpression + " = " + BuildPolymorphicMapCall(
-                        derivedMapping,
-                        sourceLocalName,
-                        destinationExpression: null) + ";");
-                writer.Line("return true;");
+                WritePolymorphicResult(writer, mapping, derivedMapping, resultExpression,
+                    BuildPolymorphicMapCall(derivedMapping, sourceLocalName, destinationExpression: null));
             }
 
             writer.Unindent();
@@ -1627,30 +1656,30 @@ internal static class TypeMapperEmitter
             writer.Line();
         }
 
-        switch (mapping.EffectiveSettings.UnknownDerivedTypeHandling)
+        if (resultExpression is null)
         {
-            case UnknownDerivedTypeHandlingValue.Throw:
-                WriteUnmatchedPolymorphicCase(
-                    writer,
-                    mapping,
-                    sourceExpression,
-                    update);
-                writer.Line();
-                break;
-
-            case UnknownDerivedTypeHandlingValue.UseBaseMapping:
-                break;
-
-            default:
-                throw new InvalidOperationException(
-                    "UnknownDerivedTypeHandling has an invalid value.");
+            writer.Line("default:");
+            writer.Indent();
+            WriteUnmatchedPolymorphicException(writer, mapping, sourceExpression, update);
+            writer.Unindent();
         }
-
-        writer.Line("default:");
-        writer.Indent();
-        writer.Line(resultExpression + " = default!;");
-        writer.Line("return false;");
-        writer.Unindent();
+        else
+        {
+            if (mapping.EffectiveSettings.UnknownDerivedTypeHandling == UnknownDerivedTypeHandlingValue.Throw)
+            {
+                writer.Line($"case {{ }} when {sourceExpression}.GetType() !=");
+                writer.Indent();
+                writer.Line($"typeof({mapping.SourceMatchTypeName}):");
+                WriteUnmatchedPolymorphicException(writer, mapping, sourceExpression, update);
+                writer.Unindent();
+                writer.Line();
+            }
+            writer.Line("default:");
+            writer.Indent();
+            writer.Line(resultExpression + " = default!;");
+            writer.Line("return false;");
+            writer.Unindent();
+        }
         writer.Unindent();
         writer.Line("}");
     }
@@ -1691,18 +1720,12 @@ internal static class TypeMapperEmitter
         writer.Line();
     }
 
-    private static void WriteUnmatchedPolymorphicCase(
+    private static void WriteUnmatchedPolymorphicException(
         CodeWriter writer,
         TypeMapperMappingModel mapping,
         string sourceExpression,
         bool update)
     {
-        writer.Line(
-            "case { } when " + sourceExpression + ".GetType() !=");
-        writer.Indent();
-        writer.Line("typeof(" + mapping.SourceMatchTypeName + "):");
-        writer.Unindent();
-        writer.Indent();
         writer.Line(
             "throw global::Morphant.Exceptions." +
             "UnmatchedPolymorphicMappingException.Create<");
@@ -1714,7 +1737,27 @@ internal static class TypeMapperEmitter
         writer.Line(MappingOperationExpression(update) + ",");
         writer.Line(sourceExpression + ");");
         writer.Unindent();
-        writer.Unindent();
+    }
+
+    private static void WritePolymorphicResult(
+        CodeWriter writer,
+        TypeMapperMappingModel mapping,
+        TypeMapperDerivedMappingModel branch,
+        string? result,
+        string call)
+    {
+        if (result is null)
+        {
+            var suffix = mapping.AnalysisContext.DestinationType.IsReferenceType && branch.DestinationCanBeNull != false
+                ? "!"
+                : string.Empty;
+            writer.Line($"return {call}{suffix};");
+        }
+        else
+        {
+            writer.Line($"{result} = {call};");
+            writer.Line("return true;");
+        }
     }
 
     private static void WritePolymorphicUpdateBranch(
@@ -1722,24 +1765,22 @@ internal static class TypeMapperEmitter
         TypeMapperMappingModel mapping,
         TypeMapperDerivedMappingModel derivedMapping,
         string sourceLocalName,
-        string resultExpression)
+        string? resultExpression,
+        GeneratedLocalNameAllocator names)
     {
         if (derivedMapping.DestinationMatchesBase)
         {
-            writer.Line(
-                resultExpression + " = " + BuildPolymorphicMapCall(
-                    derivedMapping,
-                    sourceLocalName,
-                    "destination") + ";");
-            writer.Line("return true;");
+            WritePolymorphicResult(writer, mapping, derivedMapping, resultExpression,
+                BuildPolymorphicMapCall(derivedMapping, sourceLocalName, "destination"));
             return;
         }
 
         var type = derivedMapping.DestinationMatchTypeName;
+        var typedDestination = derivedMapping.DestinationCanBeNull == false ? names.Allocate("branchDestination") : null;
         var mismatch = derivedMapping.DestinationCanBeNull switch
         {
             true => $"destination is not (null or {type})",
-            false => $"destination is not {type}",
+            false => $"destination is not {type} {typedDestination}",
             null => $"destination is not {type} && (destination is not null || default({type}) is not null)"
         };
         writer.Line($"if ({mismatch})");
@@ -1757,11 +1798,9 @@ internal static class TypeMapperEmitter
         writer.Unindent();
         writer.Line("}");
         writer.Line();
-        writer.Line(resultExpression + " = " + BuildPolymorphicMapCall(
-            derivedMapping,
-            sourceLocalName,
-            "(" + derivedMapping.MaybeNullDestinationTypeName + ")destination") + ";");
-        writer.Line("return true;");
+        WritePolymorphicResult(writer, mapping, derivedMapping, resultExpression, BuildPolymorphicMapCall(
+            derivedMapping, sourceLocalName,
+            typedDestination ?? "(" + derivedMapping.MaybeNullDestinationTypeName + ")destination"));
     }
 
     private static string BuildPolymorphicMapCall(

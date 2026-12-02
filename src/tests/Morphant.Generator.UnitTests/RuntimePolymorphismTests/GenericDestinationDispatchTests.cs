@@ -61,12 +61,18 @@ namespace TestCase
                 return default!;
             }
 
-            if (__TryCreatePolymorphic(source, context, out var polymorphicDestination))
+            switch (source)
             {
-                return polymorphicDestination!;
-            }
+                case global::TestCase.Dog polymorphicSource:
+                    return context.Mapper.Map<global::TestCase.Dog, T>(polymorphicSource)!;
 
-            return __Create(global::Morphant.Context.MappingOperation.Create);
+                default:
+                    throw global::Morphant.Exceptions.UnmatchedPolymorphicMappingException.Create<
+                        global::TestCase.Animal,
+                        object>(
+                        global::Morphant.Context.MappingOperation.Create,
+                        source);
+            }
         }
 
         /// <inheritdoc/>
@@ -80,50 +86,6 @@ namespace TestCase
                 return default!;
             }
 
-            if (__TryUpdatePolymorphic(source, destination, context, out var polymorphicDestination))
-            {
-                return polymorphicDestination!;
-            }
-
-            if (destination is null)
-            {
-                return __Create(global::Morphant.Context.MappingOperation.Update);
-            }
-
-            return __Update(destination);
-        }
-
-        private bool __TryCreatePolymorphic(
-            global::TestCase.Animal source,
-            global::Morphant.Context.MappingContext context,
-            out object? result)
-        {
-            switch (source)
-            {
-                case global::TestCase.Dog polymorphicSource:
-                    result = context.Mapper.Map<global::TestCase.Dog, T>(polymorphicSource);
-                    return true;
-
-                case { } when source.GetType() !=
-                    typeof(global::TestCase.Animal):
-                    throw global::Morphant.Exceptions.UnmatchedPolymorphicMappingException.Create<
-                        global::TestCase.Animal,
-                        object>(
-                        global::Morphant.Context.MappingOperation.Create,
-                        source);
-
-                default:
-                    result = default!;
-                    return false;
-            }
-        }
-
-        private bool __TryUpdatePolymorphic(
-            global::TestCase.Animal source,
-            object? destination,
-            global::Morphant.Context.MappingContext context,
-            out object? result)
-        {
             switch (source)
             {
                 case global::TestCase.Dog polymorphicSource:
@@ -138,37 +100,15 @@ namespace TestCase
                             destination);
                     }
 
-                    result = context.Mapper.Map<global::TestCase.Dog, T>(polymorphicSource, (T?)destination);
-                    return true;
+                    return context.Mapper.Map<global::TestCase.Dog, T>(polymorphicSource, (T?)destination)!;
 
-                case { } when source.GetType() !=
-                    typeof(global::TestCase.Animal):
+                default:
                     throw global::Morphant.Exceptions.UnmatchedPolymorphicMappingException.Create<
                         global::TestCase.Animal,
                         object>(
                         global::Morphant.Context.MappingOperation.Update,
                         source);
-
-                default:
-                    result = default!;
-                    return false;
             }
-        }
-
-        private object __Create(
-            global::Morphant.Context.MappingOperation operation)
-        {
-            throw new global::Morphant.Exceptions.MappingConfigurationException(
-                operation,
-                typeof(global::TestCase.Animal),
-                typeof(object),
-                "No destination construction is configured.");
-        }
-
-        private object __Update(
-            object destination)
-        {
-            return destination;
         }
     }
 }

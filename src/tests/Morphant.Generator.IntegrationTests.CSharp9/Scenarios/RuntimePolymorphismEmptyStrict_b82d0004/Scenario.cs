@@ -33,6 +33,13 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.RuntimePolymorph
         public static void Verify()
         {
             var mapper = new TestMapper();
+            ITypeMapper<IAnimal, object> animals = mapper;
+            if (!Equals(animals.Create(null), "interface-base") ||
+                !Equals(animals.Update(null, new object()), "interface-base"))
+            {
+                throw new InvalidOperationException(
+                    "The manual base converter must receive a null source in both operations.");
+            }
 
             if (!Equals(
                     ((ITypeMapper<ConcreteAnimal, object>)mapper)
@@ -45,7 +52,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.RuntimePolymorph
 
             try
             {
-                ((ITypeMapper<IAnimal, object>)mapper).Create(new Dog());
+                animals.Create(new Dog());
                 throw new InvalidOperationException(
                     "An empty strict dispatch table accepted a subtype.");
             }

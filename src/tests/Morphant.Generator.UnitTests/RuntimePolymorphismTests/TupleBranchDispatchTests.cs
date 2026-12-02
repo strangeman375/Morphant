@@ -59,12 +59,21 @@ namespace TestCase
                 return default!;
             }
 
-            if (__TryCreatePolymorphic(source, context, out var polymorphicDestination))
+            switch (source)
             {
-                return polymorphicDestination!;
-            }
+                case global::System.ValueTuple<string?, int> polymorphicSource:
+                    return context.Mapper.Map<(string? Name, int Count), (string? Name, int Count)>(polymorphicSource);
 
-            return __Create(global::Morphant.Context.MappingOperation.Create);
+                case int polymorphicSource:
+                    return context.Mapper.Map<int, (int X, int Y)?>(polymorphicSource)!;
+
+                default:
+                    throw global::Morphant.Exceptions.UnmatchedPolymorphicMappingException.Create<
+                        global::System.IComparable,
+                        object>(
+                        global::Morphant.Context.MappingOperation.Create,
+                        source);
+            }
         }
 
         /// <inheritdoc/>
@@ -78,58 +87,10 @@ namespace TestCase
                 return default!;
             }
 
-            if (__TryUpdatePolymorphic(source, destination, context, out var polymorphicDestination))
-            {
-                return polymorphicDestination!;
-            }
-
-            if (destination is null)
-            {
-                return __Create(global::Morphant.Context.MappingOperation.Update);
-            }
-
-            return __Update(destination);
-        }
-
-        private bool __TryCreatePolymorphic(
-            global::System.IComparable source,
-            global::Morphant.Context.MappingContext context,
-            out object? result)
-        {
             switch (source)
             {
                 case global::System.ValueTuple<string?, int> polymorphicSource:
-                    result = context.Mapper.Map<(string? Name, int Count), (string? Name, int Count)>(polymorphicSource);
-                    return true;
-
-                case int polymorphicSource:
-                    result = context.Mapper.Map<int, (int X, int Y)?>(polymorphicSource);
-                    return true;
-
-                case { } when source.GetType() !=
-                    typeof(global::System.IComparable):
-                    throw global::Morphant.Exceptions.UnmatchedPolymorphicMappingException.Create<
-                        global::System.IComparable,
-                        object>(
-                        global::Morphant.Context.MappingOperation.Create,
-                        source);
-
-                default:
-                    result = default!;
-                    return false;
-            }
-        }
-
-        private bool __TryUpdatePolymorphic(
-            global::System.IComparable source,
-            object? destination,
-            global::Morphant.Context.MappingContext context,
-            out object? result)
-        {
-            switch (source)
-            {
-                case global::System.ValueTuple<string?, int> polymorphicSource:
-                    if (destination is not global::System.ValueTuple<string?, int>)
+                    if (destination is not global::System.ValueTuple<string?, int> branchDestination)
                     {
                         throw global::Morphant.Exceptions.PolymorphicDestinationTypeMismatchException.CreateForUpdate<
                             global::System.IComparable,
@@ -140,8 +101,7 @@ namespace TestCase
                             destination);
                     }
 
-                    result = context.Mapper.Map<(string? Name, int Count), (string? Name, int Count)>(polymorphicSource, ((string? Name, int Count))destination);
-                    return true;
+                    return context.Mapper.Map<(string? Name, int Count), (string? Name, int Count)>(polymorphicSource, branchDestination);
 
                 case int polymorphicSource:
                     if (destination is not (null or global::System.ValueTuple<int, int>))
@@ -155,37 +115,15 @@ namespace TestCase
                             destination);
                     }
 
-                    result = context.Mapper.Map<int, (int X, int Y)?>(polymorphicSource, ((int X, int Y)?)destination);
-                    return true;
+                    return context.Mapper.Map<int, (int X, int Y)?>(polymorphicSource, ((int X, int Y)?)destination)!;
 
-                case { } when source.GetType() !=
-                    typeof(global::System.IComparable):
+                default:
                     throw global::Morphant.Exceptions.UnmatchedPolymorphicMappingException.Create<
                         global::System.IComparable,
                         object>(
                         global::Morphant.Context.MappingOperation.Update,
                         source);
-
-                default:
-                    result = default!;
-                    return false;
             }
-        }
-
-        private object __Create(
-            global::Morphant.Context.MappingOperation operation)
-        {
-            throw new global::Morphant.Exceptions.MappingConfigurationException(
-                operation,
-                typeof(global::System.IComparable),
-                typeof(object),
-                "No destination construction is configured.");
-        }
-
-        private object __Update(
-            object destination)
-        {
-            return destination;
         }
     }
 }

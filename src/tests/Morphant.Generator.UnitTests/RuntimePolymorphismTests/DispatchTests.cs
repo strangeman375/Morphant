@@ -1078,9 +1078,13 @@ namespace TestCase
             object[]? source,
             global::Morphant.Context.MappingContext context)
         {
-            if (__TryCreatePolymorphic(source, out var polymorphicDestination))
+            if (source is not null && source.GetType() != typeof(object[]))
             {
-                return polymorphicDestination;
+                throw global::Morphant.Exceptions.UnmatchedPolymorphicMappingException.Create<
+                    object[],
+                    int>(
+                    global::Morphant.Context.MappingOperation.Create,
+                    source);
             }
 
             return __ConvertDestination(source);
@@ -1092,52 +1096,16 @@ namespace TestCase
             int destination,
             global::Morphant.Context.MappingContext context)
         {
-            if (__TryUpdatePolymorphic(source, out var polymorphicDestination))
+            if (source is not null && source.GetType() != typeof(object[]))
             {
-                return polymorphicDestination;
+                throw global::Morphant.Exceptions.UnmatchedPolymorphicMappingException.Create<
+                    object[],
+                    int>(
+                    global::Morphant.Context.MappingOperation.Update,
+                    source);
             }
 
             return __ConvertDestination(source);
-        }
-
-        private bool __TryCreatePolymorphic(
-            object[]? source,
-            out int result)
-        {
-            switch (source)
-            {
-                case { } when source.GetType() !=
-                    typeof(object[]):
-                    throw global::Morphant.Exceptions.UnmatchedPolymorphicMappingException.Create<
-                        object[],
-                        int>(
-                        global::Morphant.Context.MappingOperation.Create,
-                        source);
-
-                default:
-                    result = default!;
-                    return false;
-            }
-        }
-
-        private bool __TryUpdatePolymorphic(
-            object[]? source,
-            out int result)
-        {
-            switch (source)
-            {
-                case { } when source.GetType() !=
-                    typeof(object[]):
-                    throw global::Morphant.Exceptions.UnmatchedPolymorphicMappingException.Create<
-                        object[],
-                        int>(
-                        global::Morphant.Context.MappingOperation.Update,
-                        source);
-
-                default:
-                    result = default!;
-                    return false;
-            }
         }
 
         private int __ConvertDestination(object[]? source) => source!.Length;
