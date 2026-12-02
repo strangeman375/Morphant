@@ -6,6 +6,23 @@ namespace Morphant.Generator.IntegrationTests;
 internal sealed class IncludeMembersTests
 {
     [Test]
+    public void Guards_only_the_nullable_link_before_the_base_receiver(
+        [Range(0, 3)] int depth, [Values(false, true)] bool update)
+    {
+        var head = depth < 2 ? null : new Derived();
+        if (depth == 3) ((Base)head!).After = new Details { Name = "base" };
+        var holder = depth == 0 ? null : new Holder<Derived>(head!);
+        var source = new Envelope<Derived>(holder);
+        ITypeMapper<Envelope<Derived>, Destination> mapper = new TestMapper();
+        Destination Map() => update ? mapper.Update(source, new Destination()) : mapper.Create(source);
+
+        if (depth == 1) Assert.Throws<NullReferenceException>(() => Map());
+        else Assert.That(Map().Name, Is.EqualTo(depth == 3 ? "base" : null));
+        Assert.That(source.Reads, Is.EqualTo(1));
+        if (holder is not null) Assert.That(holder.Reads, Is.EqualTo(1));
+    }
+
+    [Test]
     public void Includes_nested_source_scopes_in_all_supported_forms() =>
         global::Morphant.Generator.IntegrationTests.CSharp9.Scenarios
             .IncludeMembers_7e2b0901.Scenario.Verify();

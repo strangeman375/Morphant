@@ -19,10 +19,29 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.IncludedReceiver
     }
 
     public sealed class Destination { public string? Name { get; set; } }
+    public sealed class Holder<T> where T : Base
+    {
+        private readonly T head;
+        public Holder(T head) => this.head = head;
+        public int Reads { get; private set; }
+        public T Head { get { Reads++; return head; } }
+    }
+
+    public sealed class Envelope<T> where T : Base
+    {
+        private readonly Holder<T>? holder;
+        public Envelope(Holder<T>? holder) => this.holder = holder;
+        public int Reads { get; private set; }
+        public Holder<T>? Optional { get { Reads++; return holder; } }
+    }
+
     public abstract class Family<T> : TypeMapper where T : Base
     {
-        protected override void Configure(MapperBuilder builder) =>
+        protected override void Configure(MapperBuilder builder)
+        {
             builder.Map<Box<T>, Destination>().IncludeMembers(source => source.Tail?.After);
+            builder.Map<Envelope<T>, Destination>().IncludeMembers(source => source.Optional?.Head.After);
+        }
     }
 
     [MorphantMapper]
@@ -32,6 +51,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.IncludedReceiver
         {
             base.Configure(builder);
             builder.Map<Box<Derived>, Destination>().IncludeBase<Box<Derived>, Destination>();
+            builder.Map<Envelope<Derived>, Destination>().IncludeBase<Envelope<Derived>, Destination>();
         }
     }
 }
