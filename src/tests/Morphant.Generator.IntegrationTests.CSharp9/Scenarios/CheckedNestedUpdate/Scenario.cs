@@ -2,6 +2,7 @@
 #pragma warning disable CS1591
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using Morphant;
 using Morphant.Context;
 using Morphant.Exceptions;
@@ -19,7 +20,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.CheckedNestedUpd
     {
         public List<string> Events { get; } = new();
         public IChildDestination? Target { get; set; }
-        public object? Boxed { get; set; }
+        public ITuple? Boxed { get; set; }
         public bool ThrowSource { get; set; }
         public Destination CreateDestination() => new(Target, Events, Boxed);
         public ChildSource ReadChild()
@@ -35,7 +36,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.CheckedNestedUpd
     {
         private readonly List<string> _events;
         internal readonly IChildDestination? OriginalChild;
-        public Destination(IChildDestination? child, List<string> events, object? existing)
+        public Destination(IChildDestination? child, List<string> events, ITuple? existing)
         {
             OriginalChild = child;
             _events = events;
@@ -46,7 +47,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.CheckedNestedUpd
             get { _events.Add("destination"); return OriginalChild; }
         }
         public int Observed { get; set; }
-        public object? Existing { get; }
+        public ITuple? Existing { get; }
     }
 
     [MorphantMapper]
@@ -118,7 +119,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.CheckedNestedUpd
 
     public static class Scenario
     {
-        public static void VerifyBoxedTuple(bool update, object? existing)
+        public static void VerifyBoxedTuple(bool update, ITuple? existing)
         {
             var source = new Source { Boxed = existing };
             ITypeMapper<Source, Destination> mapper = new BoxedTupleMapper();
