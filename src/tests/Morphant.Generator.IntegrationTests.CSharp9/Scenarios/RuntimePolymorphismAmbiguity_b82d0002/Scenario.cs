@@ -62,6 +62,11 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.RuntimePolymorph
         public static void Verify()
         {
             var mapper = (ITypeMapper<IRoot, object>)new TestMapper();
+            if (!Equals(mapper.Create(null), "base") ||
+                !Equals(mapper.Update(null, new object()), "base"))
+            {
+                throw new InvalidOperationException("Null must reach the base converter for both operations.");
+            }
 
             if (!Equals(
                     mapper.Create(new SpecificWorkingPet()),

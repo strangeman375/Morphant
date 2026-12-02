@@ -492,7 +492,8 @@ internal static class TypeMapperEmitter
               resultName
             : sourceExpression + ", context, out var " + resultName;
 
-        writer.Line($"if ({methodName}({arguments}))");
+        var sourceGuard = converterAcceptsNull ? sourceExpression + " is not null && " : string.Empty;
+        writer.Line($"if ({sourceGuard}{methodName}({arguments}))");
         writer.Line("{");
         writer.Indent();
         var suffix = mapping.AnalysisContext.DestinationType.IsReferenceType ? "!" : string.Empty;
@@ -1860,13 +1861,7 @@ internal static class TypeMapperEmitter
             mapping.TryCreatePolymorphicMethodName ??
             throw new InvalidOperationException(
                 "A polymorphic Create method name is required.");
-        var manualMapping = mapping.ManualMapping;
-        var sourceTypeName = manualMapping is null
-            ? mapping.NonNullSourceTypeName
-            : mapping.MaybeNullSourceTypeName;
-        var sourceName = manualMapping is null
-            ? mapping.NonNullSourceName
-            : "source";
+        var sourceName = mapping.NonNullSourceName;
         const string resultName = "result";
         var localNames = new GeneratedLocalNameAllocator(
             mapping.AnalysisContext.TargetMapper,
@@ -1877,7 +1872,7 @@ internal static class TypeMapperEmitter
         writer.Line(
             $"private bool {methodName}(");
         writer.Indent();
-        writer.Line($"{sourceTypeName} {sourceName},");
+        writer.Line($"{mapping.NonNullSourceTypeName} {sourceName},");
         writer.Line(
             "global::Morphant.Context.MappingContext context,");
         writer.Line(
@@ -1906,13 +1901,7 @@ internal static class TypeMapperEmitter
             mapping.TryUpdatePolymorphicMethodName ??
             throw new InvalidOperationException(
                 "A polymorphic Update method name is required.");
-        var manualMapping = mapping.ManualMapping;
-        var sourceTypeName = manualMapping is null
-            ? mapping.NonNullSourceTypeName
-            : mapping.MaybeNullSourceTypeName;
-        var sourceName = manualMapping is null
-            ? mapping.NonNullSourceName
-            : "source";
+        var sourceName = mapping.NonNullSourceName;
         const string resultName = "result";
         var localNames = new GeneratedLocalNameAllocator(
             mapping.AnalysisContext.TargetMapper,
@@ -1924,7 +1913,7 @@ internal static class TypeMapperEmitter
         writer.Line(
             $"private bool {methodName}(");
         writer.Indent();
-        writer.Line($"{sourceTypeName} {sourceName},");
+        writer.Line($"{mapping.NonNullSourceTypeName} {sourceName},");
         writer.Line(
             $"{mapping.MaybeNullDestinationTypeName} destination,");
         writer.Line(
