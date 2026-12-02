@@ -470,7 +470,6 @@ namespace TestCase
     public interface IRoot { }
     public interface IWorking : IRoot { }
     public interface IPet : IRoot { }
-    public interface ICompanion : IRoot { }
     public class RootDto { }
     public sealed class WorkingDto : RootDto { }
     public sealed class PetDto : RootDto { }
@@ -482,8 +481,7 @@ namespace TestCase
         {
             builder.Map<IRoot, RootDto>()
                 .ForDerived<IWorking, WorkingDto>()
-                .ForDerived<IPet, PetDto>()
-                .ForDerived<ICompanion, RootDto>();
+                .ForDerived<IPet, PetDto>();
         }
     }
 }
@@ -557,10 +555,7 @@ namespace TestCase
         {
             var matchesIWorking = source is global::TestCase.IWorking;
             var matchesIPet = source is global::TestCase.IPet;
-            var matchesICompanion = source is global::TestCase.ICompanion;
-            if ((matchesIWorking ? 1 : 0) +
-                (matchesIPet ? 1 : 0) +
-                (matchesICompanion ? 1 : 0) > 1)
+            if (matchesIWorking && matchesIPet)
             {
                 throw global::Morphant.Exceptions.AmbiguousPolymorphicMappingException.Create<
                     global::TestCase.IRoot,
@@ -568,8 +563,7 @@ namespace TestCase
                     global::Morphant.Context.MappingOperation.Create,
                     source,
                     (matchesIWorking, typeof(global::TestCase.IWorking), typeof(global::TestCase.WorkingDto)),
-                    (matchesIPet, typeof(global::TestCase.IPet), typeof(global::TestCase.PetDto)),
-                    (matchesICompanion, typeof(global::TestCase.ICompanion), typeof(global::TestCase.RootDto)));
+                    (matchesIPet, typeof(global::TestCase.IPet), typeof(global::TestCase.PetDto)));
             }
 
             switch (source)
@@ -580,10 +574,6 @@ namespace TestCase
 
                 case global::TestCase.IPet polymorphicSource:
                     result = context.Mapper.Map<global::TestCase.IPet, global::TestCase.PetDto>(polymorphicSource);
-                    return true;
-
-                case global::TestCase.ICompanion polymorphicSource:
-                    result = context.Mapper.Map<global::TestCase.ICompanion, global::TestCase.RootDto>(polymorphicSource);
                     return true;
 
                 default:
@@ -600,10 +590,7 @@ namespace TestCase
         {
             var matchesIWorking = source is global::TestCase.IWorking;
             var matchesIPet = source is global::TestCase.IPet;
-            var matchesICompanion = source is global::TestCase.ICompanion;
-            if ((matchesIWorking ? 1 : 0) +
-                (matchesIPet ? 1 : 0) +
-                (matchesICompanion ? 1 : 0) > 1)
+            if (matchesIWorking && matchesIPet)
             {
                 throw global::Morphant.Exceptions.AmbiguousPolymorphicMappingException.Create<
                     global::TestCase.IRoot,
@@ -611,8 +598,7 @@ namespace TestCase
                     global::Morphant.Context.MappingOperation.Update,
                     source,
                     (matchesIWorking, typeof(global::TestCase.IWorking), typeof(global::TestCase.WorkingDto)),
-                    (matchesIPet, typeof(global::TestCase.IPet), typeof(global::TestCase.PetDto)),
-                    (matchesICompanion, typeof(global::TestCase.ICompanion), typeof(global::TestCase.RootDto)));
+                    (matchesIPet, typeof(global::TestCase.IPet), typeof(global::TestCase.PetDto)));
             }
 
             switch (source)
@@ -645,10 +631,6 @@ namespace TestCase
                     }
 
                     result = context.Mapper.Map<global::TestCase.IPet, global::TestCase.PetDto>(polymorphicSource, (global::TestCase.PetDto?)destination);
-                    return true;
-
-                case global::TestCase.ICompanion polymorphicSource:
-                    result = context.Mapper.Map<global::TestCase.ICompanion, global::TestCase.RootDto>(polymorphicSource, destination);
                     return true;
 
                 default:
