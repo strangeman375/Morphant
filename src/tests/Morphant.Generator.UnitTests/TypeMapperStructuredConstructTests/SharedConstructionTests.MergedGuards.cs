@@ -117,7 +117,7 @@ namespace TestCase
         private global::TestCase.Destination __Create(
             global::TestCase.Source source)
         {
-            _ = source.Check(0) || source.Check(1);
+            if (source.Check(0) || source.Check(1)) { }
 
             return __Construct(source);
         }
@@ -495,7 +495,7 @@ namespace TestCase
         private global::TestCase.Destination __Create(
             global::TestCase.Source source)
         {
-            _ = source.Before();
+            source.Before();
 
             return __Construct(source);
         }
@@ -866,7 +866,7 @@ namespace TestCase
         private global::TestCase.Destination __Create(
             global::TestCase.Source source)
         {
-            _ = source.Before();
+            source.Before();
 
             return __Construct(source);
         }

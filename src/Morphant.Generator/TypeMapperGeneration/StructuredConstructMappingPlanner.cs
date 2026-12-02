@@ -663,7 +663,8 @@ internal static class StructuredConstructMappingPlanner
                     EvaluationExpression: evaluation.Value.Expression,
                     EvaluationContinuation: continuation,
                     EvaluationDependency: evaluation.Value.DependencyExpression,
-                    EvaluationKind: EvaluationKind.Condition);
+                    EvaluationKind: DeclarativeControlFlowLowerer.GetConditionEvaluationKind(
+                        condition, evaluation.Value.Expression, semanticModel, cancellationToken));
             }
 
             return continuation;
@@ -777,7 +778,8 @@ internal static class StructuredConstructMappingPlanner
                     rewrittenCondition.Value.Expression,
                 EvaluationContinuation: whenTrue,
                 EvaluationDependency: rewrittenCondition.Value.DependencyExpression,
-                EvaluationKind: EvaluationKind.Condition)
+                EvaluationKind: DeclarativeControlFlowLowerer.GetConditionEvaluationKind(
+                    condition, rewrittenCondition.Value.Expression, semanticModel, cancellationToken))
             : new TypeMapperControlFlowNode(
                 Locals: ImmutableArray<TypeMapperLocalValueModel>.Empty,
                 rewrittenCondition.Value.Expression,

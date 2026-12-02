@@ -505,7 +505,7 @@ namespace TestCase
         private global::TestCase.Destination __Create(
             global::TestCase.Source source)
         {
-            _ = global::TestCase.TestMapper.TrackBefore();
+            global::TestCase.TestMapper.TrackBefore();
 
             return __Construct(source);
         }

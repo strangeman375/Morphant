@@ -7,6 +7,18 @@ namespace Morphant.Generator.TypeMapperGeneration;
 
 internal static class DeclarativeControlFlowLowerer
 {
+    internal static EvaluationKind GetConditionEvaluationKind(
+        ExpressionSyntax condition, string rewritten, SemanticModel semanticModel, CancellationToken cancellationToken)
+    {
+        // A bool call can stand alone. Other conditions may short-circuit,
+        // declare pattern variables, or invoke a user-defined truth operator.
+        return condition is InvocationExpressionSyntax && condition.SyntaxTree == semanticModel.SyntaxTree &&
+               semanticModel.GetTypeInfo(condition, cancellationToken).Type?.SpecialType == SpecialType.System_Boolean &&
+               SyntaxFactory.ParseExpression(rewritten) is InvocationExpressionSyntax
+            ? EvaluationKind.Statement
+            : EvaluationKind.Condition;
+    }
+
     public static TypeMapperControlFlowNode PreserveLocalNames(
         TypeMapperControlFlowNode node)
     {
@@ -719,7 +731,8 @@ internal static class DeclarativeControlFlowLowerer
                             condition.Value.Expression,
                         EvaluationContinuation: whenTrue,
                         EvaluationDependency: condition.Value.DependencyExpression,
-                        EvaluationKind: EvaluationKind.Condition)
+                        EvaluationKind: GetConditionEvaluationKind(conditional.Condition,
+                            condition.Value.Expression, semanticModel, cancellationToken))
                     : new TypeMapperControlFlowNode(
                         Locals: ImmutableArray<TypeMapperLocalValueModel>.Empty,
                         condition.Value.Expression,

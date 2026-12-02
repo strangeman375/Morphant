@@ -108,7 +108,7 @@ namespace TestCase
         private global::TestCase.Destination __Create(
             global::TestCase.Source source)
         {
-            _ = source.Before();
+            source.Before();
 
             return __Construct(source);
         }
