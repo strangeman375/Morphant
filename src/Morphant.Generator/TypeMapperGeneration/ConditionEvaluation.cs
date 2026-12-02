@@ -38,8 +38,10 @@ internal static class ConditionEvaluation
                 trivia.IsKind(SyntaxKind.MultiLineCommentTrivia) && trivia.ToString() == marker);
             if (origin == default) continue;
 
-            // Look up _ after local names and extension imports have their final spelling.
-            if (source.SemanticModel.LookupSymbols(statement.SpanStart, name: "_").IsEmpty)
+            // An inaccessible member still binds the name and prevents a discard.
+            var binding = source.SemanticModel.GetSpeculativeSymbolInfo(statement.SpanStart,
+                SyntaxFactory.IdentifierName("_"), SpeculativeBindingOption.BindAsExpression);
+            if (binding.Symbol is null && binding.CandidateSymbols.IsEmpty)
             {
                 changes.Add(new TextChange(TextSpan.FromBounds(statement.SpanStart, statement.OpenParenToken.Span.End), "_ = "));
                 changes.Add(new TextChange(TextSpan.FromBounds(statement.CloseParenToken.SpanStart, block.Span.End), ";"));
