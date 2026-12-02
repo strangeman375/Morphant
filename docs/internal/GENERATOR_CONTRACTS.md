@@ -313,8 +313,14 @@ generated-source expectations. Follow the general principles in
   paths and repeated selection branches. Keep selection effects, user locals,
   previous-dependent values, nullable flow and constructor/member evaluation
   order intact; sharing code must not share separately written evaluations.
-- Keep `__Create` and `__Update` as separate operations, including when
-  Update simply returns its destination or their implementations coincide.
+- Keep declarative base operations in separate `__Create` and `__Update`
+  methods, including a throwing Create, an identity Update and operations
+  with identical bodies. Keep runtime subtype dispatch in separate
+  `__TryCreatePolymorphic` and `__TryUpdatePolymorphic` methods for the
+  enabled operations. Preserve these boundaries when strict dispatch must
+  reject unknown subtypes, including abstract base types and empty branch
+  tables. The interface methods coordinate null handling, dispatch and the
+  base operation.
 
 ## Generated control flow and runtime helpers
 
