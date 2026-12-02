@@ -247,7 +247,7 @@ namespace ExtensionCases
                 global::ExtensionCases.Bag CreateBag()
                 {
                     var bag = new global::ExtensionCases.Bag("replacement");
-                    bag.Add<int>(-source, member: (object?)"Configure", expression: "-source");
+                    bag.Add<int>(-source, member: (object)"Configure", expression: "-source");
                     return bag;
                 }
             }
@@ -263,7 +263,7 @@ namespace ExtensionCases
                 global::ExtensionCases.Bag CreateBag()
                 {
                     var bag = new global::ExtensionCases.Bag("using-failed");
-                    bag.Add<int>(-source, member: (object?)"Configure", expression: "-source");
+                    bag.Add<int>(-source, member: (object)"Configure", expression: "-source");
                     return bag;
                 }
             }
@@ -284,19 +284,19 @@ namespace ExtensionCases
                 global::ExtensionCases.Bag CreateBag(ref int number)
                 {
                     var bag = new global::ExtensionCases.Bag("ref");
-                    bag.Add<int>(number++, member: (object?)"Configure", expression: "number++");
+                    bag.Add<int>(number++, member: (object)"Configure", expression: "number++");
                     return bag;
                 }
             }
             var value = source;
             var read = Read(ref value);
             var bag = new global::ExtensionCases.Bag("out");
-            bag.Add<int>(int.TryParse("4", out int result) ? result : source, member: (object?)"Configure", expression: "int.TryParse(\"4\", out var result) ? result : source");
+            bag.Add<int>(int.TryParse("4", out int result) ? result : source, member: (object)"Configure", expression: "int.TryParse(\"4\", out var result) ? result : source");
             var parsed = bag.Value;
             global::System.Func<global::System.Threading.Tasks.Task<string>> later = async () =>
             {
                 var bag = new global::ExtensionCases.Bag("async");
-                bag.Add<int>(await global::System.Threading.Tasks.Task.FromResult(source), member: (object?)"Configure", expression: "await Task.FromResult(source)");
+                bag.Add<int>(await global::System.Threading.Tasks.Task.FromResult(source), member: (object)"Configure", expression: "await Task.FromResult(source)");
                 return bag.Value;
             };
             try
@@ -308,7 +308,7 @@ namespace ExtensionCases
                     checked
                     {
                         var bag = new global::ExtensionCases.Bag("checked");
-                        bag.Add<int>(source + int.MaxValue, member: (object?)"Configure", expression: "source + int.MaxValue");
+                        bag.Add<int>(source + int.MaxValue, member: (object)"Configure", expression: "source + int.MaxValue");
                         return bag;
                     }
                 }
@@ -320,7 +320,7 @@ namespace ExtensionCases
 
             var commented = new global::ExtensionCases.Bag("comments"); // Explain the declaration.
             // Explain the value.
-            commented.Add<int>(source, member: (object?)"Configure", expression: "source"); // Explain the separator.
+            commented.Add<int>(source, member: (object)"Configure", expression: "source"); // Explain the separator.
             var date = new global::ExtensionCases.DateBag();
             date.Add(source, member: "Configure");
             var foreign = new global::ExtensionCases.ForeignBag();
@@ -330,7 +330,7 @@ namespace ExtensionCases
             global::ExtensionCases.Bag CreateBag1()
             {
                 var bag = new global::ExtensionCases.Bag("using");
-                bag.Add<int>(source, member: (object?)"Configure", expression: "source");
+                bag.Add<int>(source, member: (object)"Configure", expression: "source");
                 return bag;
             }
         }
@@ -492,7 +492,7 @@ public partial class Mapper :
             global::ExtensionCases.Bag CreateBag()
             {
                 var bag = new global::ExtensionCases.Bag("replacement");
-                bag.Add<int>(-source, member: (object?)"Configure", expression: "-source");
+                bag.Add<int>(-source, member: (object)"Configure", expression: "-source");
                 return bag;
             }
         }
@@ -508,7 +508,7 @@ public partial class Mapper :
             global::ExtensionCases.Bag CreateBag()
             {
                 var bag = new global::ExtensionCases.Bag("using-failed");
-                bag.Add<int>(-source, member: (object?)"Configure", expression: "-source");
+                bag.Add<int>(-source, member: (object)"Configure", expression: "-source");
                 return bag;
             }
         }
@@ -529,19 +529,19 @@ public partial class Mapper :
             global::ExtensionCases.Bag CreateBag(ref int number)
             {
                 var bag = new global::ExtensionCases.Bag("ref");
-                bag.Add<int>(number++, member: (object?)"Configure", expression: "number++");
+                bag.Add<int>(number++, member: (object)"Configure", expression: "number++");
                 return bag;
             }
         }
         var value = source;
         var read = Read(ref value);
         var bag = new global::ExtensionCases.Bag("out");
-        bag.Add<int>(int.TryParse("4", out int result) ? result : source, member: (object?)"Configure", expression: "int.TryParse(\"4\", out var result) ? result : source");
+        bag.Add<int>(int.TryParse("4", out int result) ? result : source, member: (object)"Configure", expression: "int.TryParse(\"4\", out var result) ? result : source");
         var parsed = bag.Value;
         global::System.Func<global::System.Threading.Tasks.Task<string>> later = async () =>
         {
             var bag = new global::ExtensionCases.Bag("async");
-            bag.Add<int>(await global::System.Threading.Tasks.Task.FromResult(source), member: (object?)"Configure", expression: "await Task.FromResult(source)");
+            bag.Add<int>(await global::System.Threading.Tasks.Task.FromResult(source), member: (object)"Configure", expression: "await Task.FromResult(source)");
             return bag.Value;
         };
         try
@@ -553,7 +553,7 @@ public partial class Mapper :
                 checked
                 {
                     var bag = new global::ExtensionCases.Bag("checked");
-                    bag.Add<int>(source + int.MaxValue, member: (object?)"Configure", expression: "source + int.MaxValue");
+                    bag.Add<int>(source + int.MaxValue, member: (object)"Configure", expression: "source + int.MaxValue");
                     return bag;
                 }
             }
@@ -565,7 +565,7 @@ public partial class Mapper :
 
         var commented = new global::ExtensionCases.Bag("comments"); // Explain the declaration.
         // Explain the value.
-        commented.Add<int>(source, member: (object?)"Configure", expression: "source"); // Explain the separator.
+        commented.Add<int>(source, member: (object)"Configure", expression: "source"); // Explain the separator.
         var date = new global::ExtensionCases.DateBag();
         date.Add(source, member: "Configure");
         var foreign = new global::ExtensionCases.ForeignBag();
@@ -575,7 +575,7 @@ public partial class Mapper :
         global::ExtensionCases.Bag CreateBag1()
         {
             var bag = new global::ExtensionCases.Bag("using");
-            bag.Add<int>(source, member: (object?)"Configure", expression: "source");
+            bag.Add<int>(source, member: (object)"Configure", expression: "source");
             return bag;
         }
     }

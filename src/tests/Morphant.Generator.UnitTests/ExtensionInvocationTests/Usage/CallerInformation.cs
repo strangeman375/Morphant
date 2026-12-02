@@ -180,7 +180,7 @@ namespace ExtensionCases
             global::Morphant.Context.MappingContext context)
             => __ConvertDestination(source)!;
 
-        private string? __ConvertDestination(int input) => input.Describe(member: "Configure", @file: "ExtensionCalls.cs", line: 120, expression: "input");
+        private string? __ConvertDestination(int input) => input.Describe(member: "Configure", file: "ExtensionCalls.cs", line: 120, expression: "input");
     }
 }
 """),
@@ -331,7 +331,7 @@ public partial class Mapper :
         global::Morphant.Context.MappingContext context)
         => __ConvertDestination(source)!;
 
-    private string? __ConvertDestination(int input) => input.Describe(member: "Configure", @file: "ExtensionCalls.cs", line: 120, expression: "input");
+    private string? __ConvertDestination(int input) => input.Describe(member: "Configure", file: "ExtensionCalls.cs", line: 120, expression: "input");
 }
 """),
     ];

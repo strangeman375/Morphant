@@ -232,8 +232,8 @@ namespace ExtensionCases
         {
             var indexed = new global::ExtensionCases.Indexed();
             int index = global::ExtensionCases.Mapper.Next();
-            indexed[index].Add<int>(source, member: (object?)"Configure");
-            indexed[index].Add<int>(source + 1, member: (object?)"Configure");
+            indexed[index].Add<int>(source, member: (object)"Configure");
+            indexed[index].Add<int>(source + 1, member: (object)"Configure");
             return indexed.Bag.Value;
         }
     }
@@ -388,8 +388,8 @@ public partial class Mapper :
     {
         var indexed = new global::ExtensionCases.Indexed();
         int index = global::ExtensionCases.Mapper.Next();
-        indexed[index].Add<int>(source, member: (object?)"Configure");
-        indexed[index].Add<int>(source + 1, member: (object?)"Configure");
+        indexed[index].Add<int>(source, member: (object)"Configure");
+        indexed[index].Add<int>(source + 1, member: (object)"Configure");
         return indexed.Bag.Value;
     }
 }

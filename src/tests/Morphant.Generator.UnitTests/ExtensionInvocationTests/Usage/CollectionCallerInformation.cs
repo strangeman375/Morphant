@@ -243,7 +243,7 @@ namespace ExtensionCases
             };
         #line 120 "CollectionCalls.cs"
             var boxed = new global::ExtensionCases.BoxedBag();
-            boxed.Add<int>(source, member: (object?)"Configure");
+            boxed.Add<int>(source, member: (object)"Configure");
         #line default
             return string.Join("|", bag.Values) + "|" + extended.Value + "|" + boxed.Value;
         }
@@ -412,7 +412,7 @@ public partial class Mapper :
         };
     #line 120 "CollectionCalls.cs"
         var boxed = new global::ExtensionCases.BoxedBag();
-        boxed.Add<int>(source, member: (object?)"Configure");
+        boxed.Add<int>(source, member: (object)"Configure");
     #line default
         return string.Join("|", bag.Values) + "|" + extended.Value + "|" + boxed.Value;
     }

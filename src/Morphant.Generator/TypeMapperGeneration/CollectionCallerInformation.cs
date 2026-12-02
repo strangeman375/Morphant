@@ -56,7 +56,7 @@ internal static class CollectionCallerInformation
             if (method.IsExtensionMethod)
                 placeholders.Insert(0, (method.Parameters[0].RefKind == RefKind.Ref ? "ref " : "") + Receiver);
             placeholders.AddRange(call.Arguments.Where(IsCaller).Select(argument =>
-                Escape(argument.Parameter!.Name) + ": " + FormatDefaultArgument(argument, typeName)));
+                ArgumentName(argument.Parameter!.Name) + ": " + FormatDefaultArgument(argument, typeName)));
             var lastCaller = call.Arguments.Where(IsCaller).Select(argument => argument.Parameter!.Ordinal)
                 .DefaultIfEmpty(-1).Max();
             var defaults = call.Arguments.Where(argument => argument.ArgumentKind == ArgumentKind.DefaultValue &&
@@ -173,7 +173,7 @@ internal static class CollectionCallerInformation
     {
         var value = argument.Value;
         while (value is IConversionOperation conversion) value = conversion.Operand;
-        var type = argument.Parameter!.Type;
+        var type = argument.Parameter!.Type.WithNullableAnnotation(NullableAnnotation.NotAnnotated);
         if (!HasConstant(value) || !value.ConstantValue.HasValue || value.ConstantValue.Value is null)
             return "default(" + typeName(type) + ")!";
         var constant = value.ConstantValue.Value;
@@ -205,5 +205,6 @@ internal static class CollectionCallerInformation
         return literalType == type.SpecialType && literalType != SpecialType.None ? text : "(" + typeName(type) + ")" + text;
     }
 
-    private static string Escape(string name) => SyntaxFacts.GetKeywordKind(name) != SyntaxKind.None ? "@" + name : name;
+    internal static string ArgumentName(string name) =>
+        SyntaxFacts.GetKeywordKind(name) != SyntaxKind.None ? "@" + name : name;
 }

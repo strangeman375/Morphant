@@ -238,21 +238,21 @@ namespace ExtensionCases
             global::System.Func<global::ExtensionCases.BoxedBag> later = () =>
             {
                 var boxedBag = new global::ExtensionCases.BoxedBag();
-                boxedBag.Add<int>(source++, member: (object?)"Configure");
+                boxedBag.Add<int>(source++, member: (object)"Configure");
                 return boxedBag;
             };
             global::ExtensionCases.BoxedBag Local()
             {
                 var boxedBag = new global::ExtensionCases.BoxedBag();
-                boxedBag.Add<int>(source++, member: (object?)"Configure");
+                boxedBag.Add<int>(source++, member: (object)"Configure");
                 return boxedBag;
             }
             var holder = new global::ExtensionCases.Holder
             {
                 Before = source++
             };
-            holder.Items.Add<int>(source++, member: (object?)"Configure");
-            holder.Items.Add<int>(source++, member: (object?)"Configure");
+            holder.Items.Add<int>(source++, member: (object)"Configure");
+            holder.Items.Add<int>(source++, member: (object)"Configure");
             holder.After = source++;
         #line default
             return first + "|" + later().Value + "|" + Local().Value + "|" + holder.Items.Value + "|" + source;
@@ -260,7 +260,7 @@ namespace ExtensionCases
             global::ExtensionCases.BoxedBag CreateBoxedBag()
             {
                 var boxedBag = new global::ExtensionCases.BoxedBag();
-                boxedBag.Add<int>(source++, member: (object?)"Configure");
+                boxedBag.Add<int>(source++, member: (object)"Configure");
                 return boxedBag;
             }
         }
@@ -419,21 +419,21 @@ public partial class Mapper :
         global::System.Func<global::ExtensionCases.BoxedBag> later = () =>
         {
             var boxedBag = new global::ExtensionCases.BoxedBag();
-            boxedBag.Add<int>(source++, member: (object?)"Configure");
+            boxedBag.Add<int>(source++, member: (object)"Configure");
             return boxedBag;
         };
         global::ExtensionCases.BoxedBag Local()
         {
             var boxedBag = new global::ExtensionCases.BoxedBag();
-            boxedBag.Add<int>(source++, member: (object?)"Configure");
+            boxedBag.Add<int>(source++, member: (object)"Configure");
             return boxedBag;
         }
         var holder = new global::ExtensionCases.Holder
         {
             Before = source++
         };
-        holder.Items.Add<int>(source++, member: (object?)"Configure");
-        holder.Items.Add<int>(source++, member: (object?)"Configure");
+        holder.Items.Add<int>(source++, member: (object)"Configure");
+        holder.Items.Add<int>(source++, member: (object)"Configure");
         holder.After = source++;
     #line default
         return first + "|" + later().Value + "|" + Local().Value + "|" + holder.Items.Value + "|" + source;
@@ -441,7 +441,7 @@ public partial class Mapper :
         global::ExtensionCases.BoxedBag CreateBoxedBag()
         {
             var boxedBag = new global::ExtensionCases.BoxedBag();
-            boxedBag.Add<int>(source++, member: (object?)"Configure");
+            boxedBag.Add<int>(source++, member: (object)"Configure");
             return boxedBag;
         }
     }

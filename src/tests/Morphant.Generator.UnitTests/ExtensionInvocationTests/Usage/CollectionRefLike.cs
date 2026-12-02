@@ -237,7 +237,7 @@ namespace ExtensionCases
             global::ExtensionCases.BoxedBag CreateBoxedBag(global::System.Span<int> buffer)
             {
                 var boxedBag = new global::ExtensionCases.BoxedBag();
-                boxedBag.Add<int>(buffer[0], member: (object?)"Configure");
+                boxedBag.Add<int>(buffer[0], member: (object)"Configure");
                 return boxedBag;
             }
         #line default
@@ -399,7 +399,7 @@ public partial class Mapper :
         global::ExtensionCases.BoxedBag CreateBoxedBag(global::System.Span<int> buffer)
         {
             var boxedBag = new global::ExtensionCases.BoxedBag();
-            boxedBag.Add<int>(buffer[0], member: (object?)"Configure");
+            boxedBag.Add<int>(buffer[0], member: (object)"Configure");
             return boxedBag;
         }
     #line default

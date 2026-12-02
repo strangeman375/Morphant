@@ -242,7 +242,7 @@ namespace ExtensionCases
 
                 static global::ExtensionCases.BoxedBag AddBoxedBagItem(global::ExtensionCases.BoxedBag collection, int value)
                 {
-                    collection.Add<int>(value, member: (object?)"Configure");
+                    collection.Add<int>(value, member: (object)"Configure");
                     return collection;
                 }
             };
@@ -406,7 +406,7 @@ public partial class Mapper :
 
             static global::ExtensionCases.BoxedBag AddBoxedBagItem(global::ExtensionCases.BoxedBag collection, int value)
             {
-                collection.Add<int>(value, member: (object?)"Configure");
+                collection.Add<int>(value, member: (object)"Configure");
                 return collection;
             }
         };

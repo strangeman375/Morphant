@@ -231,7 +231,7 @@ namespace ExtensionCases
         {
         #line 100 "CollectionCalls.cs"
             var @event = new global::ExtensionCases.Event();
-            @event.Add<int>(source, member: (object?)"Configure");
+            @event.Add<int>(source, member: (object)"Configure");
             return @event.Value;
         #line default
         }
@@ -387,7 +387,7 @@ public partial class Mapper :
     {
     #line 100 "CollectionCalls.cs"
         var @event = new global::ExtensionCases.Event();
-        @event.Add<int>(source, member: (object?)"Configure");
+        @event.Add<int>(source, member: (object)"Configure");
         return @event.Value;
     #line default
     }

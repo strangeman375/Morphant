@@ -232,7 +232,7 @@ namespace ExtensionCases
         {
         #line 100 "CollectionCalls.cs"
             var boxedBag = new global::ExtensionCases.BoxedBag();
-            boxedBag.Add<int>(source, member: (object?)"Configure");
+            boxedBag.Add<int>(source, member: (object)"Configure");
             global::System.Collections.IEnumerable bag = boxedBag;
             return ((global::ExtensionCases.BoxedBag)bag).Value;
         #line default
@@ -389,7 +389,7 @@ public partial class Mapper :
     {
     #line 100 "CollectionCalls.cs"
         var boxedBag = new global::ExtensionCases.BoxedBag();
-        boxedBag.Add<int>(source, member: (object?)"Configure");
+        boxedBag.Add<int>(source, member: (object)"Configure");
         global::System.Collections.IEnumerable bag = boxedBag;
         return ((global::ExtensionCases.BoxedBag)bag).Value;
     #line default

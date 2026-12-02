@@ -75,6 +75,11 @@ internal sealed class ExtensionInvocationTests
     public void CollectionQuery_preserves_runtime_semantics() =>
         CSharp9.Scenarios.ExtensionInvocations.CollectionQuery.Scenario.Verify();
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Collection_local_function_captures_values_and_evaluates_named_arguments_in_order(bool update) =>
+        CSharp9.Scenarios.ExtensionInvocations.CollectionNamedArguments.Scenario.Verify(update);
+
     [Test]
     public void CollectionSurfaces_preserves_runtime_semantics() =>
         CSharp9.Scenarios.ExtensionInvocations.CollectionSurfaces.Scenario.Verify();

@@ -239,8 +239,8 @@ namespace ExtensionCases
         #line 100 "CollectionCalls.cs"
             var holder = new global::ExtensionCases.Indexed();
             int index = global::ExtensionCases.Mapper.Next();
-            holder[index].Add<int>(source, member: (object?)"Configure");
-            holder[index].Add<int>(source + 1, member: (object?)"Configure");
+            holder[index].Add<int>(source, member: (object)"Configure");
+            holder[index].Add<int>(source + 1, member: (object)"Configure");
             return holder.Bag.Value;
         #line default
         }
@@ -397,8 +397,8 @@ public partial class Mapper :
     #line 100 "CollectionCalls.cs"
         var holder = new global::ExtensionCases.Indexed();
         int index = global::ExtensionCases.Mapper.Next();
-        holder[index].Add<int>(source, member: (object?)"Configure");
-        holder[index].Add<int>(source + 1, member: (object?)"Configure");
+        holder[index].Add<int>(source, member: (object)"Configure");
+        holder[index].Add<int>(source + 1, member: (object)"Configure");
         return holder.Bag.Value;
     #line default
     }
