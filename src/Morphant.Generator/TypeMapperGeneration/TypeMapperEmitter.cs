@@ -172,15 +172,13 @@ internal static class TypeMapperEmitter
         writer.Line("global::System.Type destinationType) =>");
         writer.Indent();
 
-        foreach (var mapping in mappings)
+        foreach (var group in mappings.GroupBy(mapping => mapping.SourceRuntimeTypeName, StringComparer.Ordinal))
         {
-            writer.Line(
-                $"(sourceType == typeof({mapping.SourceRuntimeTypeName}) &&");
+            writer.Line($"(sourceType == typeof({group.Key}) &&");
             writer.Indent();
-            writer.Line(
-                "destinationType == typeof(" +
-                mapping.DestinationRuntimeTypeName +
-                ")) ||");
+            var destinations = string.Join(" ||\n ", group.Select(mapping =>
+                $"destinationType == typeof({mapping.DestinationRuntimeTypeName})"));
+            writer.Line((group.Count() == 1 ? destinations : "(" + destinations + ")") + ") ||");
             writer.Unindent();
         }
 

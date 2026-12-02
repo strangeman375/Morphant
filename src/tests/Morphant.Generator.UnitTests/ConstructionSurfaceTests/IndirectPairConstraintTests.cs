@@ -40,7 +40,7 @@ namespace Morphant
         /// <typeparam name="TValue">A type parameter from the mapping declaration.</typeparam>
         /// <typeparam name="TTag">A type parameter from the mapping declaration.</typeparam>
         /// <param name="builder">The mapping to configure.</param>
-        /// <param name="construct">Callback returning the destination; null ends the mapping.</param>
+        /// <param name="construct">Callback returning the destination.</param>
         /// <seealso href="https://github.com/strangeman375/Morphant/blob/main/docs/api/construct-using.md"/>
         public static global::Morphant.MappingBuilder<global::TestCase.Packet<global::System.Collections.Generic.List<T>, global::TestCase.Cell<TValue, TTag>>, int> ConstructUsing<T, TValue, TTag>(
             this global::Morphant.MappingBuilder<global::TestCase.Packet<global::System.Collections.Generic.List<T>, global::TestCase.Cell<TValue, TTag>
@@ -60,7 +60,7 @@ namespace Morphant
         /// <typeparam name="TValue">A type parameter from the mapping declaration.</typeparam>
         /// <typeparam name="TTag">A type parameter from the mapping declaration.</typeparam>
         /// <param name="builder">The mapping to configure.</param>
-        /// <param name="construct">Callback returning the destination; null ends the mapping.</param>
+        /// <param name="construct">Callback returning the destination.</param>
         /// <seealso href="https://github.com/strangeman375/Morphant/blob/main/docs/api/construct-using.md"/>
         public static global::Morphant.MappingBuilder<global::TestCase.Packet<global::System.Collections.Generic.List<T>, global::TestCase.Cell<TValue, TTag>>, int> ConstructUsing<T, TValue, TTag>(
             this global::Morphant.MappingBuilder<global::TestCase.Packet<global::System.Collections.Generic.List<T>, global::TestCase.Cell<TValue, TTag>
@@ -80,7 +80,7 @@ namespace Morphant
         /// <typeparam name="TValue">A type parameter from the mapping declaration.</typeparam>
         /// <typeparam name="TTag">A type parameter from the mapping declaration.</typeparam>
         /// <param name="builder">The mapping to configure.</param>
-        /// <param name="resolve">Callback returning the destination; null ends the mapping.</param>
+        /// <param name="resolve">Callback returning the destination.</param>
         /// <seealso href="https://github.com/strangeman375/Morphant/blob/main/docs/api/resolve-using.md"/>
         public static global::Morphant.MappingBuilder<global::TestCase.Packet<global::System.Collections.Generic.List<T>, global::TestCase.Cell<TValue, TTag>>, int> ResolveUsing<T, TValue, TTag>(
             this global::Morphant.MappingBuilder<global::TestCase.Packet<global::System.Collections.Generic.List<T>, global::TestCase.Cell<TValue, TTag>
@@ -100,7 +100,7 @@ namespace Morphant
         /// <typeparam name="TValue">A type parameter from the mapping declaration.</typeparam>
         /// <typeparam name="TTag">A type parameter from the mapping declaration.</typeparam>
         /// <param name="builder">The mapping to configure.</param>
-        /// <param name="resolve">Callback returning the destination; null ends the mapping.</param>
+        /// <param name="resolve">Callback returning the destination.</param>
         /// <seealso href="https://github.com/strangeman375/Morphant/blob/main/docs/api/resolve-using.md"/>
         public static global::Morphant.MappingBuilder<global::TestCase.Packet<global::System.Collections.Generic.List<T>, global::TestCase.Cell<TValue, TTag>>, int> ResolveUsing<T, TValue, TTag>(
             this global::Morphant.MappingBuilder<global::TestCase.Packet<global::System.Collections.Generic.List<T>, global::TestCase.Cell<TValue, TTag>

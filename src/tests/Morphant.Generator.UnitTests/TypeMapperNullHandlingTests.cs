@@ -161,11 +161,9 @@ namespace TestCase
             global::System.Type sourceType,
             global::System.Type destinationType) =>
                 (sourceType == typeof(global::TestCase.Source) &&
-                    destinationType == typeof(global::TestCase.ReturnNullDestination)) ||
-                (sourceType == typeof(global::TestCase.Source) &&
-                    destinationType == typeof(global::TestCase.ReturnDestinationDestination)) ||
-                (sourceType == typeof(global::TestCase.Source) &&
-                    destinationType == typeof(global::TestCase.ThrowDestination)) ||
+                    (destinationType == typeof(global::TestCase.ReturnNullDestination) ||
+                     destinationType == typeof(global::TestCase.ReturnDestinationDestination) ||
+                     destinationType == typeof(global::TestCase.ThrowDestination))) ||
                 base.Supports(sourceType, destinationType);
 
         /// <inheritdoc/>
@@ -485,11 +483,10 @@ namespace TestCase
                 (sourceType == typeof(global::TestCase.NullableSource?) &&
                     destinationType == typeof(global::TestCase.NullableDestination?)) ||
                 (sourceType == typeof(global::TestCase.ValueSource) &&
-                    destinationType == typeof(global::TestCase.ValueDestination)) ||
+                    (destinationType == typeof(global::TestCase.ValueDestination) ||
+                     destinationType == typeof(global::TestCase.ReferenceDestination))) ||
                 (sourceType == typeof(global::TestCase.ReferenceSource) &&
                     destinationType == typeof(global::TestCase.ValueDestination)) ||
-                (sourceType == typeof(global::TestCase.ValueSource) &&
-                    destinationType == typeof(global::TestCase.ReferenceDestination)) ||
                 base.Supports(sourceType, destinationType);
 
         /// <inheritdoc/>
@@ -1052,11 +1049,9 @@ namespace TestCase
             global::System.Type sourceType,
             global::System.Type destinationType) =>
                 (sourceType == typeof(global::TestCase.Source) &&
-                    destinationType == typeof(global::TestCase.InvalidDestination)) ||
-                (sourceType == typeof(global::TestCase.Source) &&
-                    destinationType == typeof(global::TestCase.SourceOverrideDestination)) ||
-                (sourceType == typeof(global::TestCase.Source) &&
-                    destinationType == typeof(global::TestCase.FullOverrideDestination)) ||
+                    (destinationType == typeof(global::TestCase.InvalidDestination) ||
+                     destinationType == typeof(global::TestCase.SourceOverrideDestination) ||
+                     destinationType == typeof(global::TestCase.FullOverrideDestination))) ||
                 base.Supports(sourceType, destinationType);
 
         /// <inheritdoc/>

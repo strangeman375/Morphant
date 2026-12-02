@@ -68,9 +68,8 @@ namespace TestCase
             global::System.Type sourceType,
             global::System.Type destinationType) =>
                 (sourceType == typeof(global::TestCase.Source) &&
-                    destinationType == typeof(global::TestCase.BaseDestination)) ||
-                (sourceType == typeof(global::TestCase.Source) &&
-                    destinationType == typeof(global::TestCase.Destination)) ||
+                    (destinationType == typeof(global::TestCase.BaseDestination) ||
+                     destinationType == typeof(global::TestCase.Destination))) ||
                 base.Supports(sourceType, destinationType);
 
         /// <inheritdoc/>

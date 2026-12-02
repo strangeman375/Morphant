@@ -41,7 +41,7 @@ namespace Morphant
         /// </summary>
         /// <typeparam name="T">A type parameter from the mapping declaration.</typeparam>
         /// <param name="builder">The mapping to configure.</param>
-        /// <param name="construct">Callback returning the destination; null ends the mapping.</param>
+        /// <param name="construct">Callback returning the destination.</param>
         /// <seealso href="https://github.com/strangeman375/Morphant/blob/main/docs/api/construct-using.md"/>
         public static global::Morphant.MappingBuilder<global::TestCase.Request<global::TestCase.Loop<T>, global::TestCase.IOut<global::TestCase.IOut<global::TestCase.ILeaf<object>>>>, int> ConstructUsing<T>(
             this global::Morphant.MappingBuilder<global::TestCase.Request<global::TestCase.Loop<T>, global::TestCase.IOut<global::TestCase.IOut<global::TestCase.ILeaf<object>>>
@@ -58,7 +58,7 @@ namespace Morphant
         /// </summary>
         /// <typeparam name="T">A type parameter from the mapping declaration.</typeparam>
         /// <param name="builder">The mapping to configure.</param>
-        /// <param name="construct">Callback returning the destination; null ends the mapping.</param>
+        /// <param name="construct">Callback returning the destination.</param>
         /// <seealso href="https://github.com/strangeman375/Morphant/blob/main/docs/api/construct-using.md"/>
         public static global::Morphant.MappingBuilder<global::TestCase.Request<global::TestCase.Loop<T>, global::TestCase.IOut<global::TestCase.IOut<global::TestCase.ILeaf<object>>>>, int> ConstructUsing<T>(
             this global::Morphant.MappingBuilder<global::TestCase.Request<global::TestCase.Loop<T>, global::TestCase.IOut<global::TestCase.IOut<global::TestCase.ILeaf<object>>>
@@ -75,7 +75,7 @@ namespace Morphant
         /// </summary>
         /// <typeparam name="T">A type parameter from the mapping declaration.</typeparam>
         /// <param name="builder">The mapping to configure.</param>
-        /// <param name="resolve">Callback returning the destination; null ends the mapping.</param>
+        /// <param name="resolve">Callback returning the destination.</param>
         /// <seealso href="https://github.com/strangeman375/Morphant/blob/main/docs/api/resolve-using.md"/>
         public static global::Morphant.MappingBuilder<global::TestCase.Request<global::TestCase.Loop<T>, global::TestCase.IOut<global::TestCase.IOut<global::TestCase.ILeaf<object>>>>, int> ResolveUsing<T>(
             this global::Morphant.MappingBuilder<global::TestCase.Request<global::TestCase.Loop<T>, global::TestCase.IOut<global::TestCase.IOut<global::TestCase.ILeaf<object>>>
@@ -92,7 +92,7 @@ namespace Morphant
         /// </summary>
         /// <typeparam name="T">A type parameter from the mapping declaration.</typeparam>
         /// <param name="builder">The mapping to configure.</param>
-        /// <param name="resolve">Callback returning the destination; null ends the mapping.</param>
+        /// <param name="resolve">Callback returning the destination.</param>
         /// <seealso href="https://github.com/strangeman375/Morphant/blob/main/docs/api/resolve-using.md"/>
         public static global::Morphant.MappingBuilder<global::TestCase.Request<global::TestCase.Loop<T>, global::TestCase.IOut<global::TestCase.IOut<global::TestCase.ILeaf<object>>>>, int> ResolveUsing<T>(
             this global::Morphant.MappingBuilder<global::TestCase.Request<global::TestCase.Loop<T>, global::TestCase.IOut<global::TestCase.IOut<global::TestCase.ILeaf<object>>>

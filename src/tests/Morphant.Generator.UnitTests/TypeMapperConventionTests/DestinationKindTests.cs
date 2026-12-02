@@ -312,9 +312,8 @@ namespace TestCase
             global::System.Type sourceType,
             global::System.Type destinationType) =>
                 (sourceType == typeof(global::TestCase.Source) &&
-                    destinationType == typeof(global::TestCase.Destination)) ||
-                (sourceType == typeof(global::TestCase.Source) &&
-                    destinationType == typeof(global::TestCase.Destination?)) ||
+                    (destinationType == typeof(global::TestCase.Destination) ||
+                     destinationType == typeof(global::TestCase.Destination?))) ||
                 base.Supports(sourceType, destinationType);
 
         /// <inheritdoc/>
@@ -545,11 +544,9 @@ namespace TestCase
             global::System.Type sourceType,
             global::System.Type destinationType) =>
                 (sourceType == typeof(global::TestCase.Source) &&
-                    destinationType == typeof(int)) ||
-                (sourceType == typeof(global::TestCase.Source) &&
-                    destinationType == typeof(global::TestCase.IInterfaceDestination)) ||
-                (sourceType == typeof(global::TestCase.Source) &&
-                    destinationType == typeof(global::TestCase.AbstractDestination)) ||
+                    (destinationType == typeof(int) ||
+                     destinationType == typeof(global::TestCase.IInterfaceDestination) ||
+                     destinationType == typeof(global::TestCase.AbstractDestination))) ||
                 base.Supports(sourceType, destinationType);
 
         /// <inheritdoc/>

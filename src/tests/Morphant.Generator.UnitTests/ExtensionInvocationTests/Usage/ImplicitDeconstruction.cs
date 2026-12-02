@@ -82,7 +82,7 @@ internal static partial class MorphantGeneratedMappingExtensions
     /// Creates a destination through a callback only when none exists.
     /// </summary>
     /// <param name="builder">The mapping to configure.</param>
-    /// <param name="construct">Callback returning the destination; null ends the mapping.</param>
+    /// <param name="construct">Callback returning the destination.</param>
     /// <seealso href="https://github.com/strangeman375/Morphant/blob/main/docs/api/construct-using.md"/>
     public static global::Morphant.MappingBuilder<global::ExtensionCases.Source, int> ConstructUsing(
     #nullable disable annotations
@@ -96,7 +96,7 @@ internal static partial class MorphantGeneratedMappingExtensions
     /// Creates a destination through a callback only when none exists.
     /// </summary>
     /// <param name="builder">The mapping to configure.</param>
-    /// <param name="construct">Callback returning the destination; null ends the mapping.</param>
+    /// <param name="construct">Callback returning the destination.</param>
     /// <seealso href="https://github.com/strangeman375/Morphant/blob/main/docs/api/construct-using.md"/>
     public static global::Morphant.MappingBuilder<global::ExtensionCases.Source, int> ConstructUsing(
     #nullable disable annotations
@@ -110,7 +110,7 @@ internal static partial class MorphantGeneratedMappingExtensions
     /// Chooses the destination through a callback on Create and Update.
     /// </summary>
     /// <param name="builder">The mapping to configure.</param>
-    /// <param name="resolve">Callback returning the destination; null ends the mapping.</param>
+    /// <param name="resolve">Callback returning the destination.</param>
     /// <seealso href="https://github.com/strangeman375/Morphant/blob/main/docs/api/resolve-using.md"/>
     public static global::Morphant.MappingBuilder<global::ExtensionCases.Source, int> ResolveUsing(
     #nullable disable annotations
@@ -124,7 +124,7 @@ internal static partial class MorphantGeneratedMappingExtensions
     /// Chooses the destination through a callback on Create and Update.
     /// </summary>
     /// <param name="builder">The mapping to configure.</param>
-    /// <param name="resolve">Callback returning the destination; null ends the mapping.</param>
+    /// <param name="resolve">Callback returning the destination.</param>
     /// <seealso href="https://github.com/strangeman375/Morphant/blob/main/docs/api/resolve-using.md"/>
     public static global::Morphant.MappingBuilder<global::ExtensionCases.Source, int> ResolveUsing(
     #nullable disable annotations

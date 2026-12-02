@@ -12,6 +12,7 @@ internal static class PairConfigurationModelEquality
                    right.BuilderTypeName) &&
                StringComparer.Ordinal.Equals(left.ReceiverParameter, right.ReceiverParameter) &&
                left.HasIncludeMembers == right.HasIncludeMembers &&
+               left.DestinationCanBeNull == right.DestinationCanBeNull &&
                StringComparer.Ordinal.Equals(
                    left.DeclarativeSourceTypeName,
                    right.DeclarativeSourceTypeName) &&

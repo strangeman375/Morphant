@@ -9,6 +9,9 @@ internal static class MappingExtensionEmitter
     public static string EmitMapping(PairConfigurationModel model, bool fileScopedNamespace)
     {
         var writer = OpenFile(fileScopedNamespace);
+        var factoryResult = model.DestinationCanBeNull
+            ? "Callback returning the destination; null ends the mapping."
+            : "Callback returning the destination.";
 
         if (model.HasStructuredConstruction)
         {
@@ -68,7 +71,7 @@ internal static class MappingExtensionEmitter
             "ConstructUsing",
             "construct",
             "Creates a destination through a callback only when none exists.",
-            "Callback returning the destination; null ends the mapping.",
+            factoryResult,
             "global::Morphant.Delegates.ConstructUsing<" +
             model.DeclarativeSourceTypeName + ", " +
             model.DestinationTypeName + ">");
@@ -79,7 +82,7 @@ internal static class MappingExtensionEmitter
             "ConstructUsing",
             "construct",
             "Creates a destination through a callback only when none exists.",
-            "Callback returning the destination; null ends the mapping.",
+            factoryResult,
             "global::Morphant.Delegates.ConstructUsing<" +
             model.DeclarativeSourceTypeName + ", " +
             "global::Morphant.Context.MappingContext, " +
@@ -91,7 +94,7 @@ internal static class MappingExtensionEmitter
             "ResolveUsing",
             "resolve",
             "Chooses the destination through a callback on Create and Update.",
-            "Callback returning the destination; null ends the mapping.",
+            factoryResult,
             "global::Morphant.Delegates.ResolveUsing<" +
             model.DeclarativeSourceTypeName + ", " +
             model.PreviousDestinationTypeName + ", " +
@@ -103,7 +106,7 @@ internal static class MappingExtensionEmitter
             "ResolveUsing",
             "resolve",
             "Chooses the destination through a callback on Create and Update.",
-            "Callback returning the destination; null ends the mapping.",
+            factoryResult,
             "global::Morphant.Delegates.ResolveUsing<" +
             model.DeclarativeSourceTypeName + ", " +
             model.PreviousDestinationTypeName + ", " +

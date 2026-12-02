@@ -69,6 +69,7 @@ internal static class PairConfigurationModelBuilder
                 MappingTypeNormalization.NormalizeManualSource(destinationType, compilation, normalizeDynamic: false),
                 typeParameterNames,
                 normalizeDynamic: false),
+            !destinationType.IsValueType || MappingTypeNormalization.IsNullableValue(destinationType),
             GeneratedTypeNameBuilder.Build(
                 previousDestinationType,
                 typeParameterNames,

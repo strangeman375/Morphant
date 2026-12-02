@@ -190,19 +190,13 @@ namespace TestCase
             global::System.Type sourceType,
             global::System.Type destinationType) =>
                 (sourceType == typeof(global::TestCase.Source) &&
-                    destinationType == typeof(global::TestCase.ExplicitDestination)) ||
-                (sourceType == typeof(global::TestCase.Source) &&
-                    destinationType == typeof(global::TestCase.ParameterlessDestination)) ||
-                (sourceType == typeof(global::TestCase.Source) &&
-                    destinationType == typeof(global::TestCase.SingleDestination)) ||
-                (sourceType == typeof(global::TestCase.Source) &&
-                    destinationType == typeof(global::TestCase.UnambiguousDestination)) ||
-                (sourceType == typeof(global::TestCase.Source) &&
-                    destinationType == typeof(global::TestCase.GreediestDestination)) ||
-                (sourceType == typeof(global::TestCase.Source) &&
-                    destinationType == typeof(global::TestCase.LargestDestination)) ||
-                (sourceType == typeof(global::TestCase.Source) &&
-                    destinationType == typeof(global::TestCase.LargestWithoutFallbackDestination)) ||
+                    (destinationType == typeof(global::TestCase.ExplicitDestination) ||
+                     destinationType == typeof(global::TestCase.ParameterlessDestination) ||
+                     destinationType == typeof(global::TestCase.SingleDestination) ||
+                     destinationType == typeof(global::TestCase.UnambiguousDestination) ||
+                     destinationType == typeof(global::TestCase.GreediestDestination) ||
+                     destinationType == typeof(global::TestCase.LargestDestination) ||
+                     destinationType == typeof(global::TestCase.LargestWithoutFallbackDestination))) ||
                 base.Supports(sourceType, destinationType);
 
         /// <inheritdoc/>

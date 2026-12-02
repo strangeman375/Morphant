@@ -10,6 +10,7 @@ internal sealed record PairConfigurationModel(
     string DeclarativeSourceTypeName,
     string ManualSourceTypeName,
     string DestinationTypeName,
+    bool DestinationCanBeNull,
     string PreviousDestinationTypeName,
     bool HasStructuredConstruction,
     string ConstructionResultTypeName,
