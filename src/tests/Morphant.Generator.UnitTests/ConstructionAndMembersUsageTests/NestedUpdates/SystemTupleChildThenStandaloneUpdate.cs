@@ -179,10 +179,10 @@ namespace TestCase
 
             if (result.Item1 is { } item1Destination)
             {
-                var childSource = source.Child;
+                var item1Source = source.Child;
 
                 _ = context.Mapper.Map<global::TestCase.ChildSource, global::TestCase.ChildDestination>(
-                    childSource,
+                    item1Source,
                     destination: item1Destination);
             }
 
@@ -196,10 +196,10 @@ namespace TestCase
         {
             if (destination.Item1 is { } item1Destination)
             {
-                var childSource = source.Child;
+                var item1Source = source.Child;
 
                 _ = context.Mapper.Map<global::TestCase.ChildSource, global::TestCase.ChildDestination>(
-                    childSource,
+                    item1Source,
                     destination: item1Destination);
             }
 

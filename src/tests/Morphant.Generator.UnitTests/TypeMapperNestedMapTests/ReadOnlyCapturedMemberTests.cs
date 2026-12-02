@@ -446,31 +446,28 @@ namespace TestCase
 
             if (result.Existing is { } existingDestination)
             {
-                var childSource = source.ReadChild(ref reads);
-                var nestedDestination = existingDestination switch
+                var existingSource = source.ReadChild(ref reads);
+
+                if (existingDestination is not global::TestCase.ChildDestination nestedDestination)
                 {
-                    global::TestCase.ChildDestination compatibleExisting => compatibleExisting,
-                    var incompatibleExisting => throw
-                        global::Morphant.Exceptions
-                            .NestedDestinationTypeMismatchException
-                            .Create<
-                                global::TestCase.ChildSource,
-                                global::TestCase.ChildDestination>(
-                                global::Morphant.Context.MappingOperation.Update,
-                                incompatibleExisting),
-                };
+                    throw global::Morphant.Exceptions.NestedDestinationTypeMismatchException.Create<
+                        global::TestCase.ChildSource,
+                        global::TestCase.ChildDestination>(
+                        global::Morphant.Context.MappingOperation.Update,
+                        existingDestination);
+                }
 
                 _ = context.Mapper.Map<global::TestCase.ChildSource, global::TestCase.ChildDestination>(
-                    childSource,
+                    existingSource,
                     destination: nestedDestination);
             }
 
             if (result.Empty is { } emptyDestination)
             {
-                var childSource = global::TestCase.TestMapper.ThrowIfEvaluated(source);
+                var emptySource = global::TestCase.TestMapper.ThrowIfEvaluated(source);
 
                 _ = context.Mapper.Map<global::TestCase.ChildSource, global::TestCase.ChildDestination>(
-                    childSource,
+                    emptySource,
                     destination: emptyDestination);
             }
 
@@ -486,31 +483,28 @@ namespace TestCase
 
             if (destination.Existing is { } existingDestination)
             {
-                var childSource = source.ReadChild(ref reads);
-                var nestedDestination = existingDestination switch
+                var existingSource = source.ReadChild(ref reads);
+
+                if (existingDestination is not global::TestCase.ChildDestination nestedDestination)
                 {
-                    global::TestCase.ChildDestination compatibleExisting => compatibleExisting,
-                    var incompatibleExisting => throw
-                        global::Morphant.Exceptions
-                            .NestedDestinationTypeMismatchException
-                            .Create<
-                                global::TestCase.ChildSource,
-                                global::TestCase.ChildDestination>(
-                                global::Morphant.Context.MappingOperation.Update,
-                                incompatibleExisting),
-                };
+                    throw global::Morphant.Exceptions.NestedDestinationTypeMismatchException.Create<
+                        global::TestCase.ChildSource,
+                        global::TestCase.ChildDestination>(
+                        global::Morphant.Context.MappingOperation.Update,
+                        existingDestination);
+                }
 
                 _ = context.Mapper.Map<global::TestCase.ChildSource, global::TestCase.ChildDestination>(
-                    childSource,
+                    existingSource,
                     destination: nestedDestination);
             }
 
             if (destination.Empty is { } emptyDestination)
             {
-                var childSource = global::TestCase.TestMapper.ThrowIfEvaluated(source);
+                var emptySource = global::TestCase.TestMapper.ThrowIfEvaluated(source);
 
                 _ = context.Mapper.Map<global::TestCase.ChildSource, global::TestCase.ChildDestination>(
-                    childSource,
+                    emptySource,
                     destination: emptyDestination);
             }
 
