@@ -525,8 +525,6 @@ internal static class DeclarativeNestedMapExpression
             sourceType,
             destinationType,
             TypeMapperMappingTypePolicy.GetGeneratedTypeName(sourceType),
-            TypeMapperMappingTypePolicy.GetGeneratedRuntimeTypeName(
-                sourceType),
             TypeMapperMappingTypePolicy.GetGeneratedTypeName(
                 destinationType),
             nestedOperation,
@@ -534,10 +532,8 @@ internal static class DeclarativeNestedMapExpression
             generatedDestinationExpression,
             generatedDestinationType,
             readOnlyTarget is not null,
-            TypeMapperMappingTypePolicy.GetGeneratedRuntimeTypeName(
-                MappingTypeNormalization.NormalizePreviousDestination(
-                    destinationType,
-                    semanticModel.Compilation)),
+            MappingTypeNormalization.NormalizePreviousDestination(
+                destinationType, semanticModel.Compilation),
             compatibleDestinationName,
             incompatibleDestinationName,
             new NestedMappingObservation(
@@ -1438,14 +1434,13 @@ internal readonly record struct TypeMapperNestedMapExpressionModel
     ITypeSymbol SourceType,
     ITypeSymbol DestinationType,
     string SourceTypeName,
-    string RuntimeSourceTypeName,
     string DestinationTypeName,
     DeclarativeNestedMapOperation Operation,
     string? InferredSourceMemberName,
     string? GeneratedDestinationExpression,
     ITypeSymbol? GeneratedDestinationType,
     bool IsReadOnlyUpdate,
-    string RuntimeDestinationTypeName,
+    ITypeSymbol DestinationMatchType,
     string? CompatibleDestinationName,
     string? IncompatibleDestinationName,
     NestedMappingObservation Observation

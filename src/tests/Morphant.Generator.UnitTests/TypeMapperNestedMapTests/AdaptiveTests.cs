@@ -37,6 +37,10 @@ namespace TestCase
         public object? Reference { get; set; } = new ChildDestination(-1);
 
         public object Value { get; set; } = -1;
+
+        public object? Pair { get; set; }
+
+        public object? Labels { get; set; }
     }
 
     [MorphantMapper]
@@ -52,7 +56,9 @@ namespace TestCase
                 {
                     Child = Map(source.Child),
                     Reference = Map<ChildDestination>(source.Child),
-                    Value = Map<int>(source.Number)
+                    Value = Map<int>(source.Number),
+                    Pair = Map<(string? Name, int Count)?>(source.Number),
+                    Labels = Map<System.Collections.Generic.List<string?>>(source.Number)
                 });
     }
 }
@@ -332,6 +338,24 @@ namespace Morphant.Generated.N_5e01468111660761710199b9666fe80e
             get => null!;
             set { }
         }
+
+        /// <summary>
+        /// Maps <see cref="global::TestCase.Destination.Pair"/>.
+        /// </summary>
+        public global::Morphant.Members.Member<object?>? Pair
+        {
+            get => null!;
+            set { }
+        }
+
+        /// <summary>
+        /// Maps <see cref="global::TestCase.Destination.Labels"/>.
+        /// </summary>
+        public global::Morphant.Members.Member<object?>? Labels
+        {
+            get => null!;
+            set { }
+        }
     }
 }
 """;
@@ -464,45 +488,69 @@ namespace TestCase
                 child: new global::TestCase.ChildDestination(0));
 
             result.Child = context.Mapper.Map<global::TestCase.ChildSource, global::TestCase.ChildDestination>(source.Child, destination: result.Child);
-            var childSource = source.Child;
+            var referenceSource = source.Child;
             var referenceDestination = result.Reference switch
             {
                 null => default(global::TestCase.ChildDestination?),
                 global::TestCase.ChildDestination compatibleReference => compatibleReference,
                 var incompatibleReference => throw
-                    global::Morphant.Exceptions
-                        .NestedDestinationTypeMismatchException
-                        .Create<
-                            global::TestCase.ChildSource,
-                            global::TestCase.ChildDestination>(
-                            global::Morphant.Context.MappingOperation.Update,
-                            incompatibleReference),
+                    global::Morphant.Exceptions.NestedDestinationTypeMismatchException.Create<
+                        global::TestCase.ChildSource,
+                        global::TestCase.ChildDestination>(
+                        global::Morphant.Context.MappingOperation.Update,
+                        incompatibleReference),
             };
 
             result.Reference = context.Mapper.Map<global::TestCase.ChildSource, global::TestCase.ChildDestination>(
-                childSource,
+                referenceSource,
                 destination: referenceDestination);
-            var numberSource = source.Number;
+            var valueSource = source.Number;
             var valueDestination = result.Value switch
             {
-                null => throw
-                    global::Morphant.Exceptions
-                        .NestedDestinationTypeMismatchException
-                        .Create<int, int>(
-                            global::Morphant.Context.MappingOperation.Update,
-                            null),
                 int compatibleValue => compatibleValue,
                 var incompatibleValue => throw
-                    global::Morphant.Exceptions
-                        .NestedDestinationTypeMismatchException
-                        .Create<int, int>(
-                            global::Morphant.Context.MappingOperation.Update,
-                            incompatibleValue),
+                    global::Morphant.Exceptions.NestedDestinationTypeMismatchException.Create<
+                        int,
+                        int>(
+                        global::Morphant.Context.MappingOperation.Update,
+                        incompatibleValue),
             };
 
             result.Value = context.Mapper.Map<int, int>(
-                numberSource,
+                valueSource,
                 destination: valueDestination);
+            var pairSource = source.Number;
+            var pairDestination = result.Pair switch
+            {
+                null => default((string? Name, int Count)?),
+                global::System.ValueTuple<string?, int> compatiblePair => compatiblePair,
+                var incompatiblePair => throw
+                    global::Morphant.Exceptions.NestedDestinationTypeMismatchException.Create<
+                        int,
+                        (string? Name, int Count)?>(
+                        global::Morphant.Context.MappingOperation.Update,
+                        incompatiblePair),
+            };
+
+            result.Pair = context.Mapper.Map<int, (string? Name, int Count)?>(
+                pairSource,
+                destination: pairDestination);
+            var labelsSource = source.Number;
+            var labelsDestination = result.Labels switch
+            {
+                null => default(global::System.Collections.Generic.List<string?>?),
+                global::System.Collections.Generic.List<string?> compatibleLabels => compatibleLabels,
+                var incompatibleLabels => throw
+                    global::Morphant.Exceptions.NestedDestinationTypeMismatchException.Create<
+                        int,
+                        global::System.Collections.Generic.List<string?>>(
+                        global::Morphant.Context.MappingOperation.Update,
+                        incompatibleLabels),
+            };
+
+            result.Labels = context.Mapper.Map<int, global::System.Collections.Generic.List<string?>>(
+                labelsSource,
+                destination: labelsDestination);
 
             return result;
         }
@@ -515,45 +563,69 @@ namespace TestCase
                 child: new global::TestCase.ChildDestination(40));
 
             result.Child = context.Mapper.Map<global::TestCase.ChildSource, global::TestCase.ChildDestination>(source.Child, destination: result.Child);
-            var childSource = source.Child;
+            var referenceSource = source.Child;
             var referenceDestination = result.Reference switch
             {
                 null => default(global::TestCase.ChildDestination?),
                 global::TestCase.ChildDestination compatibleReference => compatibleReference,
                 var incompatibleReference => throw
-                    global::Morphant.Exceptions
-                        .NestedDestinationTypeMismatchException
-                        .Create<
-                            global::TestCase.ChildSource,
-                            global::TestCase.ChildDestination>(
-                            global::Morphant.Context.MappingOperation.Update,
-                            incompatibleReference),
+                    global::Morphant.Exceptions.NestedDestinationTypeMismatchException.Create<
+                        global::TestCase.ChildSource,
+                        global::TestCase.ChildDestination>(
+                        global::Morphant.Context.MappingOperation.Update,
+                        incompatibleReference),
             };
 
             result.Reference = context.Mapper.Map<global::TestCase.ChildSource, global::TestCase.ChildDestination>(
-                childSource,
+                referenceSource,
                 destination: referenceDestination);
-            var numberSource = source.Number;
+            var valueSource = source.Number;
             var valueDestination = result.Value switch
             {
-                null => throw
-                    global::Morphant.Exceptions
-                        .NestedDestinationTypeMismatchException
-                        .Create<int, int>(
-                            global::Morphant.Context.MappingOperation.Update,
-                            null),
                 int compatibleValue => compatibleValue,
                 var incompatibleValue => throw
-                    global::Morphant.Exceptions
-                        .NestedDestinationTypeMismatchException
-                        .Create<int, int>(
-                            global::Morphant.Context.MappingOperation.Update,
-                            incompatibleValue),
+                    global::Morphant.Exceptions.NestedDestinationTypeMismatchException.Create<
+                        int,
+                        int>(
+                        global::Morphant.Context.MappingOperation.Update,
+                        incompatibleValue),
             };
 
             result.Value = context.Mapper.Map<int, int>(
-                numberSource,
+                valueSource,
                 destination: valueDestination);
+            var pairSource = source.Number;
+            var pairDestination = result.Pair switch
+            {
+                null => default((string? Name, int Count)?),
+                global::System.ValueTuple<string?, int> compatiblePair => compatiblePair,
+                var incompatiblePair => throw
+                    global::Morphant.Exceptions.NestedDestinationTypeMismatchException.Create<
+                        int,
+                        (string? Name, int Count)?>(
+                        global::Morphant.Context.MappingOperation.Update,
+                        incompatiblePair),
+            };
+
+            result.Pair = context.Mapper.Map<int, (string? Name, int Count)?>(
+                pairSource,
+                destination: pairDestination);
+            var labelsSource = source.Number;
+            var labelsDestination = result.Labels switch
+            {
+                null => default(global::System.Collections.Generic.List<string?>?),
+                global::System.Collections.Generic.List<string?> compatibleLabels => compatibleLabels,
+                var incompatibleLabels => throw
+                    global::Morphant.Exceptions.NestedDestinationTypeMismatchException.Create<
+                        int,
+                        global::System.Collections.Generic.List<string?>>(
+                        global::Morphant.Context.MappingOperation.Update,
+                        incompatibleLabels),
+            };
+
+            result.Labels = context.Mapper.Map<int, global::System.Collections.Generic.List<string?>>(
+                labelsSource,
+                destination: labelsDestination);
 
             return result;
         }

@@ -663,10 +663,7 @@ internal static class GeneratedCodeReadabilityLowerer
 
         if (sourceIndex >= 0 && !IsStableValue(arguments[sourceIndex].Expression))
         {
-            var sourceName = names.Allocate(
-                BuildSourceLocalName(
-                    arguments[sourceIndex].Expression,
-                    invocation));
+            var sourceName = names.Allocate(BuildMemberLocalName(targetName, "Source"));
             locals.Add(new TypeMapperLocalValueModel(
                 "var",
                 sourceName,
@@ -745,47 +742,6 @@ internal static class GeneratedCodeReadabilityLowerer
                     (int)SyntaxKind.SuppressNullableWarningExpression,
                 Operand: var operand
             } && IsStableValue(operand);
-    }
-
-    private static string BuildSourceLocalName(
-        ExpressionSyntax source,
-        InvocationExpressionSyntax invocation)
-    {
-        source = UnwrapParentheses(source);
-
-        if (source is MemberAccessExpressionSyntax member)
-        {
-            return ToCamelCase(member.Name.Identifier.ValueText) +
-                   "Source";
-        }
-
-        if (invocation.Expression is MemberAccessExpressionSyntax
-            {
-                Name: GenericNameSyntax genericName
-            } &&
-            genericName.TypeArgumentList.Arguments[0] is { } sourceType)
-        {
-            var typeName = sourceType
-                .DescendantNodesAndSelf()
-                .OfType<SimpleNameSyntax>()
-                .LastOrDefault()
-                ?.Identifier.ValueText;
-
-            if (!string.IsNullOrEmpty(typeName) &&
-                !StringComparer.Ordinal.Equals(typeName, "Int32"))
-            {
-                return ToCamelCase(typeName!) switch
-                {
-                    "int" => "nestedSource",
-                    var name when name.EndsWith(
-                        "Source",
-                        StringComparison.Ordinal) => name,
-                    var name => name + "Source"
-                };
-            }
-        }
-
-        return "nestedSource";
     }
 
     internal static string BuildMemberLocalName(string targetName, string suffix)
@@ -929,30 +885,13 @@ internal static class GeneratedCodeReadabilityLowerer
 
         var result = new List<string>
         {
-            "global::Morphant.Exceptions",
-            "    .NestedDestinationTypeMismatchException"
+            "global::Morphant.Exceptions.NestedDestinationTypeMismatchException.Create<"
         };
         var typeArguments = createMethod.TypeArgumentList.Arguments;
-        var compactGenericCall = "    .Create<" +
-            string.Join(
-                ", ",
-                typeArguments.Select(Normalize)) +
-            ">(";
-
-        if (compactGenericCall.Length <= 72)
+        for (var index = 0; index < typeArguments.Count; index++)
         {
-            result.Add(compactGenericCall);
-        }
-        else
-        {
-            result.Add("    .Create<");
-
-            for (var index = 0; index < typeArguments.Count; index++)
-            {
-                result.Add(
-                    "        " + Normalize(typeArguments[index]) +
-                    (index == typeArguments.Count - 1 ? ">(" : ","));
-            }
+            result.Add("    " + Normalize(typeArguments[index]) +
+                (index == typeArguments.Count - 1 ? ">(" : ","));
         }
 
         var arguments = invocation.ArgumentList.Arguments;
@@ -960,7 +899,7 @@ internal static class GeneratedCodeReadabilityLowerer
         for (var index = 0; index < arguments.Count; index++)
         {
             result.Add(
-                "        " + Normalize(arguments[index]) +
+                "    " + Normalize(arguments[index]) +
                 (index == arguments.Count - 1 ? ")" : ","));
         }
 

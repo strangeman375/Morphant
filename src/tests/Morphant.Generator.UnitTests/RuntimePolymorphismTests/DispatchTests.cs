@@ -683,7 +683,7 @@ using Morphant;
 namespace TestCase
 {
     public class Animal { }
-    public sealed class Dog : Animal { }
+    public sealed class Dog<T> : Animal { }
     public class AnimalDto { }
 
     [MorphantMapper]
@@ -692,7 +692,7 @@ namespace TestCase
         protected override void Configure(MapperBuilder builder)
         {
             builder.Map<Animal, AnimalDto>()
-                .ForDerived<Dog, AnimalDto>();
+                .ForDerived<Dog<string?>, AnimalDto>();
         }
     }
 }
@@ -766,8 +766,8 @@ namespace TestCase
         {
             switch (source)
             {
-                case global::TestCase.Dog polymorphicSource:
-                    result = context.Mapper.Map<global::TestCase.Dog, global::TestCase.AnimalDto>(polymorphicSource);
+                case global::TestCase.Dog<string?> polymorphicSource:
+                    result = context.Mapper.Map<global::TestCase.Dog<string?>, global::TestCase.AnimalDto>(polymorphicSource);
                     return true;
 
                 default:
@@ -784,8 +784,8 @@ namespace TestCase
         {
             switch (source)
             {
-                case global::TestCase.Dog polymorphicSource:
-                    result = context.Mapper.Map<global::TestCase.Dog, global::TestCase.AnimalDto>(polymorphicSource, destination);
+                case global::TestCase.Dog<string?> polymorphicSource:
+                    result = context.Mapper.Map<global::TestCase.Dog<string?>, global::TestCase.AnimalDto>(polymorphicSource, destination);
                     return true;
 
                 default:

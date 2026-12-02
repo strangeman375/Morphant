@@ -2,6 +2,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Operations;
+using Morphant.Generator.MappingPair;
 
 namespace Morphant.Generator.TypeMapperGeneration;
 
@@ -1158,68 +1159,32 @@ internal sealed class ConstructExpressionRewriter : CSharpSyntaxRewriter
             string.Equals(
                 TypeMapperMappingTypePolicy.GetGeneratedRuntimeTypeName(
                     sourceType),
-                mapping.RuntimeDestinationTypeName,
+                TypeMapperMappingTypePolicy.GetGeneratedRuntimeTypeName(mapping.DestinationMatchType),
                 StringComparison.Ordinal))
         {
             return SyntaxFactory.ParseExpression(expression);
         }
 
+        var patternType = TypeMapperMappingTypePolicy.GetGeneratedTypePatternName(mapping.DestinationMatchType);
         if (mapping.IsReadOnlyUpdate)
         {
-            var patternType = destinationType is INamedTypeSymbol
-                { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable
-                ? nullable.TypeArguments[0] : destinationType;
-            var typeName = patternType is INamedTypeSymbol { IsTupleType: true }
-                ? TypeMapperMappingTypePolicy.GetGeneratedTypePatternName(patternType)
-                : TypeMapperMappingTypePolicy.GetGeneratedNonNullDestinationTypeName(patternType);
             // WriteReadOnlyUpdate binds this conversion in a checked type pattern.
             return SyntaxFactory.CastExpression(
-                SyntaxFactory.ParseTypeName(typeName),
+                SyntaxFactory.ParseTypeName(patternType),
                 SyntaxFactory.ParseExpression(expression));
         }
 
-        string Mismatch(string actual) =>
-            "throw global::Morphant.Exceptions.NestedDestinationTypeMismatchException.Create<" +
-            $"{mapping.RuntimeSourceTypeName}, {mapping.RuntimeDestinationTypeName}>" +
-            $"(global::Morphant.Context.MappingOperation.{mapping.Operation}, {actual})";
-
         var compatible = Identifier(mapping.CompatibleDestinationName!);
         var incompatible = Identifier(mapping.IncompatibleDestinationName!);
-        var castTypeName = BuildMaybeNullTypeName(destinationType, mapping.DestinationTypeName);
-        var nullResult = destinationType.IsValueType &&
-                         destinationType is not INamedTypeSymbol
-                         {
-                             OriginalDefinition.SpecialType:
-                                 SpecialType.System_Nullable_T
-                         }
-            ? Mismatch("null")
-            : $"default({castTypeName})";
-
+        var nullArm = destinationType.IsValueType &&
+                      !MappingTypeNormalization.IsNullableValue(destinationType)
+            ? string.Empty
+            : $"null => default({TypeMapperMappingTypePolicy.GetGeneratedMaybeNullTypeName(destinationType)}), ";
         return SyntaxFactory.ParseExpression(
-            expression + " switch { " +
-            "null => " + nullResult + ", " +
-            mapping.RuntimeDestinationTypeName + " " + compatible + " => " + compatible + ", " +
-            "var " + incompatible + " => " + Mismatch(incompatible) + " }");
-    }
-
-    private static string BuildMaybeNullTypeName(
-        ITypeSymbol type,
-        string typeName)
-    {
-        if (type is INamedTypeSymbol namedType &&
-            namedType.OriginalDefinition.SpecialType ==
-                SpecialType.System_Nullable_T)
-        {
-            return typeName;
-        }
-
-        if (type.IsValueType)
-        {
-            return typeName;
-        }
-
-        return TypeMapperMappingTypePolicy.GetGeneratedTypeName(
-            type.WithNullableAnnotation(NullableAnnotation.Annotated));
+            $"{expression} switch {{ {nullArm}{patternType} {compatible} => {compatible}, " +
+            $"var {incompatible} => throw global::Morphant.Exceptions.NestedDestinationTypeMismatchException.Create<" +
+            $"{mapping.SourceTypeName}, {mapping.DestinationTypeName}>" +
+            $"(global::Morphant.Context.MappingOperation.{mapping.Operation}, {incompatible}) }}");
     }
 
     private static string Identifier(string value)
