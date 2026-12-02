@@ -483,8 +483,7 @@ namespace TestCase
             builder.Map<IRoot, RootDto>()
                 .ForDerived<IWorking, WorkingDto>()
                 .ForDerived<IPet, PetDto>()
-                .ForDerived<ICompanion, RootDto>()
-                .Convert(_ => new RootDto());
+                .ForDerived<ICompanion, RootDto>();
         }
     }
 }
@@ -514,12 +513,17 @@ namespace TestCase
             global::TestCase.IRoot? source,
             global::Morphant.Context.MappingContext context)
         {
-            if (source is not null && __TryCreatePolymorphic(source, context, out var polymorphicDestination))
+            if (source is null)
+            {
+                return default!;
+            }
+
+            if (__TryCreatePolymorphic(source, context, out var polymorphicDestination))
             {
                 return polymorphicDestination!;
             }
 
-            return __ConvertDestination()!;
+            return __Create();
         }
 
         /// <inheritdoc/>
@@ -528,12 +532,22 @@ namespace TestCase
             global::TestCase.RootDto? destination,
             global::Morphant.Context.MappingContext context)
         {
-            if (source is not null && __TryUpdatePolymorphic(source, destination, context, out var polymorphicDestination))
+            if (source is null)
+            {
+                return default!;
+            }
+
+            if (__TryUpdatePolymorphic(source, destination, context, out var polymorphicDestination))
             {
                 return polymorphicDestination!;
             }
 
-            return __ConvertDestination()!;
+            if (destination is null)
+            {
+                return __Create();
+            }
+
+            return __Update(destination);
         }
 
         private bool __TryCreatePolymorphic(
@@ -643,7 +657,16 @@ namespace TestCase
             }
         }
 
-        private global::TestCase.RootDto? __ConvertDestination() => new global::TestCase.RootDto();
+        private global::TestCase.RootDto __Create()
+        {
+            return new global::TestCase.RootDto();
+        }
+
+        private global::TestCase.RootDto __Update(
+            global::TestCase.RootDto destination)
+        {
+            return destination;
+        }
     }
 }
 """;
