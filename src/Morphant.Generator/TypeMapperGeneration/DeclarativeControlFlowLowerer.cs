@@ -833,11 +833,10 @@ internal static class DeclarativeControlFlowLowerer
                 declaration.FirstAncestorOrSelf<LambdaExpressionSyntax>()?.Body is not BlockSyntax block)
                 return false;
 
-            var isConstant = initializer.Value.ConstantValue.HasValue ||
-                foldedBoolean && variable.Symbol.Type.SpecialType == SpecialType.System_Boolean;
-            if (!isConstant) return false;
+            if (!initializer.Value.ConstantValue.HasValue)
+                return foldedBoolean && variable.Symbol.Type.SpecialType == SpecialType.System_Boolean;
 
-            // Keep intentionally unused declarations and their diagnostics.
+            // Keep source constants that were already unused and their original diagnostics.
             callbackFlow ??= semanticModel.AnalyzeDataFlow(block);
             return callbackFlow is { Succeeded: true } &&
                 callbackFlow.ReadInside.Contains(variable.Symbol, SymbolEqualityComparer.Default);

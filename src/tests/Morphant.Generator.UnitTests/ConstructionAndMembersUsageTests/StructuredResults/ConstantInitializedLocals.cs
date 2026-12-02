@@ -174,9 +174,10 @@ namespace TestCase
     {
         protected override void Configure(MapperBuilder builder) =>
             builder.Map<Source, Destination>()
-                .Resolve((source, previous) =>
+                .Resolve((source, previous, context) =>
                 {
                     bool flag = true;
+                    bool creating = context.Operation == Morphant.Context.MappingOperation.Create;
                     if (previous.HasValue) return previous.Value;
                     return new(flag ? source.First() : source.Second());
                 });
@@ -216,7 +217,7 @@ namespace TestCase
                 return default!;
             }
 
-            return __Create(source);
+            return __Create(source, context);
         }
 
         /// <inheritdoc/>
@@ -232,16 +233,18 @@ namespace TestCase
 
             if (destination is null)
             {
-                return __Create(source);
+                return __Create(source, context);
             }
 
             return __Update(destination);
         }
 
         private global::TestCase.Destination __Create(
-            global::TestCase.Source source)
+            global::TestCase.Source source,
+            global::Morphant.Context.MappingContext context)
         {
             bool flag = true;
+            bool creating = context.Operation == global::Morphant.Context.MappingOperation.Create;
 
             return new global::TestCase.Destination(
                 name: flag ? source.First() : source.Second());
