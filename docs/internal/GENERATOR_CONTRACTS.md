@@ -127,7 +127,12 @@ generated-source expectations. Follow the general principles in
 ## Diagnostics and failure isolation
 
 - Unmapped member validation is opt-in. With `Destination` or `Strict`,
-  a selected constructor parameter's explicit `Ignore()` covers a uniquely
+  inspect the same members for a struct and its nullable form. Preserve
+  the registered pair in diagnostics. A valid standalone nested Update on
+  a reachable path covers its selected destination member, including a
+  tuple element. Reading a member or returning an object from a factory
+  does not establish coverage.
+- A selected constructor parameter's explicit `Ignore()` covers a uniquely
   matched member only if the member cannot itself be assigned `Ignore()`.
   This includes read-only targets of standalone nested Update. Mere omission
   of an optional or `params` argument does not count as coverage.

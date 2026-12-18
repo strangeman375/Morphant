@@ -25,6 +25,11 @@ rules count according to their actual use. Use `Ignore()` in
 [`Members`](../api/members.md#constructor-parameters) to mark a destination
 member as intentionally unmapped.
 
+For a struct `S`, destination validation checks the same members for `S`
+and `S?`. A [standalone `Update`](../nested-mapping.md#read-only-members)
+such as `Update(source.Child, members.Child)` covers `Child` even if its
+value can be null at runtime. Reading a member alone does not cover it.
+
 Ignoring a constructor parameter also covers its uniquely matching member
 when the member cannot be assigned `Ignore()` in `Members`. This includes
 read-only members that support only a nested Update. Simply omitting an
