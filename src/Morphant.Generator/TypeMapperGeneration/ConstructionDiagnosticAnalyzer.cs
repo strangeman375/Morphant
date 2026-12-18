@@ -753,18 +753,30 @@ internal static class ConstructionDiagnosticAnalyzer
             return true;
         }
 
+        if (rule.RejectionReason == ConstructorCandidateRejectionReason.InvocationBinding &&
+            rule.Origin is ConstructorParameterRuleOrigin.Ignore or ConstructorParameterRuleOrigin.IgnoredMember)
+        {
+            var fromMember = rule.Origin == ConstructorParameterRuleOrigin.IgnoredMember;
+            var argument = fromMember && rule.DestinationMember is { } member
+                ? $"the argument for ignored member '{member.Name}'"
+                : "this argument";
+            diagnostic = new ParameterRuleDiagnostic(
+                parameterName,
+                GetMarkerNameLocation(origin, fromMember ? "Auto" : "Ignore"),
+                "binding",
+                $"omitting {argument} does not bind to constructor '{DisplayConstructor(constructor)}'");
+            return true;
+        }
+
         if (rule is { Origin: ConstructorParameterRuleOrigin.IgnoredMember,
-                DestinationMember: { } ignoredMember, Parameter: { } ignoredParameter })
+                DestinationMember: { } ignoredMember })
         {
             diagnostic = new ParameterRuleDiagnostic(
                 parameterName,
                 GetMarkerNameLocation(origin, "Auto"),
                 "ignored-member",
-                ConventionConstructorMappingPlanner.CanOmit(ignoredParameter)
-                    ? $"omitting the argument for ignored member '{ignoredMember.Name}' " +
-                      $"does not bind to constructor '{DisplayConstructor(constructor)}'"
-                    : $"Ignore() on member '{ignoredMember.Name}' prevents Auto " +
-                      "from supplying this required parameter");
+                $"Ignore() on member '{ignoredMember.Name}' prevents Auto " +
+                "from supplying this required parameter");
             return true;
         }
 

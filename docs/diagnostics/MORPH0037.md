@@ -9,8 +9,8 @@ a `ByConvention()` override for a parameter absent from the selected
 constructor.
 
 An `Ignore()` rule in `Members` also skips the matching `Auto()` argument.
-This fails if the parameter is required or omitting the argument would
-select a different overload.
+Whether the rule is on the member or the argument, omission fails if the
+parameter is required or the call would select a different overload.
 
 ## Fix
 

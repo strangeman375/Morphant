@@ -3,12 +3,14 @@ namespace Morphant.Generator.UnitTests.ConstructionDiagnosticsTests;
 [TestFixture]
 internal sealed class ParameterRuleTests
 {
-    [Test]
-    public void Omitting_an_optional_Auto_argument_cannot_silently_change_the_overload()
+    [TestCase("Auto", "the argument for ignored member 'Name'")]
+    [TestCase("Ignore", "this argument")]
+    public void Omitting_an_optional_argument_cannot_silently_change_the_overload(
+        string marker, string argument)
     {
         // lang=c#
-        const string source =
-"""
+        var source =
+$$"""
 #nullable enable
 #pragma warning disable CS1591
 using Morphant;
@@ -25,16 +27,16 @@ public partial class TestMapper : TypeMapper
 {
     protected override void Configure(MapperBuilder builder) =>
         builder.Map<Source, Destination>()
-            .Construct(_ => new(Auto()))
+            .Construct(_ => new({{marker}}()))
             .Members(_ => new() { Name = Ignore() });
 }
 """;
         var result = ConstructionDiagnosticsGeneratorTest.Run(source);
         var diagnostic = result.EffectiveDiagnostics.Single();
         Assert.That(diagnostic.Id, Is.EqualTo("MORPH0037"));
-        Assert.That(ConstructionDiagnosticsGeneratorTest.SourceText(diagnostic.Location), Is.EqualTo("Auto"));
+        Assert.That(ConstructionDiagnosticsGeneratorTest.SourceText(diagnostic.Location), Is.EqualTo(marker));
         Assert.That(diagnostic.GetMessage(),
-            Does.EndWith("omitting the argument for ignored member 'Name' does not bind to constructor 'Destination(string name)'."));
+            Does.EndWith($"omitting {argument} does not bind to constructor 'Destination(string name)'."));
         Assert.That(result.CompilerWarningsAndErrors, Is.Empty);
     }
 
