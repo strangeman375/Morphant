@@ -31,8 +31,7 @@ namespace TestCase
         protected override void Configure(MapperBuilder builder) =>
             builder.Map<Source, Tuple<int, string?>>()
                 .MemberSelection(MemberSelection.Explicit)
-                .Construct(_ => new(ByConvention(), new() { Item1 = 7 }))
-                .Members(_ => new() { Item2 = Ignore() });
+                .Members(_ => new() { Item1 = 7, Item2 = Ignore() });
     }
 }
 """;
