@@ -266,9 +266,69 @@ internal static class MappingCompletenessObservationBuilder
             }
         }
 
+        var tupleDestination = BclTupleShapePolicy.TryCreate(destination);
+        if (destination is INamedTypeSymbol namedDestination &&
+            effectiveSettings.UnmappedMemberValidation is
+                UnmappedMemberValidationValue.Destination or UnmappedMemberValidationValue.Strict)
+        {
+            foreach (var slice in mappingSlices)
+            {
+                if (slice.PostMemberControlFlow is { } post)
+                {
+                    var paths = reachablePaths & (slice.KnownExecutionPath ?? MappingExecutionPathSet.All);
+                    ObserveStandaloneUpdates(post, paths);
+                }
+            }
+
+            void ObserveStandaloneUpdates(TypeMapperMemberControlFlowNode? node, MappingExecutionPathSet paths)
+            {
+                if (node is null || paths == MappingExecutionPathSet.None)
+                {
+                    return;
+                }
+
+                cancellationToken.ThrowIfCancellationRequested();
+                if (node.MemberObservation is { NestedMappings.IsDefaultOrEmpty: false } members)
+                {
+                    foreach (var update in members.NestedMappings)
+                    {
+                        if (update is not
+                            {
+                                FailureKind: NestedMappingFailureKind.None,
+                                DestinationOrigin: NestedDestinationOrigin.ReadOnlyProxy,
+                                ReadOnlyProxy: { } proxy
+                            } || (update.Paths & paths) == MappingExecutionPathSet.None)
+                        {
+                            continue;
+                        }
+
+                        var name = GeneratedMemberNaming.GetDestinationName(namedDestination, proxy.Name);
+                        var member = tupleDestination is null
+                            ? supportedDestinationMembers.FirstOrDefault(candidate => candidate.Name == name)
+                            : tupleDestination.Elements.FirstOrDefault(element => element.Name == name)?.Symbol;
+                        if (member is not null)
+                        {
+                            AddOccupancy(occupancy, member, MemberRuleOrigin.NestedMapping, update.Producer);
+                        }
+                    }
+                }
+
+                ObserveStandaloneUpdates(node.EvaluationContinuation, paths);
+                ObserveStandaloneUpdates(node.WhenTrue, paths);
+                ObserveStandaloneUpdates(node.WhenFalse, paths);
+                if (!node.SwitchSections.IsDefaultOrEmpty)
+                {
+                    foreach (var section in node.SwitchSections)
+                    {
+                        ObserveStandaloneUpdates(section.Branch, paths);
+                    }
+                }
+                ObserveStandaloneUpdates(node.SwitchContinuation, paths);
+            }
+        }
+
         if ((reachablePaths & MappingExecutionPathSet.NoPrevious) !=
-                MappingExecutionPathSet.None &&
-            BclTupleShapePolicy.TryCreate(destination) is { } tupleDestination)
+                MappingExecutionPathSet.None && tupleDestination is not null)
         {
             foreach (var slice in mappingSlices)
             {
