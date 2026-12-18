@@ -36,6 +36,7 @@ internal static class BclTupleMappingPlanner
                 sourceContext,
                 destination,
                 element,
+                memberMappings.Observation,
                 parameter: null,
                 compilation,
                 mapperType,
@@ -55,8 +56,7 @@ internal static class BclTupleMappingPlanner
             initialArguments.ToImmutable(),
             memberMappings,
             observation,
-            mapperType,
-            preserveIgnoredInitialValues: false);
+            mapperType);
     }
 
     public static ConventionConstructorPlanningResult BuildStructured(
@@ -151,6 +151,7 @@ internal static class BclTupleMappingPlanner
                         sourceContext,
                         destination,
                         element,
+                        memberMappings.Observation,
                         parameter,
                         compilation,
                         mapperType,
@@ -196,7 +197,7 @@ internal static class BclTupleMappingPlanner
                         BuildParameterObservation(
                             element,
                             parameter,
-                            ConstructorParameterRuleOrigin.Auto,
+                            automaticArgument.RuleOrigin!.Value,
                             value,
                             sourceMember?.Symbol,
                             designator,
@@ -301,6 +302,7 @@ internal static class BclTupleMappingPlanner
                     sourceContext,
                     destination,
                     element,
+                    memberMappings.Observation,
                     parameter,
                     compilation,
                     mapperType,
@@ -315,7 +317,7 @@ internal static class BclTupleMappingPlanner
                     parameterObservations.Add(BuildParameterObservation(
                         element,
                         parameter,
-                        ConstructorParameterRuleOrigin.Convention,
+                        automaticArgument.RuleOrigin!.Value,
                         originNode: null,
                         sourceMember?.Symbol,
                         designatorNode: null,
@@ -432,8 +434,7 @@ internal static class BclTupleMappingPlanner
                 initialArguments.ToImmutable(),
                 memberMappings,
                 observation,
-                mapperType,
-                preserveIgnoredInitialValues: true);
+                mapperType);
     }
 
     private static ConventionConstructorPlanningResult BuildFinalPlan(
@@ -443,8 +444,7 @@ internal static class BclTupleMappingPlanner
             TypeMapperConstructorArgumentMappingModel> initialArguments,
         ConstructorInitializationMappingPlan memberMappings,
         ConstructorPlanningObservation observation,
-        INamedTypeSymbol mapperType,
-        bool preserveIgnoredInitialValues)
+        INamedTypeSymbol mapperType)
     {
         var arguments =
             ImmutableArray.CreateBuilder<
@@ -478,15 +478,11 @@ internal static class BclTupleMappingPlanner
 
             if (memberOrigin == MemberRuleOrigin.Ignore)
             {
-                arguments.Add(hasInitial && preserveIgnoredInitialValues
+                arguments.Add(hasInitial
                     ? initialArgument
-                    : DefaultArgument(
-                        element,
-                        declarativeOrder: memberOrderBase +
-                            memberMappings.InitializerMappings.Length +
-                            element.Ordinal));
+                    : DefaultArgument(element));
 
-                if (hasInitial && preserveIgnoredInitialValues)
+                if (hasInitial)
                 {
                     survivingInitialElements.Add(element.Name);
                 }
@@ -686,6 +682,7 @@ internal static class BclTupleMappingPlanner
             ConventionSourceMemberContext sourceContext,
             BclTupleShape destination,
             BclTupleElement element,
+            MemberPlanningObservation members,
             IParameterSymbol? parameter,
             CSharpCompilation compilation,
             INamedTypeSymbol mapperType,
@@ -695,6 +692,11 @@ internal static class BclTupleMappingPlanner
             out ConventionReadableMember? selectedSourceMember)
     {
         selectedSourceMember = null;
+
+        if (FindMemberRuleOrigin(element, members) == MemberRuleOrigin.Ignore)
+        {
+            return DefaultArgument(element, parameter, originNode);
+        }
 
         if (!element.HasSemanticName)
         {

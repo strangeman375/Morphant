@@ -194,7 +194,7 @@ internal static class ExplicitStructuredConstructorPlanner
             ConventionConstructorMappingPlanner
                 .BuildConstructorDestinationMembers(
                     destination,
-                    memberObservation: null,
+                    memberMappings.Observation,
                     compilation,
                     mapperType,
                     cancellationToken);
@@ -268,29 +268,13 @@ internal static class ExplicitStructuredConstructorPlanner
                     cancellationToken,
                     out var markerKind))
             {
-                if (markerKind ==
-                    DeclarativeConstructorMarkerKind.Ignore)
+                if (ConventionConstructorMappingPlanner.GetIgnoredParameterRule(
+                        memberMappings.Observation, destinationParameter, destinationMember,
+                        markerKind, planArgument.Value, planArgument.Syntax.NameColon?.Name ??
+                        planArgument.Value) is { } ignored)
                 {
-                    var canOmit =
-                        ConventionConstructorMappingPlanner.CanOmit(
-                            destinationParameter);
-                    parameterRules[probeParameter.Ordinal] =
-                        new ConstructorParameterRuleObservation(
-                            destinationParameter,
-                            destinationParameter.Name,
-                            ConstructorParameterRuleOrigin.Ignore,
-                            planArgument.Value,
-                            SourceMember: null,
-                            destinationMember,
-                            canOmit,
-                            canOmit
-                                ? ConstructorCandidateRejectionReason.None
-                                : ConstructorCandidateRejectionReason
-                                    .ExplicitRule,
-                            planArgument.Syntax.NameColon?.Name ??
-                            planArgument.Value);
-
-                    if (!canOmit)
+                    parameterRules[probeParameter.Ordinal] = ignored;
+                    if (!ignored.IsApplicable)
                     {
                         return Unsupported(
                             ConstructorCandidateRejectionReason.ExplicitRule,

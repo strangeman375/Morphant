@@ -191,6 +191,7 @@ internal enum ConstructorParameterRuleOrigin
     Convention,
     Auto,
     Ignore,
+    IgnoredMember,
     Value,
     Omitted
 }

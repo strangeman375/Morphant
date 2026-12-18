@@ -753,6 +753,16 @@ internal static class ConstructionDiagnosticAnalyzer
             return true;
         }
 
+        if (rule.Origin == ConstructorParameterRuleOrigin.IgnoredMember)
+        {
+            diagnostic = new ParameterRuleDiagnostic(
+                parameterName,
+                GetMarkerNameLocation(origin, "Auto"),
+                "ignored-member",
+                $"Ignore() on member '{rule.DestinationMember!.Name}' prevents Auto from supplying this required parameter");
+            return true;
+        }
+
         if (rule.Origin == ConstructorParameterRuleOrigin.Auto)
         {
             diagnostic = new ParameterRuleDiagnostic(
@@ -995,6 +1005,16 @@ internal static class ConstructionDiagnosticAnalyzer
             reason = string.Empty;
             reasonKind = string.Empty;
             return false;
+        }
+
+        if (selected.ParameterRules.FirstOrDefault(rule =>
+                !rule.IsApplicable && rule.Origin == ConstructorParameterRuleOrigin.IgnoredMember)
+            is { } ignored)
+        {
+            reason = $"Ignore() on member '{ignored.DestinationMember!.Name}' prevents automatic " +
+                $"mapping of required parameter '{ignored.ParameterName}'";
+            reasonKind = "ignored-member";
+            return true;
         }
 
         var blockingParameter = selected.ParameterRules.FirstOrDefault(rule =>
@@ -1466,6 +1486,7 @@ internal static class ConstructionDiagnosticAnalyzer
                rule.Origin is
                    ConstructorParameterRuleOrigin.Auto or
                    ConstructorParameterRuleOrigin.Ignore or
+                   ConstructorParameterRuleOrigin.IgnoredMember or
                    ConstructorParameterRuleOrigin.Value or
                    ConstructorParameterRuleOrigin.Convention;
     }

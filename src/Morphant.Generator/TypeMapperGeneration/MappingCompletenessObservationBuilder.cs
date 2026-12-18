@@ -227,6 +227,7 @@ internal static class MappingCompletenessObservationBuilder
                         {
                             IsApplicable: true,
                             Origin: not ConstructorParameterRuleOrigin.Omitted
+                                and not ConstructorParameterRuleOrigin.IgnoredMember
                                 and not ConstructorParameterRuleOrigin.Ignore,
                             DestinationMember: { } destinationMember
                         })

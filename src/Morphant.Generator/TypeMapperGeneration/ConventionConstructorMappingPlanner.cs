@@ -102,7 +102,7 @@ internal static class ConventionConstructorMappingPlanner
             compilation,
             mapperType,
             cancellationToken);
-        var resolvedParameters = ResolveParameters(constructors, memberMappings, sourceContext,
+        var resolvedParameters = ResolveParameters(constructors, destinationMembers, memberMappings, sourceContext,
             compilation, mapperType, cancellationToken);
         var candidates = constructors.Select(constructor =>
         {
@@ -209,6 +209,7 @@ internal static class ConventionConstructorMappingPlanner
 
     private static Dictionary<IParameterSymbol, ResolvedConstructorParameter> ResolveParameters(
         ImmutableArray<IMethodSymbol> constructors,
+        ImmutableArray<ISymbol> destinationMembers,
         ConstructorInitializationMappingPlan members,
         ConventionSourceMemberContext sourceContext,
         CSharpCompilation compilation,
@@ -220,6 +221,16 @@ internal static class ConventionConstructorMappingPlanner
         foreach (var parameter in constructors.SelectMany(constructor => constructor.Parameters))
         {
             cancellationToken.ThrowIfCancellationRequested();
+            if (GetIgnoredParameterRule(
+                    members.Observation, parameter,
+                    FindAssociatedDestinationMember(destinationMembers, parameter.Name)) is { } ignored)
+            {
+                result.Add(parameter, new ResolvedConstructorParameter(
+                    parameter, MemberArgument: null, SourceMember: null,
+                    Compatible: false, FlatteningIssue: null, ignored));
+                continue;
+            }
+
             if (BuildMemberArgument(members, parameter, compilation, mapperType,
                     out var compatible) is { } memberArgument)
                 result.Add(parameter, new ResolvedConstructorParameter(
@@ -430,6 +441,16 @@ internal static class ConventionConstructorMappingPlanner
         {
             cancellationToken.ThrowIfCancellationRequested();
             var parameter = resolved.Parameter;
+            if (resolved.IgnoredRule is { } ignored)
+            {
+                parameterRules.Add(ignored);
+                if (rejection == ConstructorCandidateRejectionReason.None)
+                {
+                    rejection = ignored.RejectionReason;
+                }
+                continue;
+            }
+
             if (resolved.MemberArgument is { } memberArgument)
             {
                 var memberRejection = !resolved.Compatible
@@ -1182,6 +1203,36 @@ internal static class ConventionConstructorMappingPlanner
                 argumentModels.ToImmutableArray()),
             memberModels.ToImmutable(),
             postMappings);
+    }
+
+    internal static ConstructorParameterRuleObservation? GetIgnoredParameterRule(
+        MemberPlanningObservation members,
+        IParameterSymbol parameter,
+        ISymbol? destinationMember,
+        DeclarativeConstructorMarkerKind marker = DeclarativeConstructorMarkerKind.Auto,
+        SyntaxNode? origin = null,
+        SyntaxNode? designator = null)
+    {
+        if (marker != DeclarativeConstructorMarkerKind.Ignore &&
+            (marker != DeclarativeConstructorMarkerKind.Auto ||
+             destinationMember is null ||
+             members.Rules.LastOrDefault(rule =>
+                 rule.InvalidReason == MemberRuleInvalidReason.None &&
+                 StringComparer.Ordinal.Equals(rule.DestinationMember.Name, destinationMember.Name))
+                 ?.Origin != MemberRuleOrigin.Ignore))
+        {
+            return null;
+        }
+
+        var canOmit = CanOmit(parameter);
+        return new ConstructorParameterRuleObservation(
+            parameter, parameter.Name,
+            marker == DeclarativeConstructorMarkerKind.Ignore
+                ? ConstructorParameterRuleOrigin.Ignore
+                : ConstructorParameterRuleOrigin.IgnoredMember,
+            origin, SourceMember: null, destinationMember, canOmit,
+            canOmit ? ConstructorCandidateRejectionReason.None : ConstructorCandidateRejectionReason.ExplicitRule,
+            designator);
     }
 
     internal static TypeMapperConstructorArgumentMappingModel? BuildMemberArgument(
@@ -1939,7 +1990,8 @@ internal static class ConventionConstructorMappingPlanner
         TypeMapperConstructorArgumentMappingModel? MemberArgument,
         ConventionReadableMember? SourceMember,
         bool Compatible,
-        FlatteningIssueObservation? FlatteningIssue);
+        FlatteningIssueObservation? FlatteningIssue,
+        ConstructorParameterRuleObservation? IgnoredRule = null);
 
     private readonly record struct ConstructorArgumentCandidate(
         IParameterSymbol Parameter,

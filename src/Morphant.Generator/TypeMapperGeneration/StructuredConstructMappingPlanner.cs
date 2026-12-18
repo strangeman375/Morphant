@@ -1572,31 +1572,14 @@ internal static class StructuredConstructMappingPlanner
                     cancellationToken,
                     out var markerKind))
             {
-                if (markerKind ==
-                    DeclarativeConstructorMarkerKind.Ignore)
+                if (ConventionConstructorMappingPlanner.GetIgnoredParameterRule(
+                        memberMappings.Observation, parameter, destinationMember,
+                        markerKind, rule.Value, rule.DesignatorNode) is { } ignored)
                 {
-                    var canOmit =
-                        ConventionConstructorMappingPlanner.CanOmit(
-                            parameter);
-                    parameterObservations.Add(
-                        new ConstructorParameterRuleObservation(
-                            parameter,
-                            parameter.Name,
-                            ConstructorParameterRuleOrigin.Ignore,
-                            rule.Value,
-                            SourceMember: null,
-                            destinationMember,
-                            canOmit,
-                            canOmit
-                                ? ConstructorCandidateRejectionReason.None
-                                : ConstructorCandidateRejectionReason
-                                    .ExplicitRule,
-                            rule.DesignatorNode));
-
-                    if (!canOmit)
+                    parameterObservations.Add(ignored);
+                    if (!ignored.IsApplicable)
                     {
-                        Reject(
-                            ConstructorCandidateRejectionReason.ExplicitRule);
+                        Reject(ignored.RejectionReason);
                     }
 
                     continue;
@@ -1749,6 +1732,19 @@ internal static class StructuredConstructMappingPlanner
                 continue;
             }
 
+            var destinationMember = ConventionConstructorMappingPlanner
+                .FindAssociatedDestinationMember(destinationMembers, parameter.Name);
+            if (ConventionConstructorMappingPlanner.GetIgnoredParameterRule(
+                    memberMappings.Observation, parameter, destinationMember) is { } ignored)
+            {
+                parameterObservations.Add(ignored);
+                if (!ignored.IsApplicable)
+                {
+                    Reject(ignored.RejectionReason);
+                }
+                continue;
+            }
+
             if (ConventionConstructorMappingPlanner.BuildMemberArgument(
                     memberMappings, parameter, compilation, mapperType,
                     out var memberCompatible) is { } memberArgument)
@@ -1764,8 +1760,7 @@ internal static class StructuredConstructMappingPlanner
                 parameterObservations.Add(new ConstructorParameterRuleObservation(
                     parameter, parameter.Name, ConstructorParameterRuleOrigin.Value,
                     memberArgument.RuleOriginNode, memberArgument.SourceMemberSymbol,
-                    ConventionConstructorMappingPlanner.FindAssociatedDestinationMember(
-                        destinationMembers, parameter.Name), memberCompatible, memberRejection));
+                    destinationMember, memberCompatible, memberRejection));
                 continue;
             }
 
@@ -1806,10 +1801,7 @@ internal static class StructuredConstructMappingPlanner
                         ConstructorParameterRuleOrigin.Convention,
                         OriginNode: null,
                         automaticSource.Symbol,
-                        ConventionConstructorMappingPlanner
-                            .FindAssociatedDestinationMember(
-                                destinationMembers,
-                                parameter.Name),
+                        destinationMember,
                         IsApplicable: true,
                         ConstructorCandidateRejectionReason.None,
                         SourcePathMembers:
@@ -1824,10 +1816,7 @@ internal static class StructuredConstructMappingPlanner
                         ConstructorParameterRuleOrigin.Omitted,
                         OriginNode: null,
                         sourceMember?.Symbol,
-                        ConventionConstructorMappingPlanner
-                            .FindAssociatedDestinationMember(
-                                destinationMembers,
-                                parameter.Name),
+                        destinationMember,
                         IsApplicable: true,
                         ConstructorCandidateRejectionReason.None));
             }
@@ -1845,10 +1834,7 @@ internal static class StructuredConstructMappingPlanner
                         ConstructorParameterRuleOrigin.Convention,
                         OriginNode: null,
                         sourceMember?.Symbol,
-                        ConventionConstructorMappingPlanner
-                            .FindAssociatedDestinationMember(
-                                destinationMembers,
-                                parameter.Name),
+                        destinationMember,
                         IsApplicable: false,
                         ruleRejection));
             }
