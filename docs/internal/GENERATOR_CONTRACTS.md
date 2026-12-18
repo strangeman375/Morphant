@@ -306,9 +306,14 @@ generated-source expectations. Follow the general principles in
 - Explicit constructor and member values are independent evaluations, even
   when identical. Preserve the selected overload, conversions, side effects
   and optional omissions.
-- A member's `Ignore()` also suppresses its matching automatic argument,
-  including `Auto()` and `ByConvention()` in `Construct` and `Resolve`.
-  Skip convention lookup. Omit optional and `params` arguments. A required
+- A member's `Ignore()` suppresses an implicit argument, including an
+  unconfigured parameter of `ByConvention()`. An explicit parameter `Auto()`
+  requires a value. Use a pre-construction member rule that supplies one,
+  otherwise use the parameter convention even when the member is ignored.
+  Preserve explicit omissions and diagnose overload changes. See the
+  [composition rules](CONSTRUCTION_AND_MEMBERS_DESIGN.md).
+  For an implicit ignored argument, skip lookup and omit optional and
+  `params` arguments. A required
   argument makes the constructor inapplicable. Only `Greediest` filters
   by applicability before selection. Default an ignored automatic tuple
   element subject to nullability checks. Keep explicit argument values
