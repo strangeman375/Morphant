@@ -81,13 +81,15 @@
 Изменения поведения, на которые опираются диагностики этапа 4: тексты и
 условия предупреждений зависят от новой семантики.
 
-- [ ] Модель значений `Members`: `Ignore()` действует на связанный
-  автоматический параметр конструктора; взаимодействие с
-  `ConstructorSelection`; связь видна в IntelliSense и руководстве `Members`
-  (5.1).
+- [ ] Распространить `Ignore()` из `Members` на связанные автоматические
+  аргументы объектов и элементы кортежей. Учесть `ConstructorSelection`,
+  `ByConvention()` и `Auto()` в `Construct` и `Resolve`. Показать связь в
+  IntelliSense и руководстве `Members` (5.1).
 - [ ] `NullSourceHandling.ReturnDestination` по умолчанию (8.1).
-- [ ] `UnmappedMemberValidation.Destination` по умолчанию; взаимодействие с
-  `MemberSelection.Explicit` в документации настройки (6.2, 17.5).
+- [ ] Включить `UnmappedMemberValidation.Destination` по умолчанию. Учесть
+  явный `Ignore()` параметра конструктора в `MORPH0048` для членов, которые
+  нельзя настроить в `Members`. Описать взаимодействие с
+  `MemberSelection.Explicit` (6.2, 17.5).
 
 ### Этап 4. Диагностики генератора
 
