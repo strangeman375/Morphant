@@ -55,6 +55,7 @@ namespace Morphant.Generated.N_44357adb1d8d62d938f9f3f63376f435
     {
         /// <summary>
         /// Maps <see cref="global::TestCase.Destination&lt;T&gt;.Value"/>.
+        /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
         /// </summary>
         public global::Morphant.Members.Member<T> Value
         {
@@ -313,6 +314,7 @@ namespace Morphant.Generated.N_44357adb1d8d62d938f9f3f63376f435
     {
         /// <summary>
         /// Maps <see cref="global::TestCase.Destination&lt;T&gt;.Value"/>.
+        /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
         /// </summary>
         public global::Morphant.Members.Member<T> Value
         {
@@ -487,6 +489,7 @@ namespace Morphant.Generated.N_60682802995f3765fb783994a88689c6
     {
         /// <summary>
         /// Maps <see cref="global::TestCase.Outer&lt;TOuter&gt;.Destination&lt;TValue&gt;.Owner"/>.
+        /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
         /// </summary>
         public global::Morphant.Members.Member<TOuter> Owner
         {
@@ -496,6 +499,7 @@ namespace Morphant.Generated.N_60682802995f3765fb783994a88689c6
 
         /// <summary>
         /// Maps <see cref="global::TestCase.Outer&lt;TOuter&gt;.Destination&lt;TValue&gt;.Value"/>.
+        /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
         /// </summary>
         public global::Morphant.Members.Member<TValue> Value
         {

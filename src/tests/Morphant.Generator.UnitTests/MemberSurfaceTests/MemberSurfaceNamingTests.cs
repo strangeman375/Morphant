@@ -63,6 +63,7 @@ internal sealed record DestinationMembers
 {
     /// <summary>
     /// Maps <see cref="global::Destination.required"/>.
+    /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
     /// </summary>
     public global::Morphant.Members.Member<int> @required
     {
@@ -72,6 +73,7 @@ internal sealed record DestinationMembers
 
     /// <summary>
     /// Maps <see cref="global::Destination.Clone"/>.
+    /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
     /// </summary>
     public global::Morphant.Members.Member<int> Clone__
     {
@@ -81,6 +83,7 @@ internal sealed record DestinationMembers
 
     /// <summary>
     /// Maps <see cref="global::Destination.Clone_"/>.
+    /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
     /// </summary>
     public global::Morphant.Members.Member<int> Clone_
     {
@@ -90,6 +93,7 @@ internal sealed record DestinationMembers
 
     /// <summary>
     /// Maps <see cref="global::Destination.EqualityContract"/>.
+    /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
     /// </summary>
     public global::Morphant.Members.Member<int> EqualityContract_
     {
@@ -99,6 +103,7 @@ internal sealed record DestinationMembers
 
     /// <summary>
     /// Maps <see cref="global::Destination.PrintMembers"/>.
+    /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
     /// </summary>
     public global::Morphant.Members.Member<int> PrintMembers_
     {
@@ -108,6 +113,7 @@ internal sealed record DestinationMembers
 
     /// <summary>
     /// Maps <see cref="global::Destination.Equals"/>.
+    /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
     /// </summary>
     public global::Morphant.Members.Member<int> Equals_
     {
@@ -117,6 +123,7 @@ internal sealed record DestinationMembers
 
     /// <summary>
     /// Maps <see cref="global::Destination.GetHashCode"/>.
+    /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
     /// </summary>
     public global::Morphant.Members.Member<int> GetHashCode_
     {
@@ -126,6 +133,7 @@ internal sealed record DestinationMembers
 
     /// <summary>
     /// Maps <see cref="global::Destination.ToString"/>.
+    /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
     /// </summary>
     public global::Morphant.Members.Member<int> ToString_
     {
@@ -135,6 +143,7 @@ internal sealed record DestinationMembers
 
     /// <summary>
     /// Maps <see cref="global::Destination.DestinationMembers"/>.
+    /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
     /// </summary>
     public global::Morphant.Members.Member<int> DestinationMembers_
     {
@@ -272,6 +281,7 @@ namespace Morphant.Generated.N_5e01468111660761710199b9666fe80e
     {
         /// <summary>
         /// Maps <see cref="global::TestCase.Destination.Clone"/>.
+        /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
         /// </summary>
         public global::Morphant.Members.Member<int> Clone_
         {
@@ -281,6 +291,7 @@ namespace Morphant.Generated.N_5e01468111660761710199b9666fe80e
 
         /// <summary>
         /// Maps <see cref="global::TestCase.Destination.DestinationMembers"/>.
+        /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
         /// </summary>
         public global::Morphant.Members.Member<int> DestinationMembers_
         {
@@ -290,6 +301,7 @@ namespace Morphant.Generated.N_5e01468111660761710199b9666fe80e
 
         /// <summary>
         /// Maps <see cref="global::TestCase.Destination.ToString"/>.
+        /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
         /// </summary>
         public global::Morphant.Members.Member<int> ToString_
         {
@@ -425,6 +437,7 @@ namespace Morphant.Generated.N_22991bac47a8192a7ecf117ee2eaaefb
     {
         /// <summary>
         /// Maps <see cref="global::TestCase.URL.Value"/>.
+        /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
         /// </summary>
         public global::Morphant.Members.Member<int> Value
         {
@@ -450,6 +463,7 @@ namespace Morphant.Generated.N_264e3af5698663c4ced047a79636ab8a
     {
         /// <summary>
         /// Maps <see cref="global::TestCase.Url.Value"/>.
+        /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
         /// </summary>
         public global::Morphant.Members.Member<int> Value
         {

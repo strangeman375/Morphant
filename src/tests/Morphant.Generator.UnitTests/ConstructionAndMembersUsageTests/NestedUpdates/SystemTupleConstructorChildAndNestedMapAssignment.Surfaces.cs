@@ -518,6 +518,7 @@ namespace Morphant.Generated.N_84787c77b0a7ad9c72dc5a9ea98c202e
     {
         /// <summary>
         /// Maps <see cref="global::TestCase.ChildDestination.Name"/>.
+        /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
         /// </summary>
         public global::Morphant.Members.Member<string> Name
         {
@@ -542,6 +543,7 @@ namespace Morphant.Generated.N_3e0a23cbdd408bf28b29b7275af80d52
     {
         /// <summary>
         /// Maps tuple element <c>Item1</c>.
+        /// <c>Ignore()</c> gives an automatic element its default value on creation.
         /// </summary>
         public global::Morphant.Members.Member<global::TestCase.ChildDestination> Item1
         {
@@ -551,6 +553,7 @@ namespace Morphant.Generated.N_3e0a23cbdd408bf28b29b7275af80d52
 
         /// <summary>
         /// Maps tuple element <c>Item2</c>.
+        /// <c>Ignore()</c> gives an automatic element its default value on creation.
         /// </summary>
         public global::Morphant.Members.Member<int> Item2
         {

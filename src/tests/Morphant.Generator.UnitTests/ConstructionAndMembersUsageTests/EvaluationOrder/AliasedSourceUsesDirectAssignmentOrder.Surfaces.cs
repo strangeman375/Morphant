@@ -252,6 +252,7 @@ namespace Morphant.Generated.N_ae39599ff02b996704b851c7aeb9efdd
     {
         /// <summary>
         /// Maps <see cref="global::TestCase.Mutable.Value"/>.
+        /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
         /// </summary>
         public global::Morphant.Members.Member<int> Value
         {
@@ -261,6 +262,7 @@ namespace Morphant.Generated.N_ae39599ff02b996704b851c7aeb9efdd
 
         /// <summary>
         /// Maps <see cref="global::TestCase.Mutable.Copy"/>.
+        /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
         /// </summary>
         public global::Morphant.Members.Member<int> Copy
         {

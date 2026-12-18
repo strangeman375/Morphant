@@ -263,6 +263,7 @@ namespace Morphant.Generated.N_0f314f840bb9544edc7d9e081735fe2b
     {
         /// <summary>
         /// Maps <see cref="global::TestCase.Destination.Unmapped"/>.
+        /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
         /// </summary>
         public global::Morphant.Members.Member<int> Unmapped
         {
@@ -1162,6 +1163,7 @@ namespace Morphant.Generated.N_f5ffaa7b27d24f83e02578bb4ef317ed
     {
         /// <summary>
         /// Maps <see cref="global::TestCase.EntityDto.Value"/>.
+        /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
         /// </summary>
         public global::Morphant.Members.Member<int> Value
         {
@@ -1186,6 +1188,7 @@ namespace Morphant.Generated.N_502bad47f58182ed1eac0b8a312b3278
     {
         /// <summary>
         /// Maps <see cref="global::TestCase.EntityDto.Value"/>.
+        /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
         /// </summary>
         public global::Morphant.Members.Member<int> Value
         {
@@ -1210,6 +1213,7 @@ namespace Morphant.Generated.N_27d1db3fbc40bf22d1483d84bdbdffff
     {
         /// <summary>
         /// Maps <see cref="global::TestCase.EntityDto.Value"/>.
+        /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
         /// </summary>
         public global::Morphant.Members.Member<int> Value
         {

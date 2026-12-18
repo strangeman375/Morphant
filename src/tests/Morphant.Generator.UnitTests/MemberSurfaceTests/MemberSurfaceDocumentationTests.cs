@@ -54,6 +54,7 @@ namespace Morphant.Generated.N_5e01468111660761710199b9666fe80e
     {
         /// <summary>
         /// Maps <see cref="global::TestCase.Destination.Documented"/>.
+        /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
         /// </summary>
         public global::Morphant.Members.Member<int> Documented
         {
@@ -63,6 +64,7 @@ namespace Morphant.Generated.N_5e01468111660761710199b9666fe80e
 
         /// <summary>
         /// Maps <see cref="global::TestCase.Destination.Undocumented"/>.
+        /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
         /// </summary>
         public global::Morphant.Members.Member<int> Undocumented
         {

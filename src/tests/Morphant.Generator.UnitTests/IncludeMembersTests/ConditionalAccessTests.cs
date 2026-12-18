@@ -557,6 +557,7 @@ namespace Morphant.Generated.N_5e01468111660761710199b9666fe80e
     {
         /// <summary>
         /// Maps <see cref="global::TestCase.Destination.BeforeName"/>.
+        /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
         /// </summary>
         public global::Morphant.Members.Member<string?>? BeforeName
         {
@@ -566,6 +567,7 @@ namespace Morphant.Generated.N_5e01468111660761710199b9666fe80e
 
         /// <summary>
         /// Maps <see cref="global::TestCase.Destination.AfterName"/>.
+        /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
         /// </summary>
         public global::Morphant.Members.Member<string?>? AfterName
         {

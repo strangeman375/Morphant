@@ -283,8 +283,16 @@ generated-source expectations. Follow the general principles in
 ## Construction and member composition
 
 - Explicit constructor and member values are independent evaluations, even
-  when identical. Preserve the selected overload, conversions, side effects,
-  optional omissions and each location's `Ignore()` rule.
+  when identical. Preserve the selected overload, conversions, side effects
+  and optional omissions.
+- A member's `Ignore()` also suppresses its matching automatic argument,
+  including `Auto()` and `ByConvention()` in `Construct` and `Resolve`.
+  Skip convention lookup. Omit optional and `params` arguments. A required
+  argument makes the constructor inapplicable. Only `Greediest` filters
+  by applicability before selection. Default an ignored automatic tuple
+  element subject to nullability checks. Keep explicit argument values
+  and preserve ignored members on reuse. Ignoring an argument alone does
+  not suppress a member rule.
 - Automatic constructor arguments may share a member rule and its value.
   Explicit `Members.Auto()` remains a separate operation after an explicit
   constructor value; an unmentioned automatic member must not overwrite it.

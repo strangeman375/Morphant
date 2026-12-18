@@ -331,6 +331,7 @@ internal sealed record DestinationMembers
 {
     /// <summary>
     /// Maps <see cref="global::TestCase.Destination.Members"/>.
+    /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
     /// </summary>
     public global::Morphant.Members.Member<global::System.Collections.Immutable.ImmutableArray<int>> Members
     {

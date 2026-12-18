@@ -309,6 +309,7 @@ namespace Morphant.Generated.N_2c5d3c2e0334da8638dc9c38632eb840
     {
         /// <summary>
         /// Maps tuple element <c>First</c>.
+        /// <c>Ignore()</c> gives an automatic element its default value on creation.
         /// </summary>
         public global::Morphant.Members.Member<int> First
         {
@@ -318,6 +319,7 @@ namespace Morphant.Generated.N_2c5d3c2e0334da8638dc9c38632eb840
 
         /// <summary>
         /// Maps tuple element <c>Second</c>.
+        /// <c>Ignore()</c> gives an automatic element its default value on creation.
         /// </summary>
         public global::Morphant.Members.Member<int> Second
         {
@@ -327,6 +329,7 @@ namespace Morphant.Generated.N_2c5d3c2e0334da8638dc9c38632eb840
 
         /// <summary>
         /// Maps tuple element <c>Third</c>.
+        /// <c>Ignore()</c> gives an automatic element its default value on creation.
         /// </summary>
         public global::Morphant.Members.Member<int> Third
         {
@@ -336,6 +339,7 @@ namespace Morphant.Generated.N_2c5d3c2e0334da8638dc9c38632eb840
 
         /// <summary>
         /// Maps tuple element <c>Fourth</c>.
+        /// <c>Ignore()</c> gives an automatic element its default value on creation.
         /// </summary>
         public global::Morphant.Members.Member<int> Fourth
         {
@@ -345,6 +349,7 @@ namespace Morphant.Generated.N_2c5d3c2e0334da8638dc9c38632eb840
 
         /// <summary>
         /// Maps tuple element <c>Fifth</c>.
+        /// <c>Ignore()</c> gives an automatic element its default value on creation.
         /// </summary>
         public global::Morphant.Members.Member<int> Fifth
         {
@@ -354,6 +359,7 @@ namespace Morphant.Generated.N_2c5d3c2e0334da8638dc9c38632eb840
 
         /// <summary>
         /// Maps tuple element <c>Sixth</c>.
+        /// <c>Ignore()</c> gives an automatic element its default value on creation.
         /// </summary>
         public global::Morphant.Members.Member<int> Sixth
         {
@@ -363,6 +369,7 @@ namespace Morphant.Generated.N_2c5d3c2e0334da8638dc9c38632eb840
 
         /// <summary>
         /// Maps tuple element <c>Seventh</c>.
+        /// <c>Ignore()</c> gives an automatic element its default value on creation.
         /// </summary>
         public global::Morphant.Members.Member<int> Seventh
         {
@@ -372,6 +379,7 @@ namespace Morphant.Generated.N_2c5d3c2e0334da8638dc9c38632eb840
 
         /// <summary>
         /// Maps tuple element <c>Eighth</c>.
+        /// <c>Ignore()</c> gives an automatic element its default value on creation.
         /// </summary>
         public global::Morphant.Members.Member<int> Eighth
         {
@@ -381,6 +389,7 @@ namespace Morphant.Generated.N_2c5d3c2e0334da8638dc9c38632eb840
 
         /// <summary>
         /// Maps tuple element <c>Ninth</c>.
+        /// <c>Ignore()</c> gives an automatic element its default value on creation.
         /// </summary>
         public global::Morphant.Members.Member<int> Ninth
         {

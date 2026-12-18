@@ -260,6 +260,7 @@ namespace Morphant.Generated.N_a71d16d3dc19e8aaa2c7723dff2eb88f
     {
         /// <summary>
         /// Maps tuple element <c>Id</c>.
+        /// <c>Ignore()</c> gives an automatic element its default value on creation.
         /// </summary>
         public global::Morphant.Members.Member<int> Id
         {
@@ -269,6 +270,7 @@ namespace Morphant.Generated.N_a71d16d3dc19e8aaa2c7723dff2eb88f
 
         /// <summary>
         /// Maps tuple element <c>TupleMembers</c>.
+        /// <c>Ignore()</c> gives an automatic element its default value on creation.
         /// </summary>
         public global::Morphant.Members.Member<string> TupleMembers_
         {

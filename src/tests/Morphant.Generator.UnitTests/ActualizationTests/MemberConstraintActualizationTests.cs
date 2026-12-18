@@ -88,6 +88,7 @@ namespace Morphant.Generated.N_d4ed98c91d72688835548ac8f46ba748
     {
         /// <summary>
         /// Maps <see cref="global::TestCase.Destination&lt;T&gt;.Value"/>.
+        /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
         /// </summary>
         public global::Morphant.Members.Member<T> Value
         {
@@ -114,6 +115,7 @@ namespace Morphant.Generated.N_d4ed98c91d72688835548ac8f46ba748
     {
         /// <summary>
         /// Maps <see cref="global::TestCase.Destination&lt;T&gt;.Value"/>.
+        /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
         /// </summary>
         public global::Morphant.Members.Member<T> Value
         {

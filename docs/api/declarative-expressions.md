@@ -10,8 +10,8 @@ describe a mapping rule; they are not runtime methods for application code.
 | `ByConvention()` | Select a constructor by convention; optional overrides can follow |
 | `Auto()` | Apply convention mapping to the inferred target |
 | `Auto<T>()` | Apply convention mapping to target type `T` |
-| `Ignore()` | Leave the inferred target unchanged |
-| `Ignore<T>()` | Leave a target of type `T` unchanged |
+| `Ignore()` | Skip the member or argument, including a member's [matching automatic argument](members.md#constructor-parameters) |
+| `Ignore<T>()` | Apply the same rule to a target of type `T` |
 | `Value<T>(value)` | Use `value` with the exact target type `T` |
 
 Use the generic forms when target typing would otherwise be ambiguous.

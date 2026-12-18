@@ -47,23 +47,33 @@ builder.Map<Source, Destination>()
     .Members(source => new() { Name = Normalize(source.Name) });
 ```
 
-Construction evaluates `FromConstruct`; member initialization evaluates
+Construction evaluates `FromConstruct` and member initialization evaluates
 `Normalize`. Identical expressions written in both places also run twice.
+
+When Morphant supplies an argument automatically, the matching member rule
+also controls that argument.
 
 | Constructor argument | Relationship to a matching member rule |
 |---|---|
 | Explicit value | The argument and explicit member rule are evaluated independently |
-| Automatic value (`Auto()`, `ByConvention()` or automatic constructor selection) | An applicable member rule supplies the value once; an ordinary setter is not called again |
+| Automatic value (`Auto()`, `ByConvention()` or automatic constructor selection) | Morphant passes the member value once and skips the ordinary setter |
 | Omitted optional argument | The parameter keeps its default value |
 
 Automatic arguments match member names exactly first, then by a unique
 case-insensitive match. A rule supplying an argument must be usable before
 construction.
 
-An unmentioned member preserves its corresponding constructor value. An
-explicit member rule, including `Auto()`, still applies after an explicit
-constructor argument. `Ignore()` affects only the argument or member where
-it is written. Reuse skips construction and applies eligible writable rules.
+`Name = Ignore()` skips both the member assignment and the automatic
+argument for `name`. Morphant omits optional and `params` arguments.
+A required argument makes that constructor inapplicable. To supply it,
+pass an explicit value in `Construct` or `Resolve`, or remove `Ignore()`.
+An ignored automatic tuple element gets its type's default value, subject
+to nullability checks.
+
+An unmentioned or ignored member keeps its explicit constructor value.
+An explicit member value or `Auto()` still applies after an explicit
+constructor argument. Ignoring just the argument leaves member mapping
+independent. Reuse skips construction and preserves ignored members.
 
 See [nested operation selection](../nested-mapping.md#how-map-chooses-an-operation)
 when a constructor or factory supplies a child used by a nested mapping.

@@ -103,6 +103,7 @@ internal sealed record DestinationMembers
 {
     /// <summary>
     /// Maps <see cref="global::TestCase.Destination.RequiredSet"/>.
+    /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
     /// </summary>
     public global::Morphant.Members.Member<string> RequiredSet
     {
@@ -112,6 +113,7 @@ internal sealed record DestinationMembers
 
     /// <summary>
     /// Maps <see cref="global::TestCase.Destination.RequiredInit"/>.
+    /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
     /// </summary>
     public global::Morphant.Members.Member<string> RequiredInit
     {
@@ -121,6 +123,7 @@ internal sealed record DestinationMembers
 
     /// <summary>
     /// Maps <see cref="global::TestCase.Destination.RequiredField"/>.
+    /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
     /// </summary>
     public global::Morphant.Members.Member<int> RequiredField
     {
@@ -130,6 +133,7 @@ internal sealed record DestinationMembers
 
     /// <summary>
     /// Maps <see cref="global::TestCase.Destination.MutableField"/>.
+    /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
     /// </summary>
     public global::Morphant.Members.Member<int> MutableField
     {
@@ -139,6 +143,7 @@ internal sealed record DestinationMembers
 
     /// <summary>
     /// Maps <see cref="global::TestCase.Destination.WriteOnly"/>.
+    /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
     /// </summary>
     public global::Morphant.Members.Member<bool> WriteOnly
     {
@@ -148,6 +153,7 @@ internal sealed record DestinationMembers
 
     /// <summary>
     /// Maps <see cref="global::TestCase.Destination.PrivateGetter"/>.
+    /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
     /// </summary>
     public global::Morphant.Members.Member<decimal> PrivateGetter
     {

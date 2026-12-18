@@ -295,6 +295,7 @@ namespace Morphant.Generated.N_5e01468111660761710199b9666fe80e
     {
         /// <summary>
         /// Maps <see cref="global::TestCase.Destination.Value"/>.
+        /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
         /// </summary>
         [global::System.ObsoleteAttribute("Write CurrentValue instead.")]
         public global::Morphant.Members.Member<int> Value
@@ -741,6 +742,7 @@ namespace Morphant.Generated.N_5e01468111660761710199b9666fe80e
     {
         /// <summary>
         /// Maps <see cref="global::TestCase.Destination.Value"/>.
+        /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
         /// </summary>
         [global::System.ObsoleteAttribute("Use another member.", true)]
         public global::Morphant.Members.Member<int> Value
@@ -1202,6 +1204,7 @@ namespace Morphant.Generated.N_44357adb1d8d62d938f9f3f63376f435
     {
         /// <summary>
         /// Maps <see cref="global::TestCase.Destination&lt;T&gt;.Values"/>.
+        /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
         /// </summary>
         public global::Morphant.Members.Member<T[]> Values
         {

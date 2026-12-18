@@ -114,7 +114,8 @@ internal static class MemberPlanEmitter
             WriteSummary(
                 writer,
                 "Maps tuple element " +
-                $"<c>{XmlText(member.OriginalName ?? member.Name)}</c>.");
+                $"<c>{XmlText(member.OriginalName ?? member.Name)}</c>.",
+                "<c>Ignore()</c> gives an automatic element its default value on creation.");
             return;
         }
 
@@ -123,7 +124,10 @@ internal static class MemberPlanEmitter
             writer,
             member.CanWrite
                 ? $"Maps <see cref=\"{cref}\"/>."
-                : $"Selects <see cref=\"{cref}\"/> for a nested Update.");
+                : $"Selects <see cref=\"{cref}\"/> for a nested Update.",
+            member.CanWrite
+                ? "A matching automatic constructor argument uses this rule, including <c>Ignore()</c>."
+                : null);
     }
 
     private static void WriteTypeDeclaration(
@@ -208,10 +212,14 @@ internal static class MemberPlanEmitter
                 : "#nullable enable annotations");
     }
 
-    private static void WriteSummary(CodeWriter writer, string summary)
+    private static void WriteSummary(CodeWriter writer, string summary, string? detail = null)
     {
         writer.Line("/// <summary>");
         writer.Line($"/// {summary}");
+        if (detail is not null)
+        {
+            writer.Line($"/// {detail}");
+        }
         writer.Line("/// </summary>");
     }
 

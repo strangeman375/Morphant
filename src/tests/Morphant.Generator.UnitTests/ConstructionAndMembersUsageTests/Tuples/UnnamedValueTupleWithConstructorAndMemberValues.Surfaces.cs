@@ -260,6 +260,7 @@ namespace Morphant.Generated.N_305b50c62e8d89c244a296ac9b5e0e5a
     {
         /// <summary>
         /// Maps tuple element <c>Item1</c>.
+        /// <c>Ignore()</c> gives an automatic element its default value on creation.
         /// </summary>
         public global::Morphant.Members.Member<int> Item1
         {
@@ -269,6 +270,7 @@ namespace Morphant.Generated.N_305b50c62e8d89c244a296ac9b5e0e5a
 
         /// <summary>
         /// Maps tuple element <c>Item2</c>.
+        /// <c>Ignore()</c> gives an automatic element its default value on creation.
         /// </summary>
         public global::Morphant.Members.Member<string> Item2
         {

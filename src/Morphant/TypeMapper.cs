@@ -130,6 +130,7 @@ public abstract class TypeMapper
 
     /// <summary>
     /// Skips the current member or constructor argument.
+    /// Ignoring a member also skips its matching automatic argument.
     /// </summary>
     /// <seealso href="https://github.com/strangeman375/Morphant/blob/main/docs/api/declarative-expressions.md"/>
     protected static IgnoreMarker Ignore() =>
@@ -137,6 +138,7 @@ public abstract class TypeMapper
 
     /// <summary>
     /// Skips a target of type <typeparamref name="T"/>.
+    /// Ignoring a member also skips its matching automatic argument.
     /// </summary>
     /// <typeparam name="T">The target type.</typeparam>
     /// <seealso href="https://github.com/strangeman375/Morphant/blob/main/docs/api/declarative-expressions.md"/>

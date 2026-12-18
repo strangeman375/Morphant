@@ -462,6 +462,7 @@ namespace Morphant.Generated.N_cee7ed6d8fdfd187c371ed683c0d5e7a
     {
         /// <summary>
         /// Maps <see cref="global::TestCase.BaseDestination.Name"/>.
+        /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
         /// </summary>
         public global::Morphant.Members.Member<string> Name
         {
@@ -486,6 +487,7 @@ namespace Morphant.Generated.N_78409e4ae9aaeef534a067d95eb70f27
     {
         /// <summary>
         /// Maps <see cref="global::TestCase.BaseDestination.Name"/>.
+        /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
         /// </summary>
         public global::Morphant.Members.Member<string> Name
         {
@@ -495,6 +497,7 @@ namespace Morphant.Generated.N_78409e4ae9aaeef534a067d95eb70f27
 
         /// <summary>
         /// Maps <see cref="global::TestCase.Destination.Label"/>.
+        /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
         /// </summary>
         public global::Morphant.Members.Member<string> Label
         {

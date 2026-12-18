@@ -292,6 +292,7 @@ namespace Morphant.Generated.N_95268e09ed38b3e2360d7ef51f9be944
     {
         /// <summary>
         /// Maps <see cref="global::ExtensionCases.Destination.Value"/>.
+        /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
         /// </summary>
         public global::Morphant.Members.Member<int> Value
         {
@@ -688,6 +689,7 @@ internal sealed record DestinationMembers
 {
     /// <summary>
     /// Maps <see cref="global::ExtensionCases.Destination.Value"/>.
+    /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
     /// </summary>
     public global::Morphant.Members.Member<int> Value
     {
