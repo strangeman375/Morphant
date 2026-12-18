@@ -145,6 +145,10 @@ generated-source expectations. Follow the general principles in
   possible. Omit a contract only when its mapper shape cannot be completed or
   its generic interfaces can unify; independent legal pairs in the same mapper
   must still generate.
+- When a runtime factory and one `Members` callback are combined, attribute
+  `MORPH0030` from the generated factory helper to the factory and errors in
+  the member rules to `Members`. Keep distinct errors in both callbacks even
+  when the compiler reports the same diagnostic ID.
 - Suppress obsolete warnings caused only by technical references in generated
   declarations and signatures. Preserve copied `Obsolete` attributes and
   diagnostics at user call sites, including errors. Keep diagnostics for
