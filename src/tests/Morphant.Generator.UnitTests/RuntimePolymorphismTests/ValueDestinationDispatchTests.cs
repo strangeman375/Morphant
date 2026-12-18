@@ -80,7 +80,7 @@ namespace TestCase
         {
             if (source is null)
             {
-                return default!;
+                return destination!;
             }
 
             if (__TryUpdatePolymorphic(source, destination, context, out var polymorphicDestination))
@@ -220,7 +220,7 @@ namespace TestCase
         {
             if (source is null)
             {
-                return default!;
+                return destination!;
             }
 
             if (__TryUpdatePolymorphic(source, destination, context, out var polymorphicDestination))

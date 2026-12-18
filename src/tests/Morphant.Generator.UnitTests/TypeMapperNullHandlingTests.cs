@@ -410,8 +410,7 @@ namespace TestCase
                 (ITypeMapper<ValueSource, ReferenceDestination>)mapper;
 
             if (nullable.Create(null, context).HasValue ||
-                nullable.Update(null, new NullableDestination(), context)
-                    .HasValue)
+                nullable.Update(null, new NullableDestination { Value = 19 }, context)?.Value != 19)
             {
                 throw new InvalidOperationException(
                     "A null nullable source was not normalized first.");
@@ -445,6 +444,7 @@ namespace TestCase
             }
 
             if (referenceToValue.Create(null, context).Value != 0 ||
+                referenceToValue.Update(null, new ValueDestination { Value = 29 }, context).Value != 29 ||
                 referenceToValue.Update(
                     new ReferenceSource { Value = 53 },
                     new ValueDestination(),
@@ -512,7 +512,7 @@ namespace TestCase
         {
             if (source is null)
             {
-                return default!;
+                return destination!;
             }
 
             var sourceValue = source.Value;
@@ -595,7 +595,7 @@ namespace TestCase
         {
             if (source is null)
             {
-                return default!;
+                return destination!;
             }
 
             return __Update2(source, destination);

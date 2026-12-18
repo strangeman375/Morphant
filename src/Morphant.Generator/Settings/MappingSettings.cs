@@ -180,7 +180,7 @@ internal readonly record struct EffectiveMappingSettings(
             SettingValueResolver.Resolve(
                 assemblySettings.NullSourceHandling,
                 Values(static settings => settings.NullSourceHandling),
-                NullSourceHandlingValue.ReturnNull),
+                NullSourceHandlingValue.ReturnDestination),
             SettingValueResolver.Resolve(
                 assemblySettings.NullDestinationHandling,
                 Values(static settings =>

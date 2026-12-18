@@ -8,7 +8,7 @@ namespace Morphant;
 public enum NullSourceHandling
 {
     /// <summary>
-    /// Inherits the setting. The fallback is <see cref="ReturnNull"/>.
+    /// Inherits the setting. The fallback is <see cref="ReturnDestination"/>.
     /// </summary>
     Default = 0,
 

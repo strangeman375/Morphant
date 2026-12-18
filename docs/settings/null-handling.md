@@ -5,7 +5,10 @@ destination.
 
 ## Null source
 
-`NullSourceHandling` defaults to `ReturnNull`:
+`NullSourceHandling` defaults to `ReturnDestination`. With a null source,
+Update preserves the supplied destination. This also applies when a nested
+[`Map()`](../nested-mapping.md#how-map-chooses-an-operation) uses Update
+with an existing child. Choose `ReturnNull` on the child mapping to clear it.
 
 | Value | Create | Update |
 |---|---|---|

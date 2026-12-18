@@ -6,7 +6,7 @@ source/destination mapping.
 | Setting | Default | MSBuild property |
 |---|---|---|
 | [`MappingMode`](mapping-mode.md) | `CreateAndUpdate` | `MorphantMappingMode` |
-| [`NullSourceHandling`](null-handling.md) | `ReturnNull` | `MorphantNullSourceHandling` |
+| [`NullSourceHandling`](null-handling.md) | `ReturnDestination` | `MorphantNullSourceHandling` |
 | [`NullDestinationHandling`](null-handling.md) | `Create` | `MorphantNullDestinationHandling` |
 | [`UnknownDerivedTypeHandling`](unknown-derived-type-handling.md) | `UseBaseMapping` | `MorphantUnknownDerivedTypeHandling` |
 | [`MemberSelection`](member-selection.md) | `Auto` | `MorphantMemberSelection` |

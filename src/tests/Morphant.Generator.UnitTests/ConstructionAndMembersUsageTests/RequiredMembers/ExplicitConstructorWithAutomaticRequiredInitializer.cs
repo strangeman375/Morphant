@@ -85,7 +85,7 @@ public partial class Mapper :
     {
         if (source is null)
         {
-            return default!;
+            return destination!;
         }
 
         if (destination is null)

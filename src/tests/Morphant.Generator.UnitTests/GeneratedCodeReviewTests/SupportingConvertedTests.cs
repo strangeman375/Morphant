@@ -475,7 +475,7 @@ namespace TestCase
         {
             if (source is null)
             {
-                return default!;
+                return destination!;
             }
 
             if (destination is null)
@@ -561,7 +561,7 @@ namespace TestCase
         {
             if (source is null)
             {
-                return default!;
+                return destination!;
             }
 
             if (destination is null)

@@ -36,10 +36,11 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.NullEntryPoints
                 "MapUpdate" => facade.Map<Source, Destination>(null, existing),
                 _ => throw new ArgumentOutOfRangeException(nameof(entryPoint))
             };
-            if (result is not null || existing.Id != 73)
+            var expected = entryPoint is "UpdateWithContext" or "Update" or "MapUpdate" ? existing : null;
+            if (!ReferenceEquals(result, expected) || existing.Id != 73)
             {
                 throw new InvalidOperationException(
-                    "The default ReturnNull policy must return null without changing the previous destination.");
+                    "A null source must preserve the supplied destination on Update and return null on Create.");
             }
         }
     }

@@ -526,7 +526,7 @@ namespace Example.@namespace
             {
                 if (source is null)
                 {
-                    return default!;
+                    return destination!;
                 }
 
                 if (destination is null)
@@ -1038,7 +1038,7 @@ partial class Outer<T>
         {
             if (source is null)
             {
-                return default!;
+                return destination!;
             }
 
             if (destination is null)

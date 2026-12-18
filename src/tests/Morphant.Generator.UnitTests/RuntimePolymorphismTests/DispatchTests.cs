@@ -92,7 +92,7 @@ namespace TestCase
         {
             if (source is null)
             {
-                return default!;
+                return destination!;
             }
 
             if (__TryUpdatePolymorphic(source, destination, context, out var polymorphicDestination))
@@ -205,7 +205,7 @@ namespace TestCase
         {
             if (source is null)
             {
-                return default!;
+                return destination!;
             }
 
             if (destination is null)
@@ -248,7 +248,7 @@ namespace TestCase
         {
             if (source is null)
             {
-                return default!;
+                return destination!;
             }
 
             if (destination is null)
@@ -356,7 +356,7 @@ namespace TestCase
         {
             if (source is null)
             {
-                return default!;
+                return destination!;
             }
 
             if (__TryUpdatePolymorphic(source, destination, context, out var polymorphicDestination))
@@ -532,7 +532,7 @@ namespace TestCase
         {
             if (source is null)
             {
-                return default!;
+                return destination!;
             }
 
             if (__TryUpdatePolymorphic(source, destination, context, out var polymorphicDestination))
@@ -733,7 +733,7 @@ namespace TestCase
         {
             if (source is null)
             {
-                return default!;
+                return destination!;
             }
 
             if (__TryUpdatePolymorphic(source, destination, context, out var polymorphicDestination))
@@ -883,7 +883,7 @@ namespace TestCase
         {
             if (source is null)
             {
-                return default!;
+                return destination!;
             }
 
             var sourceValue = source.Value;
@@ -999,7 +999,7 @@ namespace TestCase
         {
             if (source is null)
             {
-                return default!;
+                return destination!;
             }
 
             if (destination is null)

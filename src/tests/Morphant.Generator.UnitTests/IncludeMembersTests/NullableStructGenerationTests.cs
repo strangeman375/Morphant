@@ -382,7 +382,7 @@ namespace TestCase
         {
             if (source is null)
             {
-                return default!;
+                return destination!;
             }
 
             var sourceValue = source.Value;

@@ -27,7 +27,7 @@ public abstract class MapperBuilderBase<TBuilder>
     /// <param name="nullSourceHandling">
     /// The compile-time constant policy.
     /// <see cref="Morphant.NullSourceHandling.Default"/> inherits the setting;
-    /// the fallback is <see cref="Morphant.NullSourceHandling.ReturnNull"/>.
+    /// the fallback is <see cref="Morphant.NullSourceHandling.ReturnDestination"/>.
     /// </param>
     /// <seealso href="https://github.com/strangeman375/Morphant/blob/main/docs/settings/null-handling.md#null-source"/>
     public TBuilder NullSourceHandling(

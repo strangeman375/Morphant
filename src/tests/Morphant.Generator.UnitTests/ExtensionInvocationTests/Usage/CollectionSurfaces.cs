@@ -482,7 +482,7 @@ namespace ExtensionCases
         {
             if (source is null)
             {
-                return default!;
+                return destination!;
             }
 
             if (destination is null)
@@ -550,7 +550,7 @@ namespace ExtensionCases
         {
             if (source is null)
             {
-                return default!;
+                return destination!;
             }
 
             if (destination is null)
@@ -663,7 +663,7 @@ namespace ExtensionCases
         {
             if (source is null)
             {
-                return default!;
+                return destination!;
             }
 
             if (destination is null)
@@ -749,7 +749,7 @@ namespace ExtensionCases
         {
             if (source is null)
             {
-                return default!;
+                return destination!;
             }
 
             if (destination is null)
@@ -822,7 +822,7 @@ namespace ExtensionCases
         {
             if (source is null)
             {
-                return default!;
+                return destination!;
             }
 
             if (destination is null)
@@ -1224,7 +1224,7 @@ public partial class ConstructMapper :
     {
         if (source is null)
         {
-            return default!;
+            return destination!;
         }
 
         if (destination is null)
@@ -1291,7 +1291,7 @@ public partial class ConstructUsingMapper :
     {
         if (source is null)
         {
-            return default!;
+            return destination!;
         }
 
         if (destination is null)
@@ -1402,7 +1402,7 @@ public partial class MembersMapper :
     {
         if (source is null)
         {
-            return default!;
+            return destination!;
         }
 
         if (destination is null)
@@ -1487,7 +1487,7 @@ public partial class ResolveMapper :
     {
         if (source is null)
         {
-            return default!;
+            return destination!;
         }
 
         if (destination is null)
@@ -1559,7 +1559,7 @@ public partial class ResolveUsingMapper :
     {
         if (source is null)
         {
-            return default!;
+            return destination!;
         }
 
         if (destination is null)

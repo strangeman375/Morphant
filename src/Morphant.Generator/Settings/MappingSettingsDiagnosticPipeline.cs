@@ -246,7 +246,7 @@ internal static class MappingSettingsDiagnosticPipeline
             pair,
             mapper,
             assemblySettings.NullSourceHandling,
-            NullSourceHandlingValue.ReturnNull,
+            NullSourceHandlingValue.ReturnDestination,
             static settings => settings.NullSourceHandling,
             compositionReliable);
         var nullDestination = Resolve(

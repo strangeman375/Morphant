@@ -52,7 +52,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.StrictRuntimeTyp
                 Number? source = nullSource ? (Number?)null : new Number(7);
                 result = operation == "Create" ? contract.Create(source) : contract.Update(source, previous);
             }
-            if (nullSource ? result is not null : result is null || result.Value != 7 ||
+            if (nullSource ? !ReferenceEquals(result, previous) : result is null || result.Value != 7 ||
                 ReferenceEquals(result, previous) != (previous is not null))
                 throw new InvalidOperationException("Exact runtime type or null handling changed.");
             if (nullSource && previous is not null && previous.Value != 40)

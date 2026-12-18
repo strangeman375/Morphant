@@ -58,7 +58,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.NullableTuplePro
                     break;
                 case "UpdateNullSource":
                     result = mapper.Update(null, (91, "old"));
-                    expected = null;
+                    expected = (91, "old");
                     events = "";
                     break;
                 default:
@@ -66,7 +66,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.NullableTuplePro
             }
 
             if (result != expected || string.Join(",", source.Events) != events ||
-                source.State != (expected.HasValue ? 23 : 7))
+                source.State != (events.Length == 0 ? 7 : 23))
                 throw new InvalidOperationException("Nullable tuple mapping moved or repeated the constructor property read.");
         }
     }

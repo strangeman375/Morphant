@@ -11,7 +11,7 @@ internal sealed class MappingInterfaceNullabilityTests
     [TestCase("Update")]
     [TestCase("MapCreate")]
     [TestCase("MapUpdate")]
-    public void Default_null_policy_returns_null_even_with_a_non_nullable_destination_contract(string entryPoint)
+    public void Default_null_policy_returns_the_supplied_destination_on_update_and_null_on_create(string entryPoint)
     {
         Scenario.Verify(entryPoint);
     }

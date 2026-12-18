@@ -277,7 +277,7 @@ public partial class FirstMapper :
     {
         if (source is null)
         {
-            return default!;
+            return destination!;
         }
 
         if (destination is null)
@@ -370,7 +370,7 @@ public partial class HealthyMapper :
     {
         if (source is null)
         {
-            return default!;
+            return destination!;
         }
 
         if (destination is null)
@@ -464,7 +464,7 @@ public partial class FirstMapper :
     {
         if (source is null)
         {
-            return default!;
+            return destination!;
         }
 
         if (destination is null)

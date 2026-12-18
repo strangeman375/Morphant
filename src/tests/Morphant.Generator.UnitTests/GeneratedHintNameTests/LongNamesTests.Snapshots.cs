@@ -955,7 +955,7 @@ public partial class ЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖ�
     {
         if (source is null)
         {
-            return default!;
+            return destination!;
         }
 
         if (destination is null)
@@ -1005,7 +1005,7 @@ public partial class ЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖ�
     {
         if (source is null)
         {
-            return default!;
+            return destination!;
         }
 
         if (destination is null)
@@ -1055,7 +1055,7 @@ public partial class ЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖ�
     {
         if (source is null)
         {
-            return default!;
+            return destination!;
         }
 
         if (destination is null)

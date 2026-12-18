@@ -26,13 +26,13 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.RuntimePolymorph
         {
             builder.Map<IReturnNullSource, BaseDto?>()
                 .ForDerived<ReturnNullSource, DerivedDto>()
+                .NullSourceHandling(NullSourceHandling.ReturnNull)
                 .UnknownDerivedTypeHandling(
                     UnknownDerivedTypeHandling.Throw);
             builder.Map<ReturnNullSource, DerivedDto>();
 
             builder.Map<IReturnDestinationSource, BaseDto>()
                 .ForDerived<ReturnDestinationSource, DerivedDto>()
-                .NullSourceHandling(NullSourceHandling.ReturnDestination)
                 .UnknownDerivedTypeHandling(
                     UnknownDerivedTypeHandling.Throw);
             builder.Map<ReturnDestinationSource, DerivedDto>();

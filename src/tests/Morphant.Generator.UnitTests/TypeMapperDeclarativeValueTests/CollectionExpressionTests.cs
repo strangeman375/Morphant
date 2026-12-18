@@ -447,7 +447,7 @@ public partial class ConstructMapper :
     {
         if (source is null)
         {
-            return default!;
+            return destination!;
         }
 
         if (destination is null)
@@ -538,7 +538,7 @@ public partial class ResolveMapper :
     {
         if (source is null)
         {
-            return default!;
+            return destination!;
         }
 
         if (destination is null)

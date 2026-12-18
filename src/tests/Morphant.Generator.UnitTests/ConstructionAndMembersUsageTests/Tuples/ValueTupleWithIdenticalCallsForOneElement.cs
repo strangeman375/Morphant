@@ -80,7 +80,7 @@ namespace TestCase
         {
             if (source is null)
             {
-                return default!;
+                return destination!;
             }
 
             return __Update(source, destination);

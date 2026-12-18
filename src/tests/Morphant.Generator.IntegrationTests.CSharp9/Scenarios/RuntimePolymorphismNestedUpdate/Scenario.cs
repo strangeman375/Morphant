@@ -39,7 +39,6 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.RuntimePolymorph
         protected override void Configure(MapperBuilder builder)
         {
             builder.Map<Animal?, AnimalDto?>()
-                .NullSourceHandling(NullSourceHandling.ReturnDestination)
                 .ForDerived<Dog, DogDto>();
             builder.Map<Dog, DogDto>()
                 .NullDestinationHandling(NullDestinationHandling.Throw)
