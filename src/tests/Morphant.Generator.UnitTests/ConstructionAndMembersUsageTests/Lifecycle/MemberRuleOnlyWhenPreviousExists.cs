@@ -2,13 +2,16 @@ namespace Morphant.Generator.UnitTests.ConstructionAndMembersUsageTests.Lifecycl
 
 internal sealed partial class LifecycleTests
 {
-    [Test]
+    [TestCase("previous.HasValue")]
+    [TestCase("(previous.HasValue)")]
+    [TestCase("!!previous.HasValue")]
+    [TestCase("!(!previous.HasValue)")]
     [Description("Construct has a value; Members ignores creation paths and supplies a value only when previous exists.")]
-    public void MemberRuleOnlyWhenPreviousExists()
+    public void MemberRuleOnlyWhenPreviousExists(string condition)
     {
         // lang=c#
-        const string source =
-"""
+        var source =
+$$"""
 #nullable enable
 #pragma warning disable CS1591
 using Morphant;
@@ -38,7 +41,7 @@ namespace TestCase
                 .Construct(source => new(source.FromConstruct()))
                 .Members((source, previous) =>
                 {
-                    if (previous.HasValue)
+                    if ({{condition}})
                         return new() { Name = source.FromMembers() };
                     return new() { Name = Ignore() };
                 });

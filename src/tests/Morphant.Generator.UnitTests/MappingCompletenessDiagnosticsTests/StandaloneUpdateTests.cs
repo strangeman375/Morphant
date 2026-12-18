@@ -48,11 +48,14 @@ public partial class TestMapper : TypeMapper
     }
 
     [TestCase("source, previous", "if (previous.HasValue)")]
+    [TestCase("source, previous", "if (!(!previous.HasValue))")]
+    [TestCase("source, previous", "switch (previous.HasValue) { case true:", "return members; }")]
     [TestCase("source, previous", "var reuse = previous.HasValue; if (reuse)")]
     [TestCase("source, previous, result, context", "if (context.Operation == MappingOperation.Update)")]
     [TestCase("source, previous, result, context",
         "if (context.Operation == MappingOperation.Update && !previous.HasValue)")]
-    public void Only_reachable_standalone_updates_cover_a_tuple_element(string parameters, string guard)
+    public void Only_reachable_standalone_updates_cover_a_tuple_element(
+        string parameters, string guard, string continuation = "")
     {
         // lang=c#
         var source =
@@ -83,6 +86,7 @@ public partial class TestMapper : TypeMapper
                 var members = new TupleMembers { Item2 = Ignore() };
                 {{guard}}
                     Update<Child>(source.Child, members.Item1);
+                {{continuation}}
                 return members;
             });
     }
