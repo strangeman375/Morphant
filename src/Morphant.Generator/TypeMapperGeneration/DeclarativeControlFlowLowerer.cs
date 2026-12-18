@@ -157,17 +157,6 @@ internal static class DeclarativeControlFlowLowerer
         CancellationToken cancellationToken,
         out TypeMapperControlFlowNode root)
     {
-        // Members can share a plan across operations even when availability
-        // is known for this particular construction or update path.
-        if (previousParameter is not null &&
-            bool.TryParse(previousSubstitution?.HasValueExpression, out var hasPrevious))
-        {
-            var facts = new DeclarativeExecutionFacts(
-                semanticModel, previousParameter, hasPrevious, contextParameter,
-                mapping.KnownExecutionPath, cancellationToken: cancellationToken);
-            program = program with { Root = facts.Prune(program.Root) };
-        }
-
         return TryBuild(
             program,
             semanticModel,
@@ -222,6 +211,17 @@ internal static class DeclarativeControlFlowLowerer
     {
         var nestedMapUsages =
             new DeclarativeNestedMapUsageRegistry(paths);
+
+        // Members can share a plan across operations even when availability
+        // is known for this particular construction or update path.
+        DeclarativeExecutionFacts? memberFacts = null;
+        if (buildCondition is null && previousParameter is not null &&
+            bool.TryParse(previousSubstitution?.HasValueExpression, out var hasPrevious))
+        {
+            memberFacts = new DeclarativeExecutionFacts(
+                semanticModel, previousParameter, hasPrevious, contextParameter,
+                mapping.KnownExecutionPath, cancellationToken: cancellationToken);
+        }
 
         TypeMapperRewrittenDependencyExpression?
             RewriteDependency(ExpressionSyntax expression, bool preserveAvailabilityCheck = false)
@@ -707,8 +707,12 @@ internal static class DeclarativeControlFlowLowerer
                         cancellationToken) is { } simplified)
                     return simplified;
 
-                var condition = RewriteDependency(
-                    conditional.Condition, preserveAvailabilityCheck: true);
+                // A surviving source or result read already keeps the guard
+                // nonconstant. Allow normal short-circuit simplification there.
+                var preserveAvailabilityCheck = memberFacts is not null &&
+                    !memberFacts.References(conditional.Condition, sourceParameter) &&
+                    (resultParameter is null || !memberFacts.References(conditional.Condition, resultParameter));
+                var condition = RewriteDependency(conditional.Condition, preserveAvailabilityCheck);
 
                 if (condition is null)
                 {
@@ -837,7 +841,7 @@ internal static class DeclarativeControlFlowLowerer
                 : result;
         }
 
-        var lowered = BuildNode(program.Root);
+        var lowered = BuildNode(memberFacts?.Prune(program.Root) ?? program.Root);
 
         if (lowered is null)
         {
