@@ -36,11 +36,50 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.IgnoredAutomatic
         public string Name { get; set; } = "short";
     }
 
+    public sealed class TrackedSource
+    {
+        public string Reads { get; private set; } = "";
+        public bool Skip { get; set; }
+        public bool Reuse { get; set; }
+        public bool SkipName { get { Reads += "guard "; return Skip; } }
+        public string Name { get { Reads += "name "; return " supplied "; } }
+    }
+
+    public class TrackedDestination
+    {
+        private string _name;
+        public TrackedDestination(string name = "initial") => _name = name.Trim();
+        public int Writes { get; private set; }
+        public string Name { get => _name; set { Writes++; _name = value; } }
+    }
+
+    public sealed class OverloadedDestination : TrackedDestination
+    {
+        public OverloadedDestination() => throw new InvalidOperationException("Lost the explicit Auto argument.");
+        public OverloadedDestination(string name = "initial") : base(name) { }
+    }
+
     [MorphantMapper]
     public partial class Mapper : TypeMapper
     {
         protected override void Configure(MapperBuilder builder)
         {
+            builder.Map<TrackedSource, TrackedDestination>()
+                .Members(source =>
+                {
+                    if (source.SkipName) return new() { Name = Ignore() };
+                    return new();
+                });
+            builder.Map<TrackedSource, OverloadedDestination>()
+                .Resolve((source, previous) =>
+                {
+                    if (source.Reuse && previous.HasValue) return previous.Value;
+                    return new(Auto());
+                })
+                .Members(_ => new() { Name = Ignore() });
+            builder.Map<TrackedSource, (int Id, string? Name)>()
+                .Construct(_ => new(42, Auto()))
+                .Members(_ => new() { Name = Ignore() });
             builder.Map<Source, Options>()
                 .Resolve((source, previous) =>
                 {
@@ -66,6 +105,44 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.IgnoredAutomatic
 
     public static class Scenario
     {
+        public static void VerifyConditionalIgnore(bool skip)
+        {
+            ITypeMapper<TrackedSource, TrackedDestination> mapper = new Mapper();
+            var source = new TrackedSource { Skip = skip };
+            var created = mapper.Create(source);
+            var expectedReads = skip ? "guard " : "guard name ";
+            if (source.Reads != expectedReads || created.Name != (skip ? "initial" : "supplied") || created.Writes != 0)
+                throw new InvalidOperationException("Unexpected reads or setter call during conditional construction.");
+
+            var existing = new TrackedDestination("kept");
+            var updated = mapper.Update(source, existing);
+            if (!ReferenceEquals(updated, existing) || source.Reads != expectedReads + expectedReads ||
+                updated.Name != (skip ? "kept" : " supplied ") || updated.Writes != (skip ? 0 : 1))
+                throw new InvalidOperationException("Unexpected conditional update.");
+        }
+
+        public static void VerifyExplicitAuto()
+        {
+            var mapper = new Mapper();
+            ITypeMapper<TrackedSource, OverloadedDestination> objects = mapper;
+            var source = new TrackedSource();
+            var created = objects.Create(source);
+            var replacement = objects.Update(source, created);
+            if (ReferenceEquals(created, replacement) || created.Name != "supplied" || replacement.Name != "supplied" ||
+                source.Reads != "name name " || created.Writes != 0 || replacement.Writes != 0)
+                throw new InvalidOperationException("Explicit Auto must read Name once per construction.");
+
+            source.Reuse = true;
+            if (!ReferenceEquals(objects.Update(source, created), created) || created.Writes != 0 ||
+                source.Reads != "name name ")
+                throw new InvalidOperationException("Reuse must skip the constructor and the ignored setter.");
+
+            ITypeMapper<TrackedSource, (int Id, string? Name)> tuples = mapper;
+            if (tuples.Create(source) != (42, " supplied ") || tuples.Update(source, (42, "kept")) != (42, "kept") ||
+                source.Reads != "name name name ")
+                throw new InvalidOperationException("A named tuple must request Name only on creation.");
+        }
+
         public static void VerifyObjects()
         {
             var mapper = new Mapper();

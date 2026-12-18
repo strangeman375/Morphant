@@ -5,6 +5,15 @@ namespace Morphant.Generator.IntegrationTests.TypeMapperConstructorSelectionTest
 [TestFixture]
 internal sealed class IgnoredAutomaticArgumentsTests
 {
+    [TestCase(true)]
+    [TestCase(false)]
+    public void Conditional_ignore_controls_argument_evaluation_and_setter_calls(bool skip) =>
+        Scenario.VerifyConditionalIgnore(skip);
+
+    [Test]
+    public void Explicit_auto_reads_the_ignored_member_only_when_constructing() =>
+        Scenario.VerifyExplicitAuto();
+
     [Test]
     public void Ignores_automatic_parameters_before_selecting_and_invoking_the_constructor() =>
         Scenario.VerifyObjects();
