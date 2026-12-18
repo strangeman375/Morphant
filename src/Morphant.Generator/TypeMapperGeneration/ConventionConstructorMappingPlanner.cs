@@ -1209,14 +1209,16 @@ internal static class ConventionConstructorMappingPlanner
         MemberPlanningObservation members,
         IParameterSymbol parameter,
         ISymbol? destinationMember,
-        DeclarativeConstructorMarkerKind marker = DeclarativeConstructorMarkerKind.Auto,
+        DeclarativeConstructorMarkerKind? marker = null,
         SyntaxNode? origin = null,
         SyntaxNode? designator = null)
     {
         var explicitIgnore = marker == DeclarativeConstructorMarkerKind.Ignore;
         if (!explicitIgnore)
         {
-            if (marker != DeclarativeConstructorMarkerKind.Auto || destinationMember is null)
+            // Only an implicit argument inherits a member's omission.
+            // An explicit Auto still needs a value from the parameter convention.
+            if (marker is not null || destinationMember is null)
             {
                 return null;
             }

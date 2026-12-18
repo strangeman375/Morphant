@@ -547,13 +547,14 @@ internal static class ConstructionDiagnosticAnalyzer
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            if (!TryBuildParameterRuleDiagnostic(
+            if (item.BindingFailure is not { } diagnostic &&
+                !TryBuildParameterRuleDiagnostic(
                     item.Rule,
                     item.Constructor,
                     resolvedPolicy.Expression.SemanticModel,
                     mapping.AnalysisContext.TargetMapper,
                     cancellationToken,
-                    out var diagnostic))
+                    out diagnostic))
             {
                 continue;
             }
@@ -634,6 +635,28 @@ internal static class ConstructionDiagnosticAnalyzer
                 var explicitRules = selected.ParameterRules
                     .Where(IsExplicitRule)
                     .ToImmutableArray();
+
+                var omissions = explicitRules
+                    .Where(rule => rule.Origin == ConstructorParameterRuleOrigin.Ignore)
+                    .ToImmutableArray();
+                if (omissions.Length > 1 && observation.StrategyOrigin is { } creation)
+                {
+                    // The invocation as a whole failed to bind. No single omission
+                    // can safely be blamed for the overload change.
+                    return ImmutableArray.Create(new InvalidRuleCandidate(
+                        selected.Constructor,
+                        omissions[0] with { OriginNode = creation },
+                        new ParameterRuleDiagnostic(
+                            string.Join(", ", omissions.Select(rule => rule.ParameterName)),
+                            creation.GetLocation(),
+                            "binding",
+                            $"omitting these arguments does not bind to constructor '{DisplayConstructor(selected.Constructor)}'")));
+                }
+
+                if (omissions.Length == 1)
+                {
+                    explicitRules = omissions;
+                }
 
                 if (explicitRules.Length == 1)
                 {
@@ -754,29 +777,13 @@ internal static class ConstructionDiagnosticAnalyzer
         }
 
         if (rule.RejectionReason == ConstructorCandidateRejectionReason.InvocationBinding &&
-            rule.Origin is ConstructorParameterRuleOrigin.Ignore or ConstructorParameterRuleOrigin.IgnoredMember)
+            rule.Origin == ConstructorParameterRuleOrigin.Ignore)
         {
-            var fromMember = rule.Origin == ConstructorParameterRuleOrigin.IgnoredMember;
-            var argument = fromMember && rule.DestinationMember is { } member
-                ? $"the argument for ignored member '{member.Name}'"
-                : "this argument";
             diagnostic = new ParameterRuleDiagnostic(
                 parameterName,
-                GetMarkerNameLocation(origin, fromMember ? "Auto" : "Ignore"),
+                GetMarkerNameLocation(origin, "Ignore"),
                 "binding",
-                $"omitting {argument} does not bind to constructor '{DisplayConstructor(constructor)}'");
-            return true;
-        }
-
-        if (rule is { Origin: ConstructorParameterRuleOrigin.IgnoredMember,
-                DestinationMember: { } ignoredMember })
-        {
-            diagnostic = new ParameterRuleDiagnostic(
-                parameterName,
-                GetMarkerNameLocation(origin, "Auto"),
-                "ignored-member",
-                $"Ignore() on member '{ignoredMember.Name}' prevents Auto " +
-                "from supplying this required parameter");
+                $"omitting this argument does not bind to constructor '{DisplayConstructor(constructor)}'");
             return true;
         }
 
@@ -1503,7 +1510,6 @@ internal static class ConstructionDiagnosticAnalyzer
                rule.Origin is
                    ConstructorParameterRuleOrigin.Auto or
                    ConstructorParameterRuleOrigin.Ignore or
-                   ConstructorParameterRuleOrigin.IgnoredMember or
                    ConstructorParameterRuleOrigin.Value or
                    ConstructorParameterRuleOrigin.Convention;
     }
@@ -1583,7 +1589,8 @@ internal static class ConstructionDiagnosticAnalyzer
 
     private readonly record struct InvalidRuleCandidate(
         IMethodSymbol Constructor,
-        ConstructorParameterRuleObservation Rule);
+        ConstructorParameterRuleObservation Rule,
+        ParameterRuleDiagnostic? BindingFailure = null);
 
     private readonly record struct ParameterRuleDiagnostic(
         string ParameterName,

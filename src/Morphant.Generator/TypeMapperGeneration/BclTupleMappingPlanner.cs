@@ -693,7 +693,7 @@ internal static class BclTupleMappingPlanner
     {
         selectedSourceMember = null;
 
-        if (FindMemberRuleOrigin(element, members) == MemberRuleOrigin.Ignore)
+        if (originNode is null && FindMemberRuleOrigin(element, members) == MemberRuleOrigin.Ignore)
         {
             return DefaultArgument(element, parameter, originNode);
         }
