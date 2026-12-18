@@ -79,9 +79,11 @@ internal static class MappingCompletenessObservationBuilder
                 }
             }
         }
+        var destination = DestinationCapabilityPolicy.GetNormalizedDestinationType(
+            configuration.Pair.DestinationType, compilation);
         var writableDestinationMembers =
             ConventionMemberMappingPlanner.BuildWritableMembers(
-                    configuration.Pair.DestinationType,
+                    destination,
                     configuration.Pair.Capabilities,
                     compilation,
                     cancellationToken)
@@ -217,15 +219,13 @@ internal static class MappingCompletenessObservationBuilder
 
             if (selectedCandidate is not null)
             {
-                var assignableMembers = slice.MemberObservation?.SupportedDestinationMembers
-                    ?? writableDestinationMembers;
                 foreach (var rule in selectedCandidate.ParameterRules)
                 {
                     if (rule.DestinationMember is { } associatedMember)
                     {
                         AddSupportedDestinationMember(associatedMember);
                         if (rule is { IsApplicable: true, Origin: ConstructorParameterRuleOrigin.Ignore } &&
-                            !assignableMembers.Any(member => AreSameMember(member, associatedMember)))
+                            !writableDestinationMembers.Any(member => AreSameMember(member, associatedMember)))
                         {
                             AddOccupancy(occupancy, associatedMember, MemberRuleOrigin.Ignore, rule.OriginNode);
                         }
@@ -268,9 +268,7 @@ internal static class MappingCompletenessObservationBuilder
 
         if ((reachablePaths & MappingExecutionPathSet.NoPrevious) !=
                 MappingExecutionPathSet.None &&
-            BclTupleShapePolicy.TryCreate(
-                configuration.Pair.DestinationType) is
-                { } tupleDestination)
+            BclTupleShapePolicy.TryCreate(destination) is { } tupleDestination)
         {
             foreach (var slice in mappingSlices)
             {

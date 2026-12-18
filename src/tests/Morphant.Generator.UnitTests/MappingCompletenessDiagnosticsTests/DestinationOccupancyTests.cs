@@ -207,6 +207,45 @@ public partial class TestMapper : TypeMapper
 
     [TestCase("Destination")]
     [TestCase("Destination?")]
+    public void Destination_validation_checks_struct_members_without_constructor_parameters(
+        string destination)
+    {
+        // lang=c#
+        var source =
+$$"""
+#nullable enable
+#pragma warning disable CS1591
+using Morphant;
+
+public sealed class Source { public int Id => 42; }
+public struct Destination
+{
+    public int Id { get; set; }
+    public int Other { get; set; }
+}
+
+[MorphantMapper]
+public partial class TestMapper : TypeMapper
+{
+    protected override void Configure(MapperBuilder builder) =>
+        builder.Map<Source, {{destination}}>()
+            .UnmappedMemberValidation(UnmappedMemberValidation.Destination);
+}
+""";
+        var result = MappingCompletenessDiagnosticsGeneratorTest.Run(source);
+        Assert.That(result.CompilerWarningsAndErrors, Is.Empty);
+        var diagnostic = result.EffectiveDiagnostics.Single();
+        Assert.That(diagnostic.Id, Is.EqualTo("MORPH0048"));
+        Assert.That(diagnostic.GetMessage(), Is.EqualTo(
+            $"Destination member 'Destination.Other' is not mapped by mapping 'Source -> {destination}'."));
+        Assert.That(MappingCompletenessDiagnosticsGeneratorTest.SourceText(diagnostic.Location),
+            Is.EqualTo(destination));
+        Assert.That(MappingCompletenessDiagnosticsGeneratorTest.SourceText(diagnostic.AdditionalLocations.Single()),
+            Is.EqualTo("Other"));
+    }
+
+    [TestCase("Destination")]
+    [TestCase("Destination?")]
     public void Ignoring_struct_parameters_covers_only_members_without_a_writable_rule(
         string destination)
     {
@@ -225,11 +264,13 @@ public struct Destination
         Id = id;
         Name = name;
         Note = note;
+        Other = 0;
     }
 
     public int Id { get; }
     public string Name { get; set; }
     public string Note { get; }
+    public int Other;
 }
 
 [MorphantMapper]
@@ -237,18 +278,24 @@ public partial class TestMapper : TypeMapper
 {
     protected override void Configure(MapperBuilder builder) =>
         builder.Map<Source, {{destination}}>()
-            .UnmappedMemberValidation(UnmappedMemberValidation.Destination)
+            .UnmappedMemberValidation(UnmappedMemberValidation.Strict)
+            .MemberSelection(MemberSelection.Explicit)
             .Construct(_ => new(1, Ignore(), Ignore()));
 }
 """;
         var result = MappingCompletenessDiagnosticsGeneratorTest.Run(source);
         Assert.That(result.CompilerWarningsAndErrors, Is.Empty);
-        var diagnostic = result.EffectiveDiagnostics.Single();
-        Assert.That(diagnostic.Id, Is.EqualTo("MORPH0048"));
-        Assert.That(diagnostic.GetMessage(), Is.EqualTo(
-            $"Destination member 'Destination.Name' is not mapped by mapping 'Source -> {destination}'."));
-        Assert.That(MappingCompletenessDiagnosticsGeneratorTest.SourceText(diagnostic.Location),
-            Is.EqualTo(destination));
+        Assert.That(result.EffectiveDiagnostics.Select(diagnostic => diagnostic.Id),
+            Is.EqualTo(new[] { "MORPH0048", "MORPH0048" }));
+        Assert.That(result.CompletenessDiagnostics.Select(diagnostic => diagnostic.GetMessage()),
+            Is.EqualTo(new[]
+            {
+                $"Destination member 'Destination.Name' is not mapped by mapping 'Source -> {destination}'.",
+                $"Destination member 'Destination.Other' is not mapped by mapping 'Source -> {destination}'."
+            }));
+        Assert.That(result.CompletenessDiagnostics.Select(diagnostic =>
+                MappingCompletenessDiagnosticsGeneratorTest.SourceText(diagnostic.Location)),
+            Is.All.EqualTo(destination));
     }
 
     [TestCase("Destination", ".Construct(_ => new(Auto()))")]
