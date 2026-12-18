@@ -59,10 +59,15 @@ public partial class TestMapper : TypeMapper
 }
 """;
 
-    [TestCase("class", "Destination")]
-    [TestCase("struct", "Destination")]
-    [TestCase("struct", "Destination?")]
-    public void Resolve_counts_constructor_arguments_only_when_replacing(string kind, string destination)
+    [TestCase("class", "Destination", "Auto()", "previous.HasValue")]
+    [TestCase("struct", "Destination", "Auto()", "previous.HasValue")]
+    [TestCase("struct", "Destination?", "Auto()", "previous.HasValue")]
+    [TestCase("class", "Destination", "source.Id", "previous.HasValue")]
+    [TestCase("class", "Destination", "source.Id", "previous.TryGetValue(out _)")]
+    [TestCase("class", "Destination", "source.Id", "context.Operation == MappingOperation.Update")]
+    [TestCase("class", "Destination", "Auto()", "context.Operation == MappingOperation.Update")]
+    public void Resolve_counts_constructor_arguments_only_when_replacing(
+        string kind, string destination, string argument, string reuse)
     {
         // lang=c#
         var source =
@@ -70,6 +75,7 @@ $$"""
 #nullable enable
 #pragma warning disable CS1591
 using Morphant;
+using Morphant.Context;
 
 public sealed class Source { public int Id => 42; }
 
@@ -95,15 +101,15 @@ public partial class TestMapper : TypeMapper
             .NullDestinationHandling(NullDestinationHandling.Throw)
             .MemberSelection(MemberSelection.Explicit)
             .UnmappedMemberValidation(UnmappedMemberValidation.Strict)
-            .Resolve((source, previous) =>
+            .Resolve((source, previous, context) =>
             {
-                return new(Auto(), Ignore());
+                return new({{argument}}, Ignore());
             });
 }
 """;
         var replaced = MappingCompletenessDiagnosticsGeneratorTest.Run(source);
         var reused = MappingCompletenessDiagnosticsGeneratorTest.Run(source.Replace(
-            "return new(", "if (previous.HasValue) return previous.Value; return new("), driver: replaced.Driver);
+            "return new(", $"if ({reuse}) return previous.Value; return new("), driver: replaced.Driver);
 
         Assert.That(replaced.CompilerWarningsAndErrors, Is.Empty);
         var missing = replaced.EffectiveDiagnostics.Single();
