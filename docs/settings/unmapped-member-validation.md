@@ -1,9 +1,7 @@
 # Unmapped member validation
 
 `UnmappedMemberValidation` reports supported members omitted from the final
-declarative mapping. Its default is `Destination`, including when
-[`MemberSelection.Explicit`](member-selection.md) disables automatic member
-mapping. Choose `Source` or `Strict` to check unused source members.
+declarative mapping. Its default is `None`.
 
 | Value | Validation |
 |---|---|
@@ -31,6 +29,10 @@ Ignoring a constructor parameter also covers its uniquely matching member
 when the member cannot be assigned `Ignore()` in `Members`. This includes
 read-only members that support only a nested Update. Simply omitting an
 optional or `params` argument leaves the member subject to validation.
+
+`Destination` and `Strict` check unmentioned members even with
+[`MemberSelection.Explicit`](member-selection.md). Assignments inside a
+`ConstructUsing` or `ResolveUsing` factory do not count as member rules.
 
 For [`IncludeMembers`](../include-members.md), the selected path counts as
 used and the readable members of the included object are checked.

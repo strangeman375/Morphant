@@ -84,7 +84,7 @@ internal sealed class MappingCompletenessDiagnosticsTests
     }
 
     [Test]
-    public async Task Library_default_checks_the_destination_even_with_explicit_member_selection()
+    public async Task Library_default_disables_completeness_validation()
     {
         using var workspace = new ConsumerBuildWorkspace();
         var build = await workspace.BuildConsumer(
@@ -98,10 +98,10 @@ internal sealed class MappingCompletenessDiagnosticsTests
                 Is.EqualTo(0),
                 build.Process.Output);
             Assert.That(
-                diagnostics.Select(CompilerDiagnosticOutput.GetId),
-                Is.EqualTo(new[] { "MORPH0048" }));
-            Assert.That(diagnostics.Single(), Does.Contain("warning MORPH0048")
-                .And.Contain("Destination.Unmapped"));
+                diagnostics.Where(static diagnostic =>
+                    CompilerDiagnosticOutput.GetId(diagnostic) is
+                        "MORPH0047" or "MORPH0048"),
+                Is.Empty);
             Assert.That(build.GetGeneratedFiles(), Is.Not.Empty);
         });
     }

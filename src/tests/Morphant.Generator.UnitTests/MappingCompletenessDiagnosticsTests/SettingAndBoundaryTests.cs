@@ -6,7 +6,6 @@ namespace Morphant.Generator.UnitTests.MappingCompletenessDiagnosticsTests;
 internal sealed class SettingAndBoundaryTests
 {
     [TestCase("None", 0, 0)]
-    [TestCase("Default", 0, 1)]
     [TestCase("Source", 1, 0)]
     [TestCase("Destination", 0, 1)]
     [TestCase("Strict", 1, 1)]
@@ -33,16 +32,14 @@ internal sealed class SettingAndBoundaryTests
     }
 
     [Test]
-    public void Validates_only_the_destination_by_default()
+    public void Uses_None_as_the_library_default()
     {
         var result = MappingCompletenessDiagnosticsGeneratorTest.Run(
             SourceForPairSetting(value: null));
 
         Assert.Multiple(() =>
         {
-            Assert.That(result.CompletenessDiagnostics.Select(diagnostic =>
-                (diagnostic.Id, diagnostic.Severity)),
-                Is.EqualTo(new[] { ("MORPH0048", DiagnosticSeverity.Warning) }));
+            Assert.That(result.CompletenessDiagnostics, Is.Empty);
             Assert.That(result.CompilerWarningsAndErrors, Is.Empty);
         });
     }

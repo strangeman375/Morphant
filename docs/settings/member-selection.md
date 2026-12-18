@@ -25,9 +25,9 @@ builder.Map<OrderDto, Order>()
 - `Revision` explicitly requests convention mapping.
 - `LegacyCode` is intentionally ignored.
 
-`Explicit` leaves unmentioned members unchanged. The default
-[destination validation](unmapped-member-validation.md) still warns about
-unmapped members. Use `Ignore()` for intentional omissions.
+If you enable [destination validation](unmapped-member-validation.md),
+`Explicit` still reports unmapped members. Use `Ignore()` for intentional
+omissions.
 
 Conventions and `Auto()` require a warning-free implicit C# conversion. They
 prefer an exact, case-sensitive direct name and can use

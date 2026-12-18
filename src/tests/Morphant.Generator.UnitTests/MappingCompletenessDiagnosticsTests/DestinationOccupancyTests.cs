@@ -193,6 +193,7 @@ public partial class TestMapper : TypeMapper
 {
     protected override void Configure(MapperBuilder builder) =>
         builder.Map<Source, Destination>()
+            .UnmappedMemberValidation(UnmappedMemberValidation.Destination)
             .MemberSelection(MemberSelection.Explicit)
             {{construction}};
 }

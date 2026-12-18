@@ -3,9 +3,10 @@ namespace Morphant.Generator.UnitTests.MappingCompletenessDiagnosticsTests;
 [TestFixture]
 internal sealed class TupleTests
 {
-    [TestCase("(int Id, string? Name)")]
-    [TestCase("System.Tuple<int, string?>")]
-    public void Ignoring_a_constructor_argument_leaves_the_element_independently_configurable(string tuple)
+    [TestCase("(int Id, string? Name)", "Name")]
+    [TestCase("System.Tuple<int, string?>", "element #2 (Item2)")]
+    public void Ignoring_a_constructor_argument_leaves_the_element_independently_configurable(
+        string tuple, string element)
     {
         // lang=c#
         var source =
@@ -21,6 +22,7 @@ public partial class Mapper : TypeMapper
 {
     protected override void Configure(MapperBuilder builder) =>
         builder.Map<Source, {{tuple}}>()
+            .UnmappedMemberValidation(UnmappedMemberValidation.Destination)
             .MemberSelection(MemberSelection.Explicit)
             .Construct(_ => new(1, Ignore()));
 }
@@ -29,7 +31,8 @@ public partial class Mapper : TypeMapper
         Assert.That(result.CompilerWarningsAndErrors, Is.Empty);
         Assert.That(result.EffectiveDiagnostics.Select(diagnostic => diagnostic.Id),
             Is.EqualTo(new[] { "MORPH0048" }));
-        Assert.That(result.CompletenessDiagnostics.Single().GetMessage(), Does.Contain("element #2"));
+        Assert.That(result.CompletenessDiagnostics.Single().GetMessage(),
+            Does.Contain($"Destination member '{element}'"));
     }
 
     [Test]

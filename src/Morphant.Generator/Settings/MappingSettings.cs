@@ -207,6 +207,6 @@ internal readonly record struct EffectiveMappingSettings(
                 assemblySettings.UnmappedMemberValidation,
                 Values(static settings =>
                     settings.UnmappedMemberValidation),
-                UnmappedMemberValidationValue.Destination));
+                UnmappedMemberValidationValue.None));
     }
 }

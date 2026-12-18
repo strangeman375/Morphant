@@ -2,10 +2,10 @@
 
 ## Cause
 
-Morphant checks destination members by default, including when
-`MemberSelection` is `Explicit`. The mapping leaves the reported member
-unmapped. This check also covers members matched to parameters of the
-selected constructor. The warning does not change generated behavior.
+`UnmappedMemberValidation.Destination` or `Strict` is enabled and the
+mapping leaves the reported member unmapped. This check also covers
+members matched to parameters of the selected constructor. The warning
+does not change generated behavior.
 
 ## Fix
 

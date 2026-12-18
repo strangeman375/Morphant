@@ -86,8 +86,9 @@
   `ByConvention()` и `Auto()` в `Construct` и `Resolve`. Показать связь в
   IntelliSense и руководстве `Members` (5.1).
 - [ ] `NullSourceHandling.ReturnDestination` по умолчанию (8.1).
-- [ ] Включить `UnmappedMemberValidation.Destination` по умолчанию. Учесть
-  явный `Ignore()` параметра конструктора в `MORPH0048` для членов, которые
+- [-] Смену значения `UnmappedMemberValidation` по умолчанию отложить.
+  Сохранить `None` для всех пар (6.2).
+- [ ] Учесть явный `Ignore()` параметра конструктора в `MORPH0048` для членов, которые
   нельзя игнорировать в `Members`. Описать взаимодействие с
   `MemberSelection.Explicit` (6.2, 17.5).
 
@@ -131,7 +132,7 @@
   изменений, замену выбирает `Resolve` (7.1).
 - [ ] Провести [сквозную проверку документации](DOCUMENTATION_GUIDELINES.md#updating-and-publishing).
 - [ ] Changelog и инструкция миграции для всех ломающих изменений, включая
-  смену значений по умолчанию (6.2, 8.1) с настройками прежнего поведения;
+  смену `NullSourceHandling` по умолчанию (8.1) с настройкой прежнего поведения,
   версия 0.6.0 в метаданных пакета; правило выпуска: с первого patch после
   0.6.0 `PackageValidationBaselineVersion` — предыдущий выпуск той же линии
   (17.2).
@@ -148,7 +149,7 @@
 
 ### Этап 8. Enum
 
-- [ ] Обновить `ENUM_MAPPING_DESIGN.md` под решения ревью: 8.1, 6.2, 6.1, 1.1,
+- [ ] Обновить `ENUM_MAPPING_DESIGN.md` под решения ревью: 8.1, 6.1, 1.1,
   2.2, 13.1, 6.3, 11.1, 11.2; раздел руководства о модели `switch` и
   `MemberSelection` (15.1, 15.4, 17.4).
 - [ ] Enum без `Flags`: enum ↔ enum, string, integer; правила, конвенция,
