@@ -678,14 +678,13 @@ internal static class MemberDiagnosticAnalyzer
     {
         foreach (var rule in observation.Rules)
         {
+            var conditionalOmission = rule.Origin == MemberRuleOrigin.Ignore &&
+                SymbolEqualityComparer.Default.Equals(failure.OffendingSymbol, rule.DestinationMember);
+            var parameter = ConstructorInitializationMappingPlan.FindCorrespondingParameter(
+                rule, observation, mapping.ConstructorObservation?.SelectedConstructor);
             if (rule.InvalidReason != MemberRuleInvalidReason.None ||
-                !rule.Lifecycle.HasFlag(
-                    MemberLifecycleDependency.Result) ||
-                !(rule.IsRequired ||
-                  rule.Lifecycle.HasFlag(
-                      MemberLifecycleDependency.InitOnly) ||
-                  ConstructorInitializationMappingPlan.FindCorrespondingParameter(
-                      rule, observation, mapping.ConstructorObservation?.SelectedConstructor) is not null))
+                !conditionalOmission && (!rule.Lifecycle.HasFlag(MemberLifecycleDependency.Result) ||
+                    !(rule.IsRequired || rule.Lifecycle.HasFlag(MemberLifecycleDependency.InitOnly) || parameter is not null)))
             {
                 continue;
             }
@@ -718,8 +717,9 @@ internal static class MemberDiagnosticAnalyzer
                 primary,
                 additional.ToImmutable(),
                 "result-dependency",
-                ConstructorInitializationMappingPlan.FindCorrespondingParameter(
-                    rule, observation, mapping.ConstructorObservation?.SelectedConstructor) is { } parameter
+                conditionalOmission
+                    ? "whether to omit the argument depends on 'result' before the destination is created"
+                    : parameter is not null
                     ? ResultDependencyReason + $"; its value is required by constructor parameter '{parameter.Name}'"
                     : ResultDependencyReason,
                 paths,

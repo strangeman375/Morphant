@@ -13,7 +13,7 @@ internal static class MemberRecoveryPlanner
     private const string NullMembersMessage =
         "Members returned null or default.";
 
-    private const string MemberLifecycleMessage =
+    internal const string MemberLifecycleMessage =
         "This member cannot be assigned in this Create or Update case.";
 
     public static TypeMapperMappingModel Apply(

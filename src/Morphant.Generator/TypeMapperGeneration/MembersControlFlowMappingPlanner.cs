@@ -118,15 +118,28 @@ internal static class MembersControlFlowMappingPlanner
         if (hasResultDependentControlFlow ||
             CanConstructBeforeMembers(flatMappings.Values, members.Leaves.Values))
         {
-            if (!TryBuildResultDependentControlFlow(
+            if (TryBuildResultDependentControlFlow(
                     members,
                     mapping,
                     flatMappings,
                     compilation,
                     mapperType,
                     resultPolicy,
+                    hasResultDependentControlFlow,
                     cancellationToken,
                     out var resultDependentControlFlow))
+            {
+                return flatMappings.Values.First() with
+                {
+                    ControlFlow = resultDependentControlFlow,
+                    HelperMethodDeclarations = helperDeclarations.ToImmutable(),
+                    Failure = null
+                };
+            }
+
+            // An implicit argument may be omitted on only one branch. In that case
+            // the guard must run before construction, unless it needs the result.
+            if (hasResultDependentControlFlow)
             {
                 return mapping with
                 {
@@ -135,15 +148,6 @@ internal static class MembersControlFlowMappingPlanner
                         members)
                 };
             }
-
-            var resultRepresentative = flatMappings.Values.First();
-
-            return resultRepresentative with
-            {
-                ControlFlow = resultDependentControlFlow,
-                HelperMethodDeclarations = helperDeclarations.ToImmutable(),
-                Failure = null
-            };
         }
 
         TypeMapperControlFlowNode? BuildCreateLeaf(
@@ -251,7 +255,9 @@ internal static class MembersControlFlowMappingPlanner
                     {
                         Lifecycle = rule.Lifecycle | MemberLifecycleDependency.Result,
                         ResultDependencyOrigin = rule.ResultDependencyOrigin ?? dependencyOrigin
-                    } : rule).ToImmutableArray(),
+                    } : rule.Origin == MemberRuleOrigin.Ignore
+                        ? rule with { ResultDependencyOrigin = rule.ResultDependencyOrigin ?? dependencyOrigin }
+                        : rule).ToImmutableArray(),
                 RequiredObligations = plan.Observation.RequiredObligations.AddRange(
                     plan.Observation.Rules.Where(rule => rule.IsRequired && configured.Contains(rule.DestinationMember.Name))
                         .Select(rule => rule.DestinationMember)).Distinct(SymbolEqualityComparer.Default).ToImmutableArray()
@@ -414,6 +420,7 @@ internal static class MembersControlFlowMappingPlanner
         CSharpCompilation compilation,
         INamedTypeSymbol mapperType,
         ResultPolicyKind? resultPolicy,
+        bool requiresResult,
         CancellationToken cancellationToken,
         out TypeMapperControlFlowMappingModel controlFlow)
     {
@@ -534,13 +541,12 @@ internal static class MembersControlFlowMappingPlanner
                 continue;
             }
 
-            if ((preCreationBlocker.Key is null &&
-                 !AreEquivalentConstruction(
-                     selectedCreate!,
-                     preparedCreate)) ||
-                !AreEquivalentConstruction(
-                    selectedUpdate!,
-                    preparedUpdate))
+            if (preCreationBlocker.Key is null)
+            {
+                selectedCreate = MergeConstruction(selectedCreate!, preparedCreate, requiresResult, create: true);
+            }
+            selectedUpdate = MergeConstruction(selectedUpdate, preparedUpdate, requiresResult, create: false);
+            if (selectedCreate is null || selectedUpdate is null)
             {
                 controlFlow = null!;
                 return false;
@@ -801,10 +807,15 @@ internal static class MembersControlFlowMappingPlanner
                 ? KeepPendingMembers(continuation, pendingNames) : null
         };
 
-    private static bool AreEquivalentConstruction(
+    private static TypeMapperControlFlowNode? MergeConstruction(
         TypeMapperControlFlowNode left,
-        TypeMapperControlFlowNode right)
+        TypeMapperControlFlowNode right,
+        bool requiresResult,
+        bool create)
     {
+        TypeMapperControlFlowNode? Merge(TypeMapperControlFlowNode a, TypeMapperControlFlowNode b) =>
+            MergeConstruction(a, b, requiresResult, create);
+
         if (!left.Locals.SequenceEqual(right.Locals) ||
             !StringComparer.Ordinal.Equals(
                 left.Condition,
@@ -825,28 +836,30 @@ internal static class MembersControlFlowMappingPlanner
             left.SwitchCanPassUnmatchedValue !=
                 right.SwitchCanPassUnmatchedValue)
         {
-            return false;
+            return null;
         }
 
         if (left.Leaf.HasValue || right.Leaf.HasValue)
         {
-            return left.Leaf.HasValue &&
-                   right.Leaf.HasValue &&
-                   AreEquivalentConstructionLeaf(
-                       left.Leaf.Value,
-                       right.Leaf.Value);
+            if (left.Leaf is not { } a || right.Leaf is not { } b) return null;
+            if (AreEquivalentConstructionLeaf(a, b)) return left;
+            if (!requiresResult) return null;
+
+            // Resolve can construct on one path and reuse the previous object on
+            // another. Only the construction that depends on its own result fails.
+            if (a.CreateFailure is { Reason: MappingFailureReason.MemberLifecycleInvalid }) return left;
+            var cycle = FindConditionalOmission(a, b, create) ?? FindConditionalOmission(b, a, create);
+            return cycle is null ? null : left with { Leaf = cycle };
         }
 
         if (left.EvaluationContinuation is not null ||
             right.EvaluationContinuation is not null)
         {
-            return left.EvaluationContinuation is
-                       { } leftEvaluation &&
-                   right.EvaluationContinuation is
-                       { } rightEvaluation &&
-                   AreEquivalentConstruction(
-                       leftEvaluation,
-                       rightEvaluation);
+            return left.EvaluationContinuation is { } first &&
+                   right.EvaluationContinuation is { } second &&
+                   Merge(first, second) is { } next
+                ? left with { EvaluationContinuation = next }
+                : null;
         }
 
         if (left.SwitchExpression is not null)
@@ -855,9 +868,10 @@ internal static class MembersControlFlowMappingPlanner
                 left.SwitchSections.Length !=
                     right.SwitchSections.Length)
             {
-                return false;
+                return null;
             }
 
+            var sections = left.SwitchSections.ToBuilder();
             for (var index = 0;
                  index < left.SwitchSections.Length;
                  index++)
@@ -868,38 +882,75 @@ internal static class MembersControlFlowMappingPlanner
                 if (!leftSection.Labels.SequenceEqual(
                         rightSection.Labels,
                         StringComparer.Ordinal) ||
-                    !AreEquivalentConstruction(
-                        leftSection.Branch,
-                        rightSection.Branch))
+                    Merge(leftSection.Branch, rightSection.Branch) is not { } branch)
                 {
-                    return false;
+                    return null;
                 }
+                sections[index] = leftSection with { Branch = branch };
             }
 
-            return left.SwitchContinuation is null
-                ? right.SwitchContinuation is null
-                : right.SwitchContinuation is
-                    { } rightContinuation &&
-                  AreEquivalentConstruction(
-                      left.SwitchContinuation,
-                      rightContinuation);
+            TypeMapperControlFlowNode? continuation = null;
+            if (left.SwitchContinuation is not null || right.SwitchContinuation is not null)
+            {
+                if (left.SwitchContinuation is not { } first ||
+                    right.SwitchContinuation is not { } second ||
+                    (continuation = Merge(first, second)) is null) return null;
+            }
+            return left with { SwitchSections = sections.ToImmutable(), SwitchContinuation = continuation };
         }
 
         if (left.Condition is not null)
         {
-            return right.Condition is not null &&
-                   AreEquivalentConstruction(
-                       left.WhenTrue!,
-                       right.WhenTrue!) &&
-                   AreEquivalentConstruction(
-                       left.WhenFalse!,
-                       right.WhenFalse!);
+            return Merge(left.WhenTrue!, right.WhenTrue!) is { } whenTrue &&
+                   Merge(left.WhenFalse!, right.WhenFalse!) is { } whenFalse
+                ? left with { WhenTrue = whenTrue, WhenFalse = whenFalse }
+                : null;
         }
 
-        return right.Leaf is null &&
-               right.EvaluationContinuation is null &&
-               right.SwitchExpression is null &&
-               right.Condition is null;
+        return left;
+    }
+
+    private static TypeMapperMappingModel? FindConditionalOmission(
+        TypeMapperMappingModel omitted,
+        TypeMapperMappingModel supplied,
+        bool create)
+    {
+        if (omitted.MemberObservation is not { } members ||
+            supplied.CreateConstructor is not { } constructor) return null;
+
+        foreach (var rule in members.Rules)
+        {
+            if (rule is not { Origin: MemberRuleOrigin.Ignore, ResultDependencyOrigin: not null })
+                continue;
+
+            var name = constructor.TupleConstruction is not null
+                ? rule.DestinationMember.Name
+                : ConstructorInitializationMappingPlan.FindCorrespondingParameter(
+                    rule, members, supplied.ConstructorObservation?.SelectedConstructor)?.Name;
+            bool SuppliesArgument(TypeMapperConstructorArgumentMappingModel argument) =>
+                argument.ParameterName == name && argument.RuleOrigin != ConstructorParameterRuleOrigin.Ignore;
+            if (!constructor.Arguments.Any(SuppliesArgument) ||
+                omitted.CreateConstructor is { } other && other.Arguments.Any(SuppliesArgument)) continue;
+
+            var paths = create ? MappingExecutionPathSet.NoPrevious : MappingExecutionPathSet.UpdateWithPrevious;
+            var failure = MappingFailureObservation.Create(
+                omitted.AnalysisContext,
+                MappingFailureReason.MemberLifecycleInvalid,
+                MemberRecoveryPlanner.MemberLifecycleMessage,
+                MappingObservationOriginKind.Member,
+                new MappingAffectedPath(paths, MappingPlanPhase.Members, rule.OriginNode),
+                rule.OriginNode,
+                rule.SourceMapper,
+                offendingSymbol: rule.DestinationMember);
+            return supplied with
+            {
+                MemberObservation = members,
+                CreateFailure = failure,
+                UpdateFailure = create ? null : failure
+            };
+        }
+
+        return null;
     }
 
     private static bool AreEquivalentConstructionLeaf(
