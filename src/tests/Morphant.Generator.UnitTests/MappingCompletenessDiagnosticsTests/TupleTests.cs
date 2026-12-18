@@ -4,6 +4,7 @@ namespace Morphant.Generator.UnitTests.MappingCompletenessDiagnosticsTests;
 internal sealed class TupleTests
 {
     [TestCase("(int Id, string? Name)", "Name")]
+    [TestCase("(int Id, string? Name)?", "Name")]
     [TestCase("System.Tuple<int, string?>", "element #2 (Item2)")]
     public void Ignoring_a_constructor_argument_leaves_the_element_independently_configurable(
         string tuple, string element)

@@ -205,6 +205,52 @@ public partial class TestMapper : TypeMapper
         Assert.That(result.CompletenessDiagnostics.Single().GetMessage(), Does.Contain("Destination.Name"));
     }
 
+    [TestCase("Destination")]
+    [TestCase("Destination?")]
+    public void Ignoring_struct_parameters_covers_only_members_without_a_writable_rule(
+        string destination)
+    {
+        // lang=c#
+        var source =
+$$"""
+#nullable enable
+#pragma warning disable CS1591
+using Morphant;
+
+public sealed class Source { }
+public struct Destination
+{
+    public Destination(int id, string name = "", string note = "")
+    {
+        Id = id;
+        Name = name;
+        Note = note;
+    }
+
+    public int Id { get; }
+    public string Name { get; set; }
+    public string Note { get; }
+}
+
+[MorphantMapper]
+public partial class TestMapper : TypeMapper
+{
+    protected override void Configure(MapperBuilder builder) =>
+        builder.Map<Source, {{destination}}>()
+            .UnmappedMemberValidation(UnmappedMemberValidation.Destination)
+            .Construct(_ => new(1, Ignore(), Ignore()));
+}
+""";
+        var result = MappingCompletenessDiagnosticsGeneratorTest.Run(source);
+        Assert.That(result.CompilerWarningsAndErrors, Is.Empty);
+        var diagnostic = result.EffectiveDiagnostics.Single();
+        Assert.That(diagnostic.Id, Is.EqualTo("MORPH0048"));
+        Assert.That(diagnostic.GetMessage(), Is.EqualTo(
+            $"Destination member 'Destination.Name' is not mapped by mapping 'Source -> {destination}'."));
+        Assert.That(MappingCompletenessDiagnosticsGeneratorTest.SourceText(diagnostic.Location),
+            Is.EqualTo(destination));
+    }
+
     [TestCase("Destination", ".Construct(_ => new(Auto()))")]
     [TestCase("(int Id, string? Name)", ".Construct(_ => new(1, Auto()))")]
     public void Ignoring_automatic_arguments_does_not_count_as_reading_the_source(
