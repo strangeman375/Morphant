@@ -3,6 +3,43 @@ namespace Morphant.Generator.UnitTests.CallbackDiagnosticsTests;
 [TestFixture]
 internal sealed class TransferFailureTests
 {
+    [TestCase("Auto(), Auto()")]
+    [TestCase("ByConvention()")]
+    public void Ignoring_an_automatic_tuple_element_preserves_nullability_checks(
+        string arguments)
+    {
+        // lang=c#
+        var source =
+$$"""
+#nullable enable
+#pragma warning disable CS1591
+using Morphant;
+
+public sealed class Source
+{
+    public int Id => 1;
+    public string Name => "value";
+}
+
+[MorphantMapper]
+public partial class TestMapper : TypeMapper
+{
+    protected override void Configure(MapperBuilder builder) =>
+        builder.Map<Source, (int Id, string Name)>()
+            .Construct(_ => new({{arguments}}))
+            .Members(_ => new() { Name = Ignore() });
+}
+""";
+        var result = CallbackDiagnosticsGeneratorTest.Run(source);
+        var diagnostic = result.EffectiveDiagnostics.Single();
+        Assert.That(diagnostic.Id, Is.EqualTo("MORPH0030"));
+        Assert.That(CallbackDiagnosticsGeneratorTest.SourceText(diagnostic.Location),
+            Is.EqualTo($"_ => new({arguments})"));
+        Assert.That(diagnostic.GetMessage(), Does.EndWith(
+            "the generated mapping reports compiler diagnostic 'CS8619'."));
+        Assert.That(result.CompilerWarningsAndErrors, Is.Empty);
+    }
+
     [Test]
     public void Does_not_treat_named_argument_labels_as_captured_parameters()
     {

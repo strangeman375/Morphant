@@ -280,11 +280,19 @@ public partial class TestMapper : TypeMapper
             .Members(_ => new() { Name = Ignore() });
 }
 """;
-        var result = MappingCompletenessDiagnosticsGeneratorTest.Run(source);
-        Assert.That(result.CompilerWarningsAndErrors, Is.Empty);
-        Assert.That(result.EffectiveDiagnostics.Select(diagnostic => diagnostic.Id),
+        var mappedSource = source.Replace("Name = Ignore()", "Name = Auto()");
+        var mapped = MappingCompletenessDiagnosticsGeneratorTest.Run(mappedSource);
+        var ignored = MappingCompletenessDiagnosticsGeneratorTest.Run(source, driver: mapped.Driver);
+        var restored = MappingCompletenessDiagnosticsGeneratorTest.Run(mappedSource, driver: ignored.Driver);
+
+        Assert.That(mapped.EffectiveDiagnostics, Is.Empty);
+        Assert.That(mapped.CompilerWarningsAndErrors, Is.Empty);
+        Assert.That(ignored.CompilerWarningsAndErrors, Is.Empty);
+        Assert.That(ignored.EffectiveDiagnostics.Select(diagnostic => diagnostic.Id),
             Is.EqualTo(new[] { "MORPH0047" }));
-        Assert.That(result.CompletenessDiagnostics.Single().GetMessage(), Does.Contain("Source.Name"));
+        Assert.That(ignored.CompletenessDiagnostics.Single().GetMessage(), Does.Contain("Source.Name"));
+        Assert.That(restored.EffectiveDiagnostics, Is.Empty);
+        Assert.That(restored.CompilerWarningsAndErrors, Is.Empty);
     }
 
     [Test]
