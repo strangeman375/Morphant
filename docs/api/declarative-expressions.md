@@ -8,9 +8,9 @@ describe a mapping rule; they are not runtime methods for application code.
 | Call | Use |
 |---|---|
 | `ByConvention()` | Select a constructor by convention; optional overrides can follow |
-| `Auto()` | Apply convention mapping to the inferred target |
+| `Auto()` | Request a value for the inferred target, even for an optional argument |
 | `Auto<T>()` | Apply convention mapping to target type `T` |
-| `Ignore()` | Skip the member or argument, including a member's [matching automatic argument](members.md#constructor-parameters) |
+| `Ignore()` | Skip the member or argument. A member also skips its [matching implicit argument](members.md#constructor-parameters) |
 | `Ignore<T>()` | Apply the same rule to a target of type `T` |
 | `Value<T>(value)` | Use `value` with the exact target type `T` |
 

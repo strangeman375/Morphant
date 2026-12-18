@@ -13,8 +13,9 @@ those rules alone do not produce this diagnostic.
 A value required during construction cannot read `result` before the
 destination exists. This occurs when an automatic constructor argument depends
 on a member value or condition that itself needs `result`, or when an
-initializer needs the not-yet-created destination. The diagnostic identifies
-the affected rule and operations.
+initializer needs the not-yet-created destination. The same cycle occurs
+if a condition on `result` decides whether to omit an implicit argument
+with `Ignore()`. The diagnostic identifies the affected rule and operations.
 
 ## Fix
 

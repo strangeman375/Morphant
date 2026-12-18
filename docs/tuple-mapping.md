@@ -101,6 +101,11 @@ Member expressions that read `result` see the initial tuple, before element
 assignments.
 
 Automatic arguments follow the [constructor and member rules](api/members.md#constructor-parameters).
+For `(int Id, string? Name)` with `Name = Ignore()`, `new(ByConvention())`
+uses `null` for the name. An explicit `new(source.Id, Auto())` still requests
+`source.Name`. For `Tuple<int, string?>` the second element has no semantic
+name. If `Item2` is ignored, supply a value or write `new(source.Id, Ignore())`
+to use `null`.
 
 When construction supplies an element and `Members` maps it with `Map`, the
 supplied value is passed to nested Update. The returned value becomes the final

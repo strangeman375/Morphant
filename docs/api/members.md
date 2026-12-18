@@ -39,7 +39,7 @@ one destination method, but not with `Convert`.
 
 ## Constructor parameters
 
-Explicit constructor arguments and explicit member rules are independent:
+An explicit constructor value and an explicit member value are independent.
 
 ```csharp
 builder.Map<Source, Destination>()
@@ -50,25 +50,32 @@ builder.Map<Source, Destination>()
 Construction evaluates `FromConstruct` and member initialization evaluates
 `Normalize`. Identical expressions written in both places also run twice.
 
-When Morphant supplies an argument automatically, the matching member rule
-also controls that argument.
+For an automatic argument, Morphant first looks for a matching member
+value available before construction. It passes that value once and skips
+the ordinary setter. If the member is ignored, the parameter rule decides
+what happens.
 
-| Constructor argument | Relationship to a matching member rule |
+| Constructor argument | With `Name = Ignore()` in `Members` |
 |---|---|
-| Explicit value | The argument and explicit member rule are evaluated independently |
-| Automatic value (`Auto()`, `ByConvention()` or automatic constructor selection) | Morphant passes the member value once and skips the ordinary setter |
-| Omitted optional argument | The parameter keeps its default value |
+| Automatic selection or `ByConvention()` without an override for `name` | Skip the argument without reading the source |
+| Explicit `Auto()` for `name`, including a `ByConvention()` override | Look up the value by parameter convention, even for an optional parameter |
+| Explicit value such as `source.RawName` | Pass the supplied value |
+| `Ignore()` for `name` or an omitted optional argument | Keep the constructor default |
 
 Automatic arguments match member names exactly first, then by a unique
 case-insensitive match. A rule supplying an argument must be usable before
 construction.
 
-`Name = Ignore()` skips both the member assignment and the automatic
-argument for `name`. Morphant omits optional and `params` arguments.
-A required argument makes that constructor inapplicable. To supply it,
-pass an explicit value in `Construct` or `Resolve`, or remove `Ignore()`.
-An ignored automatic tuple element gets its type's default value, subject
-to nullability checks.
+For example, with `Destination(int id, string name = "initial")`,
+`.Construct(s => new(s.Id, Auto()))` and `Name = Ignore()` read `s.Name`
+on creation and leave the name unchanged on reuse. A missing value for
+the explicit `Auto()` produces [MORPH0037](../diagnostics/MORPH0037.md).
+Use `new(s.Id, Ignore())` to skip the read and keep `"initial"`.
+
+Only optional and `params` arguments can be omitted. Omitting a required
+argument makes the constructor inapplicable. [Tuple elements](../tuple-mapping.md)
+keep their positions and receive their type's default value when skipped,
+subject to nullability checks.
 
 An unmentioned or ignored member keeps its explicit constructor value.
 An explicit member value or `Auto()` still applies after an explicit

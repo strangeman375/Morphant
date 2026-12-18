@@ -25,6 +25,12 @@ rules count according to their actual use. Use `Ignore()` in
 [`Members`](../api/members.md#constructor-parameters) to mark a destination
 member as intentionally unmapped.
 
+Participation in one reachable branch of any enabled operation is enough.
+This includes a constructor called by [`Resolve`](../api/resolve.md) when
+Update replaces an existing destination. In Create, a guard such as
+`source.Enabled && previous.HasValue` reads `Enabled`, but a nested Update
+inside that branch cannot run and does not cover its target.
+
 For a struct `S`, destination validation checks the same members for `S`
 and `S?`. A [standalone `Update`](../nested-mapping.md#read-only-members)
 such as `Update(source.Child, members.Child)` covers `Child` even if its

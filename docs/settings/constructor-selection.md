@@ -54,7 +54,9 @@ named parameters; the remaining parameters are matched automatically.
 For an automatic parameter, a corresponding
 [`Members` rule](../api/members.md#constructor-parameters) available before
 construction supplies the argument value and is also considered when checking
-constructor applicability. Explicit parameter values remain independent.
+constructor applicability. A member's `Ignore()` skips an implicit argument.
+Overriding the parameter with `Auto()` still requests its value by convention.
+Explicit parameter values remain independent.
 
 An explicitly named constructor, `ConstructUsing` or `ResolveUsing` ignores
 this setting. For `Convert`, see [setting applicability](README.md#applicability).

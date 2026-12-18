@@ -5,8 +5,8 @@
 The configured `ConstructorSelection` cannot choose one callable constructor.
 The reason may be a missing parameterless constructor, several candidates, a
 tie, or a required parameter with no compatible source or configured value.
-`Ignore()` on the matching member also prevents automatic mapping of the
-parameter.
+`Ignore()` on the matching member skips an implicit argument. A required
+parameter then needs an explicit rule, such as `Auto()` or a source expression.
 The diagnostic message gives the exact reason.
 
 ## Fix

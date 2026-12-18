@@ -24,13 +24,15 @@ See [current limitations](docs/limitations.md) for features not yet included.
   an existing child passed to a nested Update. Create still returns the
   destination type's default value.
 - [`Ignore()` in `Members`](docs/api/members.md#constructor-parameters)
-  also skips a matching automatic constructor argument, including `Auto()`
-  and `ByConvention()`. Ignored automatic tuple elements receive their
-  default values on creation.
+  skips the matching implicit constructor argument, including unmodified
+  arguments of `ByConvention()`. An explicit parameter `Auto()` still
+  requests a value. Ignored implicit tuple elements receive their default
+  values on creation.
 - With [destination validation](docs/settings/unmapped-member-validation.md)
   enabled, ignoring a constructor parameter covers a matching member only
-  when it cannot be ignored independently in `Members`. Validation remains
-  opt-in.
+  when it cannot be ignored independently in `Members`. Validation counts
+  reachable member rules, nested updates and replacements selected by
+  `Resolve`. It remains opt-in.
 - Nested calls from the DSL and `context.Mapper` use the executing mapper's
   exact pairs, including inherited implementations. Only external nested pairs
   require a DI registration. See [runtime lookup](docs/runtime-dispatch.md).
@@ -93,11 +95,12 @@ To restore the previous behavior for null sources, set
 `NullSourceHandling.ReturnNull` on the mapping or mapper, or set
 `MorphantNullSourceHandling` to `ReturnNull` in the project.
 
-If `Name = Ignore()` should preserve the existing name on Update but
-construction needs a name, supply it explicitly with
-`.Construct(source => new(source.Name))` or the corresponding `Resolve`
-expression. Without an explicit value, a required parameter makes that
-constructor inapplicable.
+To preserve an existing name on Update and read `source.Name` during
+construction, combine `Name = Ignore()` with `.Construct(_ => new(Auto()))`
+or the corresponding `Resolve` expression. If the getter should never run,
+omit the optional argument or use `Ignore()` for the parameter too.
+An omission that changes the selected overload now produces
+[`MORPH0037`](docs/diagnostics/MORPH0037.md).
 
 Derive mappers from `TypeMapper`. Replace `TypeMapper<OrderMapper>` with
 `TypeMapper`, and remove the self-type parameter and its recursive constraint
