@@ -86,8 +86,8 @@
   конструктора и для `ByConvention()` и `Auto()` в `Construct` и `Resolve`.
   Связь описана в IntelliSense и руководстве `Members` (5.1). `ceb953b2`
 - [x] `NullSourceHandling.ReturnDestination` по умолчанию (8.1). `89269f6f`
-- [-] Сохранить `UnmappedMemberValidation.None` для всех пар. Польза
-  `Destination` по умолчанию требует отдельной оценки (6.2). `b5266bb5`
+- [x] Сохранить `UnmappedMemberValidation.None` по умолчанию для всех пар.
+  Проверку можно включить сразу для всего проекта (6.2). `b5266bb5`
 - [x] Явный `Ignore()` параметра конструктора снимает `MORPH0048` для
   связанного члена, если его нельзя игнорировать в `Members`. Описано
   взаимодействие с `MemberSelection.Explicit` (6.2, 17.5). `047a3de6`
