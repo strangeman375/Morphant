@@ -63,11 +63,11 @@ public partial class TestMapper : TypeMapper
     [TestCase("struct", "Destination", "Auto()", "previous.HasValue")]
     [TestCase("struct", "Destination?", "Auto()", "previous.HasValue")]
     [TestCase("class", "Destination", "source.Id", "previous.HasValue")]
-    [TestCase("class", "Destination", "source.Id", "previous.TryGetValue(out _)")]
+    [TestCase("class", "Destination", "source.Id", "previous.TryGetValue(out var current)", "current")]
     [TestCase("class", "Destination", "source.Id", "context.Operation == MappingOperation.Update")]
     [TestCase("class", "Destination", "Auto()", "context.Operation == MappingOperation.Update")]
     public void Resolve_counts_constructor_arguments_only_when_replacing(
-        string kind, string destination, string argument, string reuse)
+        string kind, string destination, string argument, string reuse, string existing = "previous.Value")
     {
         // lang=c#
         var source =
@@ -109,7 +109,7 @@ public partial class TestMapper : TypeMapper
 """;
         var replaced = MappingCompletenessDiagnosticsGeneratorTest.Run(source);
         var reused = MappingCompletenessDiagnosticsGeneratorTest.Run(source.Replace(
-            "return new(", $"if ({reuse}) return previous.Value; return new("), driver: replaced.Driver);
+            "return new(", $"if ({reuse}) return {existing}; return new("), driver: replaced.Driver);
 
         Assert.That(replaced.CompilerWarningsAndErrors, Is.Empty);
         var missing = replaced.EffectiveDiagnostics.Single();
