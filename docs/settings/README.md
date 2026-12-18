@@ -12,7 +12,7 @@ source/destination mapping.
 | [`MemberSelection`](member-selection.md) | `Auto` | `MorphantMemberSelection` |
 | [`Flattening`](flattening.md) | `Auto` | `MorphantFlattening` |
 | [`ConstructorSelection`](constructor-selection.md) | `Unambiguous` | `MorphantConstructorSelection` |
-| [`UnmappedMemberValidation`](unmapped-member-validation.md) | `None` | `MorphantUnmappedMemberValidation` |
+| [`UnmappedMemberValidation`](unmapped-member-validation.md) | `Destination` | `MorphantUnmappedMemberValidation` |
 
 ## Assembly defaults
 

@@ -1,7 +1,9 @@
 # Unmapped member validation
 
 `UnmappedMemberValidation` reports supported members omitted from the final
-declarative mapping. Its default is `None`.
+declarative mapping. Its default is `Destination`, including when
+[`MemberSelection.Explicit`](member-selection.md) disables automatic member
+mapping. Choose `Source` or `Strict` to check unused source members.
 
 | Value | Validation |
 |---|---|

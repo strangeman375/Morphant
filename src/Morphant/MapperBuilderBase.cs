@@ -104,7 +104,7 @@ public abstract class MapperBuilderBase<TBuilder>
     /// <param name="unmappedMemberValidation">
     /// The compile-time constant policy.
     /// <see cref="Morphant.UnmappedMemberValidation.Default"/> inherits the
-    /// setting; the fallback is <see cref="Morphant.UnmappedMemberValidation.None"/>.
+    /// setting. The fallback is <see cref="Morphant.UnmappedMemberValidation.Destination"/>.
     /// </param>
     /// <seealso href="https://github.com/strangeman375/Morphant/blob/main/docs/settings/unmapped-member-validation.md"/>
     public TBuilder UnmappedMemberValidation(

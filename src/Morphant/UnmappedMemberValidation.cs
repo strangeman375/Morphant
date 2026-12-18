@@ -6,7 +6,7 @@ namespace Morphant;
 public enum UnmappedMemberValidation
 {
     /// <summary>
-    /// Inherits the setting. The fallback is <see cref="None"/>.
+    /// Inherits the setting. The fallback is <see cref="Destination"/>.
     /// </summary>
     Default = 0,
 

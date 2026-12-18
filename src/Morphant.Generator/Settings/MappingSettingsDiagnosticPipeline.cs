@@ -281,7 +281,7 @@ internal static class MappingSettingsDiagnosticPipeline
             pair,
             mapper,
             assemblySettings.UnmappedMemberValidation,
-            UnmappedMemberValidationValue.None,
+            UnmappedMemberValidationValue.Destination,
             static settings => settings.UnmappedMemberValidation,
             compositionReliable);
 
