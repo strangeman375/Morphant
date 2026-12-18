@@ -126,6 +126,11 @@ generated-source expectations. Follow the general principles in
 
 ## Diagnostics and failure isolation
 
+- Unmapped member validation is opt-in. With `Destination` or `Strict`,
+  a selected constructor parameter's explicit `Ignore()` covers a uniquely
+  matched member only if the member cannot itself be assigned `Ignore()`.
+  This includes read-only targets of standalone nested Update. Mere omission
+  of an optional or `params` argument does not count as coverage.
 - Runtime reflection is unsupported. Diagnose polymorphic relationships that
   cannot be established at generation time.
 - Diagnostics are part of the public contract. When C# can declare an
@@ -334,6 +339,10 @@ generated-source expectations. Follow the general principles in
 
 ## Generated control flow and runtime helpers
 
+- Handle null sources before destination checks or dispatch in declarative
+  mappings. The default `ReturnDestination` returns the destination on
+  Update and the destination type's default on Create, including nested
+  calls. Preserve explicit policies and let `Convert` handle nulls itself.
 - Private generated helpers take only parameters required by their bodies or
   calls to other helpers. Preserve interface signatures and parameter uses in
   user code, including `nameof`.

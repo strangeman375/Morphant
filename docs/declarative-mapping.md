@@ -74,11 +74,13 @@ builder.Map<OrderDto, Order>()
     });
 ```
 
+A member rule also applies to a [matching automatic constructor argument](api/members.md#constructor-parameters).
+
 | Rule | Meaning |
 |---|---|
 | Ordinary expression | Use that value |
 | [`Auto()`](api/declarative-expressions.md) | Apply exact-name convention to this member |
-| [`Ignore()`](api/declarative-expressions.md) | Leave this member unchanged |
+| [`Ignore()`](api/declarative-expressions.md) | Skip the member and its automatic argument |
 | [`Map(...)`](api/declarative-expressions.md) | Run an explicit nested mapping |
 | [`Value<T>(value)`](api/declarative-expressions.md) | Pin the exact receiving type |
 

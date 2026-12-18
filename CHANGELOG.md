@@ -19,6 +19,18 @@ See [current limitations](docs/limitations.md) for features not yet included.
 
 ### Changed
 
+- [Null source handling](docs/settings/null-handling.md) now defaults to
+  `ReturnDestination`. Update preserves the supplied destination, including
+  an existing child passed to a nested Update. Create still returns the
+  destination type's default value.
+- [`Ignore()` in `Members`](docs/api/members.md#constructor-parameters)
+  also skips a matching automatic constructor argument, including `Auto()`
+  and `ByConvention()`. Ignored automatic tuple elements receive their
+  default values on creation.
+- With [destination validation](docs/settings/unmapped-member-validation.md)
+  enabled, ignoring a constructor parameter covers a matching member only
+  when it cannot be ignored independently in `Members`. Validation remains
+  opt-in.
 - Nested calls from the DSL and `context.Mapper` use the executing mapper's
   exact pairs, including inherited implementations. Only external nested pairs
   require a DI registration. See [runtime lookup](docs/runtime-dispatch.md).
@@ -67,6 +79,16 @@ See [current limitations](docs/limitations.md) for features not yet included.
   including selectors inherited through `IncludeBase` or chained after `Members`.
 
 ### Migrating from 0.5
+
+To restore the previous behavior for null sources, set
+`NullSourceHandling.ReturnNull` on the mapping or mapper, or set
+`MorphantNullSourceHandling` to `ReturnNull` in the project.
+
+If `Name = Ignore()` should preserve the existing name on Update but
+construction needs a name, supply it explicitly with
+`.Construct(source => new(source.Name))` or the corresponding `Resolve`
+expression. Without an explicit value, a required parameter makes that
+constructor inapplicable.
 
 Derive mappers from `TypeMapper`. Replace `TypeMapper<OrderMapper>` with
 `TypeMapper`, and remove the self-type parameter and its recursive constraint

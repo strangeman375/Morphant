@@ -55,10 +55,13 @@ see [Tuple Update](tuple-mapping.md#update).
 
 ## Null values
 
-[`NullSourceHandling`](settings/null-handling.md) is applied first. For Update,
-`NullDestinationHandling.Create` treats a null destination as unavailable and
-uses the creation rules. The operation exposed by `MappingContext.Operation`
-remains Update.
+With a null source, Create returns the default value of the destination type
+and Update returns the supplied destination. Change this behavior with
+[`NullSourceHandling`](settings/null-handling.md).
+
+When the source is available, `NullDestinationHandling.Create` treats a null
+Update destination as unavailable and uses the creation rules. The operation
+exposed by `MappingContext.Operation` remains Update.
 
 [`MappingMode`](settings/mapping-mode.md) controls whether Create and Update
 may be called.

@@ -50,8 +50,12 @@ a child prepared by the constructor or factory is passed to nested Update.
 For constructor arguments during Update with an existing outer destination,
 the corresponding readable member supplies the current value.
 
+With a null source, nested Update returns the current child by default.
+Set [`NullSourceHandling.ReturnNull`](settings/null-handling.md#null-source)
+on the child mapping to clear a nullable child.
+
 An available current value is passed to nested Update even when it is `null`.
-That mapping applies its own
+With a non-null source, that mapping applies its own
 [`NullDestinationHandling`](settings/null-handling.md#null-update-destination),
 and its operation remains Update.
 
