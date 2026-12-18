@@ -3,7 +3,7 @@ namespace Morphant.Generator.UnitTests.ConstructionAndMembersUsageTests.Tuples;
 internal sealed partial class TuplesTests
 {
     [Test]
-    [Description("An ignored member supplies the default even when construction explicitly requests Auto.")]
+    [Description("An explicit Auto reads a named element during construction and Ignore preserves it on reuse.")]
     public void ValueTupleWithIgnoredAutomaticElement()
     {
         // lang=c#
@@ -20,6 +20,7 @@ namespace TestCase
     public sealed class Source
     {
         public int Id => 7;
+        public string Name => "read on creation";
         public int Item1 => 7;
         public string FromConstruct() => "from constructor";
         public string FromMembers() => "from members";
@@ -71,7 +72,7 @@ namespace TestCase
                 return default!;
             }
 
-            return __Create();
+            return __Create(source);
         }
 
         /// <inheritdoc/>
@@ -88,11 +89,12 @@ namespace TestCase
             return __Update(destination);
         }
 
-        private (int Id, string? Name) __Create()
+        private (int Id, string? Name) __Create(
+            global::TestCase.Source source)
         {
             return (
                 Id: 7,
-                Name: default(string?));
+                Name: source.Name);
         }
 
         private (int Id, string? Name) __Update(

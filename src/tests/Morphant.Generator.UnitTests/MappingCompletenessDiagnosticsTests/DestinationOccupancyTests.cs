@@ -298,10 +298,10 @@ public partial class TestMapper : TypeMapper
             Is.All.EqualTo(destination));
     }
 
-    [TestCase("Destination", ".Construct(_ => new(Auto()))")]
-    [TestCase("(int Id, string? Name)", ".Construct(_ => new(1, Auto()))")]
-    public void Ignoring_automatic_arguments_does_not_count_as_reading_the_source(
-        string destination, string construction)
+    [TestCase("Destination", "Auto()", "ByConvention()")]
+    [TestCase("(int Id, string? Name)", "1, Auto()", "ByConvention(), new() { Id = 1 }")]
+    public void Only_explicit_Auto_reads_the_source_when_the_member_is_ignored(
+        string destination, string request, string implicitArguments)
     {
         // lang=c#
         var source =
@@ -323,11 +323,11 @@ public partial class TestMapper : TypeMapper
     protected override void Configure(MapperBuilder builder) =>
         builder.Map<Source, {{destination}}>()
             .UnmappedMemberValidation(UnmappedMemberValidation.Strict)
-            {{construction}}
+            .Construct(_ => new({{implicitArguments}}))
             .Members(_ => new() { Name = Ignore() });
 }
 """;
-        var mappedSource = source.Replace("Name = Ignore()", "Name = Auto()");
+        var mappedSource = source.Replace(implicitArguments, request);
         var mapped = MappingCompletenessDiagnosticsGeneratorTest.Run(mappedSource);
         var ignored = MappingCompletenessDiagnosticsGeneratorTest.Run(source, driver: mapped.Driver);
         var restored = MappingCompletenessDiagnosticsGeneratorTest.Run(mappedSource, driver: ignored.Driver);

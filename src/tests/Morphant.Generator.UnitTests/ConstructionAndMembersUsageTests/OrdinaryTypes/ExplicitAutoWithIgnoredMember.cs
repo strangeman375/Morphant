@@ -2,13 +2,14 @@ namespace Morphant.Generator.UnitTests.ConstructionAndMembersUsageTests.Ordinary
 
 internal sealed partial class OrdinaryTypesTests
 {
-    [Test]
-    [Description("Ignoring the matching member makes a required Auto argument unavailable.")]
-    public void IgnoredMemberBlocksRequiredAuto()
+    [TestCase(".Construct(_ => new(Auto()))")]
+    [TestCase(".Construct(_ => new(Auto<string>()))")]
+    [TestCase(".Construct(_ => new(ByConvention(), new() { name = Auto() }))")]
+    public void ExplicitAutoWithIgnoredMember(string construction)
     {
         // lang=c#
-        const string source =
-"""
+        var source =
+$$"""
 #nullable enable
 #pragma warning disable CS1591
 using Morphant;
@@ -35,7 +36,7 @@ namespace TestCase
     {
         protected override void Configure(MapperBuilder builder) =>
             builder.Map<Source, Destination>()
-                .Construct(_ => new(Auto()))
+                {{construction}}
                 .Members(_ => new() { Name = Ignore() });
     }
 }
@@ -75,7 +76,7 @@ namespace TestCase
                 return default!;
             }
 
-            return __Create(global::Morphant.Context.MappingOperation.Create);
+            return __Create(source);
         }
 
         /// <inheritdoc/>
@@ -91,20 +92,17 @@ namespace TestCase
 
             if (destination is null)
             {
-                return __Create(global::Morphant.Context.MappingOperation.Update);
+                return __Create(source);
             }
 
             return __Update(destination);
         }
 
         private global::TestCase.Destination __Create(
-            global::Morphant.Context.MappingOperation operation)
+            global::TestCase.Source source)
         {
-            throw new global::Morphant.Exceptions.MappingConfigurationException(
-                operation,
-                typeof(global::TestCase.Source),
-                typeof(global::TestCase.Destination),
-                "This Construct or Resolve expression is not supported.");
+            return new global::TestCase.Destination(
+                name: source.Name);
         }
 
         private global::TestCase.Destination __Update(
@@ -116,10 +114,6 @@ namespace TestCase
 }
 """)
             ],
-            expectedSurfaces: DifferentConstructorAndMemberExpressionsSurfaces,
-            expectedDiagnostics: """
-MORPH0037 Error: Rule for constructor parameter 'name' is invalid in mapping 'TestCase.Source -> TestCase.Destination': Ignore() on member 'Name' prevents Auto from supplying this required parameter.
-  at TestCase.cs(27,37-27,41); TestCase.cs(18,16-18,27)
-""");
+            expectedSurfaces: DifferentConstructorAndMemberExpressionsSurfaces);
     }
 }

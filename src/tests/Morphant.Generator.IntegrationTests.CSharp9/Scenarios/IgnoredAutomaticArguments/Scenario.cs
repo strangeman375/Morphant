@@ -45,7 +45,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.IgnoredAutomatic
                 .Resolve((source, previous) =>
                 {
                     if (source.Reuse && previous.HasValue) return previous.Value;
-                    return new(Auto(), Auto(), Auto());
+                    return new(ByConvention());
                 })
                 .Members(_ => new() { Name = Ignore(), Tags = Ignore() });
             builder.Map<Source, Overloads>()
@@ -58,7 +58,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.IgnoredAutomatic
                 .Resolve((source, previous) =>
                 {
                     if (source.Reuse && previous.HasValue) return previous.Value;
-                    return new(source.Id, Auto());
+                    return new(source.Id, Ignore());
                 })
                 .Members(_ => new() { Item2 = Ignore() });
         }

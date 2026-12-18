@@ -3,9 +3,8 @@ namespace Morphant.Generator.UnitTests.ConstructionAndMembersUsageTests.Ordinary
 internal sealed partial class OrdinaryTypesTests
 {
     [TestCase("")]
-    [TestCase(".Construct(_ => new(Auto()))")]
     [TestCase(".Construct(_ => new(ByConvention()))")]
-    [TestCase(".Construct(_ => new(ByConvention(), new() { name = Auto() }))")]
+    [TestCase(".Construct(_ => new(Ignore()))")]
     public void IgnoredMemberOmitsAutomaticArgument(string construction)
     {
         // lang=c#

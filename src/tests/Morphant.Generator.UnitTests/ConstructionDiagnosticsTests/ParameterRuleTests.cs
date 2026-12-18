@@ -3,14 +3,12 @@ namespace Morphant.Generator.UnitTests.ConstructionDiagnosticsTests;
 [TestFixture]
 internal sealed class ParameterRuleTests
 {
-    [TestCase("Auto", "the argument for ignored member 'Name'")]
-    [TestCase("Ignore", "this argument")]
-    public void Omitting_an_optional_argument_cannot_silently_change_the_overload(
-        string marker, string argument)
+    [Test]
+    public void Omitting_an_optional_argument_cannot_silently_change_the_overload()
     {
         // lang=c#
-        var source =
-$$"""
+        const string source =
+"""
 #nullable enable
 #pragma warning disable CS1591
 using Morphant;
@@ -27,16 +25,103 @@ public partial class TestMapper : TypeMapper
 {
     protected override void Configure(MapperBuilder builder) =>
         builder.Map<Source, Destination>()
-            .Construct(_ => new({{marker}}()))
+            .Construct(_ => new(Ignore()))
             .Members(_ => new() { Name = Ignore() });
 }
 """;
         var result = ConstructionDiagnosticsGeneratorTest.Run(source);
         var diagnostic = result.EffectiveDiagnostics.Single();
         Assert.That(diagnostic.Id, Is.EqualTo("MORPH0037"));
-        Assert.That(ConstructionDiagnosticsGeneratorTest.SourceText(diagnostic.Location), Is.EqualTo(marker));
+        Assert.That(ConstructionDiagnosticsGeneratorTest.SourceText(diagnostic.Location), Is.EqualTo("Ignore"));
         Assert.That(diagnostic.GetMessage(),
-            Does.EndWith($"omitting {argument} does not bind to constructor 'Destination(string name)'."));
+            Does.EndWith("omitting this argument does not bind to constructor 'Destination(string name)'."));
+        Assert.That(result.CompilerWarningsAndErrors, Is.Empty);
+    }
+
+    [TestCase("Construct(s")]
+    [TestCase("Resolve((s, _)")]
+    public void Explicit_Auto_keeps_the_overload_and_omissions_report_the_affected_call(string callback)
+    {
+        // lang=c#
+        var source =
+$$"""
+#nullable enable
+#pragma warning disable CS1591
+using Morphant;
+public sealed class Source { public int Id => 1; public string Name => "value"; }
+public sealed class Destination
+{
+    public Destination(int id) { }
+    public Destination(int id, string name = "initial", int count = 0) => Name = name;
+    public string Name { get; set; } = "";
+}
+
+[MorphantMapper]
+public partial class TestMapper : TypeMapper
+{
+    protected override void Configure(MapperBuilder builder) =>
+        builder.Map<Source, Destination>()
+            .{{callback}} => new(s.Id, Auto()))
+            .Members(_ => new() { Name = Ignore() });
+}
+""";
+        var valid = ConstructionDiagnosticsGeneratorTest.Run(source);
+        var single = ConstructionDiagnosticsGeneratorTest.Run(
+            source.Replace("Auto()", "Ignore()"), driver: valid.Driver);
+        var multiple = ConstructionDiagnosticsGeneratorTest.Run(
+            source.Replace("Auto()", "Ignore(), Ignore()"), driver: single.Driver);
+        var restored = ConstructionDiagnosticsGeneratorTest.Run(source, driver: multiple.Driver);
+
+        foreach (var run in new[] { valid, single, multiple, restored })
+            Assert.That(run.CompilerWarningsAndErrors, Is.Empty);
+        Assert.That(valid.EffectiveDiagnostics, Is.Empty);
+        Assert.That(restored.EffectiveDiagnostics, Is.Empty);
+        Check(single, "Ignore");
+        Check(multiple, "new(s.Id, Ignore(), Ignore())");
+
+        static void Check(ConstructionDiagnosticsGeneratorResult run, string location)
+        {
+            var error = run.EffectiveDiagnostics.Single();
+            Assert.That(error.Id, Is.EqualTo("MORPH0037"));
+            Assert.That(ConstructionDiagnosticsGeneratorTest.SourceText(error.Location), Is.EqualTo(location));
+            Assert.That(error.GetMessage(), Does.Contain("does not bind to constructor 'Destination(int id, string name, int count)'"));
+        }
+    }
+
+    [TestCase("Destination", "Name", "new(Auto())")]
+    [TestCase("Destination", "Name", "new(ByConvention(), new() { name = Auto() })")]
+    [TestCase("(int Id, string? Name)", "Name", "new(1, Auto())")]
+    [TestCase("System.Tuple<int, string?>", "Item2", "new(1, Auto())")]
+    [TestCase("(int, string?)", "Item2", "new(1, Auto())")]
+    public void Ignoring_the_member_does_not_make_an_explicit_request_optional(
+        string destination, string member, string construction)
+    {
+        // lang=c#
+        var source =
+$$"""
+#nullable enable
+#pragma warning disable CS1591
+using Morphant;
+public sealed class Source { public string Item2 => "no positional conventions"; }
+public sealed class Destination
+{
+    public Destination(string name = "initial") => Name = name;
+    public string Name { get; set; }
+}
+
+[MorphantMapper]
+public partial class TestMapper : TypeMapper
+{
+    protected override void Configure(MapperBuilder builder) =>
+        builder.Map<Source, {{destination}}>()
+            .Construct(_ => {{construction}})
+            .Members(_ => new() { {{member}} = Ignore() });
+}
+""";
+        var result = ConstructionDiagnosticsGeneratorTest.Run(source);
+        var diagnostic = result.EffectiveDiagnostics.Single();
+        Assert.That(diagnostic.Id, Is.EqualTo("MORPH0037"));
+        Assert.That(ConstructionDiagnosticsGeneratorTest.SourceText(diagnostic.Location), Is.EqualTo("Auto"));
         Assert.That(result.CompilerWarningsAndErrors, Is.Empty);
     }
 

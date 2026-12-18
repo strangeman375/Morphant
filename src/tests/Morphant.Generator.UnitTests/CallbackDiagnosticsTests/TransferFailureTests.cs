@@ -3,7 +3,7 @@ namespace Morphant.Generator.UnitTests.CallbackDiagnosticsTests;
 [TestFixture]
 internal sealed class TransferFailureTests
 {
-    [TestCase("Auto(), Auto()")]
+    [TestCase("Auto(), Ignore()")]
     [TestCase("ByConvention()")]
     public void Ignoring_an_automatic_tuple_element_preserves_nullability_checks(
         string arguments)

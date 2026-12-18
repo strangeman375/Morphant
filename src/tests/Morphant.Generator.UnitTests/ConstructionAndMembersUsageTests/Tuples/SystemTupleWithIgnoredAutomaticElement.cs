@@ -3,7 +3,7 @@ namespace Morphant.Generator.UnitTests.ConstructionAndMembersUsageTests.Tuples;
 internal sealed partial class TuplesTests
 {
     [Test]
-    [Description("An ignored member supplies the default even when construction explicitly requests Auto.")]
+    [Description("An ignored implicit tuple element gets its default during construction.")]
     public void SystemTupleWithIgnoredAutomaticElement()
     {
         // lang=c#
@@ -31,7 +31,7 @@ namespace TestCase
         protected override void Configure(MapperBuilder builder) =>
             builder.Map<Source, Tuple<int, string?>>()
                 .MemberSelection(MemberSelection.Explicit)
-                .Construct(_ => new(7, Auto()))
+                .Construct(_ => new(ByConvention(), new() { Item1 = 7 }))
                 .Members(_ => new() { Item2 = Ignore() });
     }
 }
