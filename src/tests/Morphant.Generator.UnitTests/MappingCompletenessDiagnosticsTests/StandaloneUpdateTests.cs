@@ -47,10 +47,12 @@ public partial class TestMapper : TypeMapper
             Is.EqualTo("Tuple<Child, int>"));
     }
 
-    [TestCase("previous.HasValue")]
-    [TestCase("context.Operation == MappingOperation.Update")]
-    [TestCase("context.Operation == MappingOperation.Update && !previous.HasValue")]
-    public void Only_reachable_standalone_updates_cover_a_tuple_element(string condition)
+    [TestCase("source, previous", "if (previous.HasValue)")]
+    [TestCase("source, previous", "var reuse = previous.HasValue; if (reuse)")]
+    [TestCase("source, previous, result, context", "if (context.Operation == MappingOperation.Update)")]
+    [TestCase("source, previous, result, context",
+        "if (context.Operation == MappingOperation.Update && !previous.HasValue)")]
+    public void Only_reachable_standalone_updates_cover_a_tuple_element(string parameters, string guard)
     {
         // lang=c#
         var source =
@@ -76,10 +78,10 @@ public partial class TestMapper : TypeMapper
             .UnmappedMemberValidation(UnmappedMemberValidation.Destination)
             .MemberSelection(MemberSelection.Explicit)
             .ConstructUsing(_ => new Tuple<Child, int>(new Child(), 7))
-            .Members((source, previous, result, context) =>
+            .Members(({{parameters}}) =>
             {
                 var members = new TupleMembers { Item2 = Ignore() };
-                if ({{condition}})
+                {{guard}}
                     Update<Child>(source.Child, members.Item1);
                 return members;
             });

@@ -27,16 +27,19 @@ internal static class MembersControlFlowMappingPlanner
         var hasStandaloneUpdates = EnumerateEvaluations(members.Program.Root).Any(expression =>
             DeclarativeNestedMapExpression.IsNestedUpdateStatement(
                 expression, members.SemanticModel, cancellationToken));
-        if (hasStandaloneUpdates && members.ContextParameter is not null &&
+        if (hasStandaloneUpdates && members.PreviousParameter is not null &&
             mapping.KnownExecutionPath is null &&
             mapping.EffectiveSettings.UnmappedMemberValidation is
                 UnmappedMemberValidationValue.Destination or UnmappedMemberValidationValue.Strict)
         {
-            // Create and Update without a previous value can share emitted code.
-            // Keep their operation guards distinct for destination validation.
+            // Shared code can retain guards on previous or context.Operation,
+            // including local aliases. Only count updates on reachable paths.
             members = members with
             {
-                Program = members.Program with { StandaloneUpdatePaths = GetStandaloneUpdatePaths(members, cancellationToken) }
+                Program = members.Program with
+                {
+                    StandaloneUpdatePaths = GetStandaloneUpdatePaths(members, cancellationToken)
+                }
             };
         }
 
@@ -1123,8 +1126,16 @@ internal static class MembersControlFlowMappingPlanner
         CancellationToken cancellationToken)
     {
         var paths = new Dictionary<ExpressionSyntax, MappingExecutionPathSet>();
-        Collect(MappingExecutionPathSet.Create);
-        Collect(MappingExecutionPathSet.UpdateWithoutPrevious);
+        if (members.ContextParameter is null)
+        {
+            Collect(MappingExecutionPathSet.NoPrevious);
+        }
+        else
+        {
+            Collect(MappingExecutionPathSet.Create);
+            Collect(MappingExecutionPathSet.UpdateWithoutPrevious);
+        }
+
         Collect(MappingExecutionPathSet.UpdateWithPrevious);
         return paths;
 
