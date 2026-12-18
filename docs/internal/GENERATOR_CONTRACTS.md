@@ -208,6 +208,13 @@ generated-source expectations. Follow the general principles in
 - Preserve the structure of user-written expressions, locals and branches.
   Change it only as necessary to implement the agreed mapping semantics. The
   user controls how their computations are organized and inspected.
+- In `Members`, select the reachable `if` or `switch` branch when the
+  availability of `previous` determines it without skipping observable work.
+  Apply this before and after construction, including standalone nested
+  updates. Preserve short-circuit evaluation, pattern bindings and runtime
+  guards. If a branch must remain, keep the option check when substituting
+  a literal would introduce an unreachable-code warning. An absent
+  destination alone does not establish the public mapping operation.
 - Preserve user-written extension invocation syntax, including chained calls
   and conditional access, across all supported callback surfaces. Keep
   explicit static calls explicit. Import only the required extension classes
