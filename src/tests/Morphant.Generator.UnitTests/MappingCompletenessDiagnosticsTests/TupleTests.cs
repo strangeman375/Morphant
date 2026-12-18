@@ -3,6 +3,35 @@ namespace Morphant.Generator.UnitTests.MappingCompletenessDiagnosticsTests;
 [TestFixture]
 internal sealed class TupleTests
 {
+    [TestCase("(int Id, string? Name)")]
+    [TestCase("System.Tuple<int, string?>")]
+    public void Ignoring_a_constructor_argument_leaves_the_element_independently_configurable(string tuple)
+    {
+        // lang=c#
+        var source =
+$$"""
+#nullable enable
+#pragma warning disable CS1591
+using Morphant;
+
+public sealed class Source { }
+
+[MorphantMapper]
+public partial class Mapper : TypeMapper
+{
+    protected override void Configure(MapperBuilder builder) =>
+        builder.Map<Source, {{tuple}}>()
+            .MemberSelection(MemberSelection.Explicit)
+            .Construct(_ => new(1, Ignore()));
+}
+""";
+        var result = MappingCompletenessDiagnosticsGeneratorTest.Run(source);
+        Assert.That(result.CompilerWarningsAndErrors, Is.Empty);
+        Assert.That(result.EffectiveDiagnostics.Select(diagnostic => diagnostic.Id),
+            Is.EqualTo(new[] { "MORPH0048" }));
+        Assert.That(result.CompletenessDiagnostics.Single().GetMessage(), Does.Contain("element #2"));
+    }
+
     [Test]
     public void Treats_an_alias_and_its_underlying_Item_name_as_one_source_element()
     {

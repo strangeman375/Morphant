@@ -2,14 +2,17 @@
 
 ## Cause
 
-`UnmappedMemberValidation` checks destination members, and the reported
-assignable property or field is neither mapped nor explicitly ignored.
-This warning does not change generated behavior.
+Morphant checks destination members by default, including when
+`MemberSelection` is `Explicit`. The mapping leaves the reported member
+unmapped. This check also covers members matched to parameters of the
+selected constructor. The warning does not change generated behavior.
 
 ## Fix
 
 Map the member by convention, `Auto()`, an explicit value, or a nested mapping.
-Use `Ignore()` when leaving it unchanged is intentional. You can also relax
+Use `Ignore()` in `Members` for an intentional omission. If you cannot
+assign a rule to the member, explicitly ignore the matching optional or
+`params` argument in `Construct` or `Resolve`. You can also relax
 `UnmappedMemberValidation` or configure the warning severity.
 
 See [Unmapped member validation](../settings/unmapped-member-validation.md).

@@ -79,14 +79,17 @@ internal static class MappingCompletenessObservationBuilder
                 }
             }
         }
-        var supportedDestinationMembers =
+        var destination = DestinationCapabilityPolicy.GetNormalizedDestinationType(
+            configuration.Pair.DestinationType, compilation);
+        var writableDestinationMembers =
             ConventionMemberMappingPlanner.BuildWritableMembers(
-                    configuration.Pair.DestinationType,
+                    destination,
                     configuration.Pair.Capabilities,
                     compilation,
                     cancellationToken)
                 .Select(static member => member.Symbol)
                 .ToImmutableArray();
+        var supportedDestinationMembers = writableDestinationMembers;
 
         void AddSupportedDestinationMember(ISymbol member)
         {
@@ -221,6 +224,11 @@ internal static class MappingCompletenessObservationBuilder
                     if (rule.DestinationMember is { } associatedMember)
                     {
                         AddSupportedDestinationMember(associatedMember);
+                        if (rule is { IsApplicable: true, Origin: ConstructorParameterRuleOrigin.Ignore } &&
+                            !writableDestinationMembers.Any(member => AreSameMember(member, associatedMember)))
+                        {
+                            AddOccupancy(occupancy, associatedMember, MemberRuleOrigin.Ignore, rule.OriginNode);
+                        }
                     }
 
                     if (rule is
@@ -260,9 +268,7 @@ internal static class MappingCompletenessObservationBuilder
 
         if ((reachablePaths & MappingExecutionPathSet.NoPrevious) !=
                 MappingExecutionPathSet.None &&
-            BclTupleShapePolicy.TryCreate(
-                configuration.Pair.DestinationType) is
-                { } tupleDestination)
+            BclTupleShapePolicy.TryCreate(destination) is { } tupleDestination)
         {
             foreach (var slice in mappingSlices)
             {
@@ -277,6 +283,11 @@ internal static class MappingCompletenessObservationBuilder
 
                 foreach (var argument in constructor.Arguments)
                 {
+                    if (argument.RuleOrigin == ConstructorParameterRuleOrigin.Ignore)
+                    {
+                        continue;
+                    }
+
                     var element = tupleDestination.Elements.FirstOrDefault(
                         candidate => StringComparer.Ordinal.Equals(
                             candidate.Name,

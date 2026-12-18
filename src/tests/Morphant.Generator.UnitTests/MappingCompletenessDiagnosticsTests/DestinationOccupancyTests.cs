@@ -70,7 +70,7 @@ namespace TestCase
     }
 
     [Test]
-    public void Omitted_and_constructor_Ignored_arguments_do_not_create_occupancy()
+    public void Ignoring_a_parameter_covers_a_get_only_member_but_omission_does_not()
     {
         // lang=c#
         const string source =
@@ -148,20 +148,12 @@ namespace TestCase
         {
             Assert.That(
                 result.CompletenessDiagnostics.Length,
-                Is.EqualTo(4));
+                Is.EqualTo(2));
             Assert.That(
                 result.CompletenessDiagnostics.Select(static diagnostic =>
                     diagnostic.GetMessage()),
                 Is.EqualTo(new[]
                 {
-                    "Destination member " +
-                    "'TestCase.IgnoredDestination.Optional' is not " +
-                    "mapped by mapping 'TestCase.Source -> " +
-                    "TestCase.IgnoredDestination'.",
-                    "Destination member " +
-                    "'TestCase.IgnoredDestination.Rest' is not " +
-                    "mapped by mapping 'TestCase.Source -> " +
-                    "TestCase.IgnoredDestination'.",
                     "Destination member " +
                     "'TestCase.OmittedDestination.Optional' is not " +
                     "mapped by mapping 'TestCase.Source -> " +
@@ -173,6 +165,79 @@ namespace TestCase
                 }));
             Assert.That(result.CompilerWarningsAndErrors, Is.Empty);
         });
+    }
+
+    [TestCase(".Construct(_ => new(Ignore(), Ignore()))")]
+    [TestCase(".Resolve((_, previous) => new(ByConvention(), new() { child = Ignore(), name = Ignore() }))")]
+    public void A_read_only_update_target_cannot_be_ignored_independently_but_an_init_property_can(
+        string construction)
+    {
+        // lang=c#
+        var source =
+$$"""
+#nullable enable
+#pragma warning disable CS1591
+using Morphant;
+
+public sealed class Source { }
+public sealed class Child { public int Id { get; set; } }
+public sealed class Destination
+{
+    public Destination(Child? child = null, string name = "") { Child = child; Name = name; }
+    public Child? Child { get; }
+    public string Name { get; init; }
+}
+
+[MorphantMapper]
+public partial class TestMapper : TypeMapper
+{
+    protected override void Configure(MapperBuilder builder) =>
+        builder.Map<Source, Destination>()
+            .MemberSelection(MemberSelection.Explicit)
+            {{construction}};
+}
+""";
+        var result = MappingCompletenessDiagnosticsGeneratorTest.Run(source);
+        Assert.That(result.CompilerWarningsAndErrors, Is.Empty);
+        Assert.That(result.EffectiveDiagnostics.Select(diagnostic => diagnostic.Id),
+            Is.EqualTo(new[] { "MORPH0048" }));
+        Assert.That(result.CompletenessDiagnostics.Single().GetMessage(), Does.Contain("Destination.Name"));
+    }
+
+    [TestCase("Destination", ".Construct(_ => new(Auto()))")]
+    [TestCase("(int Id, string? Name)", ".Construct(_ => new(1, Auto()))")]
+    public void Ignoring_automatic_arguments_does_not_count_as_reading_the_source(
+        string destination, string construction)
+    {
+        // lang=c#
+        var source =
+$$"""
+#nullable enable
+#pragma warning disable CS1591
+using Morphant;
+
+public sealed class Source { public string Name => "unused"; }
+public sealed class Destination
+{
+    public Destination(string name = "") => Name = name;
+    public string Name { get; set; }
+}
+
+[MorphantMapper]
+public partial class TestMapper : TypeMapper
+{
+    protected override void Configure(MapperBuilder builder) =>
+        builder.Map<Source, {{destination}}>()
+            .UnmappedMemberValidation(UnmappedMemberValidation.Strict)
+            {{construction}}
+            .Members(_ => new() { Name = Ignore() });
+}
+""";
+        var result = MappingCompletenessDiagnosticsGeneratorTest.Run(source);
+        Assert.That(result.CompilerWarningsAndErrors, Is.Empty);
+        Assert.That(result.EffectiveDiagnostics.Select(diagnostic => diagnostic.Id),
+            Is.EqualTo(new[] { "MORPH0047" }));
+        Assert.That(result.CompletenessDiagnostics.Single().GetMessage(), Does.Contain("Source.Name"));
     }
 
     [Test]

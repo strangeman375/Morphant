@@ -88,7 +88,7 @@
 - [ ] `NullSourceHandling.ReturnDestination` по умолчанию (8.1).
 - [ ] Включить `UnmappedMemberValidation.Destination` по умолчанию. Учесть
   явный `Ignore()` параметра конструктора в `MORPH0048` для членов, которые
-  нельзя настроить в `Members`. Описать взаимодействие с
+  нельзя игнорировать в `Members`. Описать взаимодействие с
   `MemberSelection.Explicit` (6.2, 17.5).
 
 ### Этап 4. Диагностики генератора

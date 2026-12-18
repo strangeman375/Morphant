@@ -23,8 +23,14 @@ mapped produce [`MORPH0048`](../diagnostics/MORPH0048.md). Both are warnings
 and do not change the mapping.
 
 Explicit expressions, conventions, `Auto()`, constructor arguments and nested
-rules count according to their actual use. `Ignore()` marks a destination
+rules count according to their actual use. Use `Ignore()` in
+[`Members`](../api/members.md#constructor-parameters) to mark a destination
 member as intentionally unmapped.
+
+Ignoring a constructor parameter also covers its uniquely matching member
+when the member cannot be assigned `Ignore()` in `Members`. This includes
+read-only members that support only a nested Update. Simply omitting an
+optional or `params` argument leaves the member subject to validation.
 
 For [`IncludeMembers`](../include-members.md), the selected path counts as
 used and the readable members of the included object are checked.
