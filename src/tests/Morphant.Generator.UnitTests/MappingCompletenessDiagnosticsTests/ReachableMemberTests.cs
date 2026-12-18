@@ -1,0 +1,148 @@
+namespace Morphant.Generator.UnitTests.MappingCompletenessDiagnosticsTests;
+
+[TestFixture]
+internal sealed class ReachableMemberTests
+{
+    [TestCase("if (previous.HasValue) return new(); return new() { Name = Auto() };")]
+    [TestCase("if (!previous.HasValue) return new() { Name = Auto() }; return new();")]
+    [TestCase("if (previous.HasValue) return new(); return new() { Name = source.Name };")]
+    [TestCase("if (source.Name == \"skip\") return new(); return new() { Name = Ignore() };")]
+    [TestCase("if (source.Name == \"skip\") return new() { Name = Ignore() }; return new();")]
+    [TestCase("if (source.Name == \"skip\" && previous.HasValue) return new(); return new() { Name = Auto() };")]
+    public void All_reachable_rules_count_including_branches_with_identical_runtime_actions(string body)
+    {
+        var result = MappingCompletenessDiagnosticsGeneratorTest.Run(MembersSource(body, "Create"));
+
+        Assert.That(result.CompilerWarningsAndErrors, Is.Empty);
+        Assert.That(result.EffectiveDiagnostics, Is.Empty);
+    }
+
+    [TestCase("Auto()")]
+    [TestCase("source.Name")]
+    [TestCase("Ignore()")]
+    public void A_rule_for_existing_destinations_does_not_cover_create(string value)
+    {
+        var body = $"if (previous.HasValue) return new() {{ Name = {value} }}; return new();";
+        var create = MappingCompletenessDiagnosticsGeneratorTest.Run(MembersSource(body, "Create"));
+        var edited = MembersSource(body, "CreateAndUpdate");
+        var both = MappingCompletenessDiagnosticsGeneratorTest.Run(edited, driver: create.Driver);
+        var clean = MappingCompletenessDiagnosticsGeneratorTest.Run(edited);
+
+        Assert.That(create.CompilerWarningsAndErrors, Is.Empty);
+        Assert.That(create.EffectiveDiagnostics.Select(d => d.Id), Is.EqualTo(new[] { "MORPH0047", "MORPH0048" }));
+        Assert.That(both.CompilerWarningsAndErrors, Is.Empty);
+        Assert.That(both.EffectiveDiagnostics.Select(d => d.Id),
+            Is.EqualTo(value == "Ignore()" ? new[] { "MORPH0047" } : Array.Empty<string>()));
+        Assert.That(both.EffectiveDiagnostics.Select(d => d.ToString()),
+            Is.EqualTo(clean.EffectiveDiagnostics.Select(d => d.ToString())));
+        Assert.That(both.TypeMapperSource, Is.EqualTo(clean.TypeMapperSource));
+    }
+
+    private static string MembersSource(string body, string mode) =>
+        // lang=c#
+$$"""
+#nullable enable
+#pragma warning disable CS1591
+using Morphant;
+
+public sealed class Source { public string Name => "name"; }
+public sealed class Destination { public string Name { get; set; } = ""; }
+
+[MorphantMapper]
+public partial class TestMapper : TypeMapper
+{
+    protected override void Configure(MapperBuilder builder) =>
+        builder.Map<Source, Destination>(MappingMode.{{mode}})
+            .UnmappedMemberValidation(UnmappedMemberValidation.Strict)
+            .MemberSelection(MemberSelection.Explicit)
+            .Members((source, previous) => { {{body}} });
+}
+""";
+
+    [TestCase("class", "Destination")]
+    [TestCase("struct", "Destination")]
+    [TestCase("struct", "Destination?")]
+    public void Resolve_counts_constructor_arguments_only_when_replacing(string kind, string destination)
+    {
+        // lang=c#
+        var source =
+$$"""
+#nullable enable
+#pragma warning disable CS1591
+using Morphant;
+
+public sealed class Source { public int Id => 42; }
+
+public {{kind}} Destination
+{
+    public Destination(int id, string name = "initial", int count = 3)
+    {
+        Id = id;
+        Name = name;
+        Count = count;
+    }
+
+    public int Id { get; set; }
+    public string Name { get; }
+    public int Count { get; }
+}
+
+[MorphantMapper]
+public partial class TestMapper : TypeMapper
+{
+    protected override void Configure(MapperBuilder builder) =>
+        builder.Map<Source, {{destination}}>(MappingMode.Update)
+            .NullDestinationHandling(NullDestinationHandling.Throw)
+            .MemberSelection(MemberSelection.Explicit)
+            .UnmappedMemberValidation(UnmappedMemberValidation.Strict)
+            .Resolve((source, previous) =>
+            {
+                return new(Auto(), Ignore());
+            });
+}
+""";
+        var replaced = MappingCompletenessDiagnosticsGeneratorTest.Run(source);
+        var reused = MappingCompletenessDiagnosticsGeneratorTest.Run(source.Replace(
+            "return new(", "if (previous.HasValue) return previous.Value; return new("), driver: replaced.Driver);
+
+        Assert.That(replaced.CompilerWarningsAndErrors, Is.Empty);
+        var missing = replaced.EffectiveDiagnostics.Single();
+        Assert.That(missing.Id, Is.EqualTo("MORPH0048"));
+        Assert.That(missing.GetMessage(), Does.Contain("Destination.Count"));
+        Assert.That(reused.CompilerWarningsAndErrors, Is.Empty);
+        Assert.That(reused.EffectiveDiagnostics.Select(d => d.Id), Is.EqualTo(new[] { "MORPH0047", "MORPH0048" }));
+        Assert.That(reused.EffectiveDiagnostics[0].GetMessage(), Does.Contain("Source.Id"));
+        Assert.That(reused.EffectiveDiagnostics[1].GetMessage(), Does.Contain("Destination.Id"));
+    }
+
+    [Test]
+    public void Tuple_replacement_counts_auto_but_not_the_default_of_an_ignored_argument()
+    {
+        // lang=c#
+        const string source =
+"""
+#nullable enable
+#pragma warning disable CS1591
+using Morphant;
+
+public sealed class Source { public int Id => 42; }
+
+[MorphantMapper]
+public partial class TestMapper : TypeMapper
+{
+    protected override void Configure(MapperBuilder builder) =>
+        builder.Map<Source, (int Id, string? Name)>(MappingMode.Update)
+            .MemberSelection(MemberSelection.Explicit)
+            .UnmappedMemberValidation(UnmappedMemberValidation.Strict)
+            .Resolve((source, previous) => new(Auto(), Ignore()));
+}
+""";
+
+        var result = MappingCompletenessDiagnosticsGeneratorTest.Run(source);
+
+        Assert.That(result.CompilerWarningsAndErrors, Is.Empty);
+        var missing = result.EffectiveDiagnostics.Single();
+        Assert.That(missing.Id, Is.EqualTo("MORPH0048"));
+        Assert.That(missing.GetMessage(), Does.Contain("'Name'"));
+    }
+}

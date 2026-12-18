@@ -103,6 +103,66 @@ public partial class TestMapper : TypeMapper
         Assert.That(update.EffectiveDiagnostics, Is.Empty);
     }
 
+    [TestCase("if (source.Enabled && previous.HasValue)", "", true)]
+    [TestCase("if (previous.HasValue && source.Enabled)", "", false)]
+    [TestCase("var reuse = previous.HasValue; if (source.Enabled && reuse)", "", true)]
+    [TestCase("if (source.Enabled && context.Operation == MappingOperation.Update)", "", true)]
+    [TestCase("switch (source.Enabled) { case true when previous.HasValue:", "return members; }", true)]
+    [TestCase("var operation = context.Operation; switch (source.Enabled) { case true when operation == MappingOperation.Update:",
+        "return members; }", true)]
+    public void Guard_evaluation_and_standalone_update_have_independent_coverage(
+        string guard, string end, bool readsEnabled)
+    {
+        // lang=c#
+        var source =
+$$"""
+#nullable enable
+#pragma warning disable CS1591
+using System;
+using Morphant;
+using Morphant.Context;
+using TupleMembers = Morphant.Generated.N_36edee0aae058932a845c0f08bdda685.TupleMembers;
+
+public sealed class Source { public bool Enabled => true; public int Child => 1; }
+public sealed class Child { public int Id { get; set; } }
+
+[MorphantMapper]
+public partial class TestMapper : TypeMapper
+{
+    protected override void Configure(MapperBuilder builder)
+    {
+        builder.MappingMode(MappingMode.Create);
+        builder.Map<Source, Tuple<Child, int>>()
+            .UnmappedMemberValidation(UnmappedMemberValidation.Strict)
+            .MemberSelection(MemberSelection.Explicit)
+            .ConstructUsing(_ => new Tuple<Child, int>(new Child(), 7))
+            .Members((source, previous, result, context) =>
+            {
+                var members = new TupleMembers { Item2 = Ignore() };
+                {{guard}}
+                    Update<Child>(source.Child, members.Item1);
+                {{end}}
+                return members;
+            });
+    }
+}
+""";
+        var create = MappingCompletenessDiagnosticsGeneratorTest.Run(source);
+        var both = MappingCompletenessDiagnosticsGeneratorTest.Run(
+            source.Replace("MappingMode.Create", "MappingMode.CreateAndUpdate"), driver: create.Driver);
+
+        Assert.That(create.CompilerWarningsAndErrors, Is.Empty);
+        Assert.That(create.EffectiveDiagnostics.Select(d => d.Id), Is.EqualTo(readsEnabled
+            ? new[] { "MORPH0047", "MORPH0048" }
+            : new[] { "MORPH0047", "MORPH0047", "MORPH0048" }));
+        if (!readsEnabled)
+            Assert.That(create.EffectiveDiagnostics[0].GetMessage(), Does.Contain("Source.Enabled"));
+        Assert.That(create.EffectiveDiagnostics[^2].GetMessage(), Does.Contain("Source.Child"));
+        Assert.That(create.EffectiveDiagnostics[^1].GetMessage(), Does.Contain("element #1 (Item1)"));
+        Assert.That(both.CompilerWarningsAndErrors, Is.Empty);
+        Assert.That(both.EffectiveDiagnostics, Is.Empty);
+    }
+
     [TestCase(".Construct(_ => new())")]
     [TestCase(".Resolve((_, previous) => { if (previous.HasValue) return previous.Value; return new(); })")]
     public void Sequential_updates_cover_get_only_members_and_track_edits_to_an_aliased_target(string construction)
