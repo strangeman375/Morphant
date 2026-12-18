@@ -64,6 +64,10 @@ See [current limitations](docs/limitations.md) for features not yet included.
 
 ### Fixed
 
+- [`MORPH0048`](docs/diagnostics/MORPH0048.md) checks the same destination
+  members for a struct and its nullable form. A reachable standalone
+  `Update` now counts as mapping the selected read-only member or tuple
+  element.
 - `ForDerived` matches boxed value tuples by their type, including tuples
   with null elements. Update supports named nullable tuple destinations.
 - A nested `Update` on a read-only member can use a boxed value tuple as
