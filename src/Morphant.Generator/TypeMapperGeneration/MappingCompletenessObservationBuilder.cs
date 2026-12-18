@@ -28,15 +28,17 @@ internal static class MappingCompletenessObservationBuilder
             };
         }
 
-        var mappingSlices = EnumerateMappingSlices(mapping)
+        var reachablePaths = GetReachablePaths(mapping, effectiveSettings);
+        var slices = EnumerateMappingSlices(mapping, reachablePaths).ToImmutableArray();
+        var mappingSlices = slices.Select(static slice => slice.Mapping).ToImmutableArray();
+        var constructions = slices
+            .Where(static slice => slice.Constructs && slice.Mapping.CreateFailure is null)
+            .Select(static slice => slice.Mapping)
             .ToImmutableArray();
-        var memberObservations = mappingSlices
-            .Select(static slice => slice.MemberObservation)
-            .OfType<MemberPlanningObservation>()
-            .ToImmutableArray();
-        var memberRules = memberObservations
-            .SelectMany(static observation => observation.Rules)
-            .ToImmutableArray();
+        var memberSlices = slices.SelectMany(EnumerateMemberSlices).ToImmutableArray();
+        var memberObservations = memberSlices.Select(static slice => slice.Members).ToImmutableArray();
+        var memberRules = memberSlices.SelectMany(slice => slice.Members.Rules.Select(rule =>
+            (Rule: rule, Reachable: IsRuleReachable(rule, slice)))).ToImmutableArray();
         var declarativeSourceType =
             MappingTypeNormalization.NormalizeDeclarativeSource(
                 configuration.Pair.SourceType,
@@ -109,9 +111,6 @@ internal static class MappingCompletenessObservationBuilder
         var occupancy =
             ImmutableArray.CreateBuilder<
                 DestinationOccupancyObservation>();
-        var reachablePaths = GetReachablePaths(
-            mapping,
-            effectiveSettings);
 
         foreach (var pathMember in mapping.IncludedSourcePathMembers.IsDefault
                      ? ImmutableArray<ISymbol>.Empty
@@ -125,25 +124,26 @@ internal static class MappingCompletenessObservationBuilder
         }
 
         var reachableRuleOrigins = memberRules
-            .Where(rule =>
-                rule.InvalidReason == MemberRuleInvalidReason.None &&
-                IsRuleReachable(rule, reachablePaths))
-            .Select(static rule => rule.OriginNode)
+            .Where(static item => item.Reachable)
+            .Select(static item => item.Rule.OriginNode)
             .OfType<SyntaxNode>()
             .ToImmutableArray();
         var unreachableRuleOrigins = new HashSet<SyntaxNode>();
-
-        foreach (var rule in memberRules)
+        foreach (var paths in memberObservations.Select(static plan => plan.ExpressionPaths).Distinct())
         {
-            if (rule.InvalidReason != MemberRuleInvalidReason.None ||
-                IsRuleReachable(rule, reachablePaths))
+            if (paths is null) continue;
+            foreach (var expression in paths)
             {
-                continue;
+                if ((expression.Value & reachablePaths) == MappingExecutionPathSet.None)
+                    unreachableRuleOrigins.Add(expression.Key);
             }
+        }
 
-            if (rule.OriginNode is { } origin &&
-                !reachableRuleOrigins.Any(candidate =>
-                    IsSameSyntax(candidate, origin)))
+        foreach (var (rule, reachable) in memberRules)
+        {
+            if (!reachable && rule.InvalidReason == MemberRuleInvalidReason.None &&
+                rule.OriginNode is { } origin &&
+                !reachableRuleOrigins.Any(candidate => IsSameSyntax(candidate, origin)))
             {
                 unreachableRuleOrigins.Add(origin);
             }
@@ -169,10 +169,9 @@ internal static class MappingCompletenessObservationBuilder
             }
         }
 
-        foreach (var rule in memberRules)
+        foreach (var (rule, reachable) in memberRules)
         {
-            if (rule.InvalidReason != MemberRuleInvalidReason.None ||
-                !IsRuleReachable(rule, reachablePaths))
+            if (!reachable)
             {
                 continue;
             }
@@ -200,12 +199,9 @@ internal static class MappingCompletenessObservationBuilder
             }
         }
 
-        foreach (var slice in mappingSlices)
+        foreach (var slice in constructions)
         {
-            if ((reachablePaths & MappingExecutionPathSet.NoPrevious) ==
-                    MappingExecutionPathSet.None ||
-                slice.CreateFailure is not null ||
-                slice.ConstructorObservation?.SelectedConstructor is null)
+            if (slice.ConstructorObservation?.SelectedConstructor is null)
             {
                 continue;
             }
@@ -271,72 +267,36 @@ internal static class MappingCompletenessObservationBuilder
             effectiveSettings.UnmappedMemberValidation is
                 UnmappedMemberValidationValue.Destination or UnmappedMemberValidationValue.Strict)
         {
-            foreach (var slice in mappingSlices)
+            foreach (var slice in memberSlices)
             {
-                if (slice.PostMemberControlFlow is { } post)
+                if (slice.Members.NestedMappings.IsDefaultOrEmpty) continue;
+                foreach (var update in slice.Members.NestedMappings)
                 {
-                    var paths = reachablePaths & (slice.KnownExecutionPath ?? MappingExecutionPathSet.All);
-                    ObserveStandaloneUpdates(post, paths);
-                }
-            }
-
-            void ObserveStandaloneUpdates(TypeMapperMemberControlFlowNode? node, MappingExecutionPathSet paths)
-            {
-                if (node is null || paths == MappingExecutionPathSet.None)
-                {
-                    return;
-                }
-
-                cancellationToken.ThrowIfCancellationRequested();
-                if (node.MemberObservation is { NestedMappings.IsDefaultOrEmpty: false } members)
-                {
-                    foreach (var update in members.NestedMappings)
-                    {
-                        if (update is not
-                            {
-                                FailureKind: NestedMappingFailureKind.None,
-                                DestinationOrigin: NestedDestinationOrigin.ReadOnlyProxy,
-                                ReadOnlyProxy: { } proxy
-                            } || (update.Paths & paths) == MappingExecutionPathSet.None)
+                    if (update is not
                         {
-                            continue;
-                        }
-
-                        var name = GeneratedMemberNaming.GetDestinationName(namedDestination, proxy.Name);
-                        var member = tupleDestination is null
-                            ? supportedDestinationMembers.FirstOrDefault(candidate => candidate.Name == name)
-                            : tupleDestination.Elements.FirstOrDefault(element => element.Name == name)?.Symbol;
-                        if (member is not null)
-                        {
-                            AddOccupancy(occupancy, member, MemberRuleOrigin.NestedMapping, update.Producer);
-                        }
-                    }
-                }
-
-                ObserveStandaloneUpdates(node.EvaluationContinuation, paths);
-                ObserveStandaloneUpdates(node.WhenTrue, paths);
-                ObserveStandaloneUpdates(node.WhenFalse, paths);
-                if (!node.SwitchSections.IsDefaultOrEmpty)
-                {
-                    foreach (var section in node.SwitchSections)
+                            FailureKind: NestedMappingFailureKind.None,
+                            DestinationOrigin: NestedDestinationOrigin.ReadOnlyProxy,
+                            ReadOnlyProxy: { } proxy
+                        } || (update.Paths & slice.Paths) == MappingExecutionPathSet.None)
                     {
-                        ObserveStandaloneUpdates(section.Branch, paths);
+                        continue;
                     }
+
+                    var name = GeneratedMemberNaming.GetDestinationName(namedDestination, proxy.Name);
+                    var member = tupleDestination is null
+                        ? supportedDestinationMembers.FirstOrDefault(candidate => candidate.Name == name)
+                        : tupleDestination.Elements.FirstOrDefault(element => element.Name == name)?.Symbol;
+                    if (member is not null)
+                        AddOccupancy(occupancy, member, MemberRuleOrigin.NestedMapping, update.Producer);
                 }
-                ObserveStandaloneUpdates(node.SwitchContinuation, paths);
             }
         }
 
-        if ((reachablePaths & MappingExecutionPathSet.NoPrevious) !=
-                MappingExecutionPathSet.None && tupleDestination is not null)
+        if (tupleDestination is not null)
         {
-            foreach (var slice in mappingSlices)
+            foreach (var slice in constructions)
             {
-                if (slice.CreateFailure is not null ||
-                    slice.CreateConstructor is not
-                    {
-                        TupleConstruction: not null
-                    } constructor)
+                if (slice.CreateConstructor is not { TupleConstruction: not null } constructor)
                 {
                     continue;
                 }
@@ -645,26 +605,16 @@ internal static class MappingCompletenessObservationBuilder
                    rule.ResultDependencyOrigin);
     }
 
-    private static bool IsRuleReachable(
-        MemberRuleObservation rule,
-        MappingExecutionPathSet reachablePaths)
+    private static bool IsRuleReachable(MemberRuleObservation rule, MemberSlice slice)
     {
-        if (rule.Lifecycle == MemberLifecycleDependency.None)
-        {
-            return reachablePaths != MappingExecutionPathSet.None;
-        }
+        if (rule.InvalidReason != MemberRuleInvalidReason.None || slice.Paths == MappingExecutionPathSet.None)
+            return false;
 
-        var creationReachable =
-            (reachablePaths & MappingExecutionPathSet.NoPrevious) !=
-                MappingExecutionPathSet.None &&
-            rule.Lifecycle.HasFlag(
-                MemberLifecycleDependency.Creation);
-        var existingUpdateReachable = reachablePaths.HasFlag(
-                MappingExecutionPathSet.UpdateWithPrevious) &&
-            rule.Lifecycle.HasFlag(
-                MemberLifecycleDependency.ExistingDestination);
-
-        return creationReachable || existingUpdateReachable;
+        return rule.Lifecycle == MemberLifecycleDependency.None ||
+               (slice.Replacement || (slice.Paths & MappingExecutionPathSet.NoPrevious) != 0) &&
+                   rule.Lifecycle.HasFlag(MemberLifecycleDependency.Creation) ||
+               !slice.Replacement && slice.Paths.HasFlag(MappingExecutionPathSet.UpdateWithPrevious) &&
+                   rule.Lifecycle.HasFlag(MemberLifecycleDependency.ExistingDestination);
     }
 
     private static bool IsSameSyntax(SyntaxNode? left, SyntaxNode? right)
@@ -708,82 +658,82 @@ internal static class MappingCompletenessObservationBuilder
         return result;
     }
 
-    private static IEnumerable<TypeMapperMappingModel>
-        EnumerateMappingSlices(TypeMapperMappingModel mapping)
+    private readonly record struct MappingSlice(
+        TypeMapperMappingModel Mapping, MappingExecutionPathSet Paths, bool Replacement)
     {
-        yield return mapping;
+        public bool Constructs => Mapping.CreateConstructor is not null &&
+            (Replacement || (Paths & MappingExecutionPathSet.NoPrevious) != 0);
+    }
 
-        if (mapping.ControlFlow is not { } controlFlow)
+    private readonly record struct MemberSlice(
+        MemberPlanningObservation Members, MappingExecutionPathSet Paths, bool Replacement);
+
+    private static IEnumerable<MappingSlice> EnumerateMappingSlices(
+        TypeMapperMappingModel mapping, MappingExecutionPathSet reachable)
+    {
+        // The outer mapping is a template copied from one branch. Only leaves
+        // describe which constructor and member rules actually run.
+        if (mapping.ControlFlow is not { } flow)
         {
+            yield return new MappingSlice(mapping, reachable, Replacement: false);
             yield break;
         }
 
-        foreach (var slice in EnumerateMappingSlices(
-                     controlFlow.CreateRoot))
-        {
+        foreach (var slice in Visit(flow.CreateRoot, reachable & MappingExecutionPathSet.NoPrevious, false))
             yield return slice;
-        }
+        foreach (var slice in Visit(flow.UpdateRoot, reachable & MappingExecutionPathSet.UpdateWithPrevious, true))
+            yield return slice;
 
-        foreach (var slice in EnumerateMappingSlices(
-                     controlFlow.UpdateRoot))
+        static IEnumerable<MappingSlice> Visit(
+            TypeMapperControlFlowNode? node, MappingExecutionPathSet paths, bool update)
         {
-            yield return slice;
+            if (node is null) yield break;
+            if (node.Leaf is { } leaf)
+            {
+                paths &= leaf.KnownExecutionPath ?? MappingExecutionPathSet.All;
+                if (leaf.PostMemberControlFlow is null)
+                    paths &= leaf.MemberObservation?.Paths ?? MappingExecutionPathSet.All;
+                var replacement = update && paths != MappingExecutionPathSet.None &&
+                    (leaf.CreateConstructor is not null || leaf.CreateFactory is not null);
+                yield return new MappingSlice(leaf, paths, replacement);
+                yield break;
+            }
+
+            foreach (var slice in Visit(node.EvaluationContinuation, paths, update)) yield return slice;
+            if (!node.SwitchSections.IsDefault)
+                foreach (var section in node.SwitchSections)
+                    foreach (var slice in Visit(section.Branch, paths, update)) yield return slice;
+            foreach (var slice in Visit(node.SwitchContinuation, paths, update)) yield return slice;
+            var yes = node.IsOperationDispatch ? paths & MappingExecutionPathSet.Create : paths;
+            var no = node.IsOperationDispatch ? paths & MappingExecutionPathSet.UpdateWithoutPrevious : paths;
+            foreach (var slice in Visit(node.WhenTrue, yes, update)) yield return slice;
+            foreach (var slice in Visit(node.WhenFalse, no, update)) yield return slice;
         }
     }
 
-    private static IEnumerable<TypeMapperMappingModel>
-        EnumerateMappingSlices(TypeMapperControlFlowNode node)
+    private static IEnumerable<MemberSlice> EnumerateMemberSlices(MappingSlice slice)
     {
-        if (node.Leaf is { } leaf)
+        if (slice.Mapping.PostMemberControlFlow is { } post)
         {
-            foreach (var slice in EnumerateMappingSlices(leaf))
-            {
-                yield return slice;
-            }
+            foreach (var members in Visit(post))
+                yield return new MemberSlice(members, slice.Paths & members.Paths, slice.Replacement);
+        }
+        else if (slice.Mapping.MemberObservation is { } members)
+        {
+            yield return new MemberSlice(members, slice.Paths & members.Paths, slice.Replacement);
         }
 
-        if (node.EvaluationContinuation is { } evaluationContinuation)
+        static IEnumerable<MemberPlanningObservation> Visit(TypeMapperMemberControlFlowNode? node)
         {
-            foreach (var slice in EnumerateMappingSlices(
-                         evaluationContinuation))
-            {
-                yield return slice;
-            }
-        }
-
-        foreach (var section in node.SwitchSections.IsDefault
-                     ? ImmutableArray<TypeMapperSwitchSectionModel>.Empty
-                     : node.SwitchSections)
-        {
-            foreach (var slice in EnumerateMappingSlices(section.Branch))
-            {
-                yield return slice;
-            }
-        }
-
-        if (node.SwitchContinuation is { } switchContinuation)
-        {
-            foreach (var slice in EnumerateMappingSlices(
-                         switchContinuation))
-            {
-                yield return slice;
-            }
-        }
-
-        if (node.WhenTrue is { } whenTrue)
-        {
-            foreach (var slice in EnumerateMappingSlices(whenTrue))
-            {
-                yield return slice;
-            }
-        }
-
-        if (node.WhenFalse is { } whenFalse)
-        {
-            foreach (var slice in EnumerateMappingSlices(whenFalse))
-            {
-                yield return slice;
-            }
+            if (node is null) yield break;
+            if (node.MemberObservation is { } observation) yield return observation;
+            foreach (var item in Visit(node.EvaluationContinuation)) yield return item;
+            foreach (var item in Visit(node.WhenTrue)) yield return item;
+            foreach (var item in Visit(node.WhenFalse)) yield return item;
+            if (!node.SwitchSections.IsDefault)
+                foreach (var section in node.SwitchSections)
+                    foreach (var item in Visit(section.Branch)) yield return item;
+            foreach (var item in Visit(node.SwitchContinuation)) yield return item;
         }
     }
 
