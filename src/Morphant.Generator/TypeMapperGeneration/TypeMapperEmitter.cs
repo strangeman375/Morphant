@@ -13,6 +13,8 @@ internal static class TypeMapperEmitter
 {
     private const string TransferProbePathPrefix =
         "Morphant.TransferProbe.Mapping.";
+    private const string CallbackProbePathPrefix =
+        "Morphant.TransferProbe.Callback.";
 
     private const string InvalidMappingModeExceptionMessage =
         "MappingMode has an invalid value.";
@@ -38,18 +40,19 @@ internal static class TypeMapperEmitter
 
     internal static bool TryGetTransferProbeMappingIndex(
         Diagnostic diagnostic,
-        out int mappingIndex)
+        out int mappingIndex,
+        out bool inCallback)
     {
         var path = diagnostic.Location.GetMappedLineSpan().Path;
+        inCallback = path.StartsWith(CallbackProbePathPrefix, StringComparison.Ordinal);
+        var prefix = inCallback ? CallbackProbePathPrefix : TransferProbePathPrefix;
 
-        if (path.StartsWith(
-                TransferProbePathPrefix,
-                StringComparison.Ordinal) &&
+        if (path.StartsWith(prefix, StringComparison.Ordinal) &&
             path.EndsWith(".g.cs", StringComparison.Ordinal) &&
             int.TryParse(
                 path.Substring(
-                    TransferProbePathPrefix.Length,
-                    path.Length - TransferProbePathPrefix.Length -
+                    prefix.Length,
+                    path.Length - prefix.Length -
                     ".g.cs".Length),
                 out mappingIndex))
         {
@@ -148,7 +151,7 @@ internal static class TypeMapperEmitter
                     $"#line 1 \"{TransferProbePathPrefix}{index}.g.cs\"");
             }
 
-            WriteMapping(writer, model.Mappings[index]);
+            WriteMapping(writer, model.Mappings[index], includeTransferProbeLocations ? index : null);
 
             if (includeTransferProbeLocations)
             {
@@ -189,7 +192,8 @@ internal static class TypeMapperEmitter
 
     private static void WriteMapping(
         CodeWriter writer,
-        TypeMapperMappingModel mapping)
+        TypeMapperMappingModel mapping,
+        int? probeIndex)
     {
         WriteCreate(writer, mapping);
         writer.Line();
@@ -233,6 +237,11 @@ internal static class TypeMapperEmitter
         if (mapping.EffectiveSettings.IsMappingModeValid &&
             !mapping.HelperMethodDeclarations.IsDefaultOrEmpty)
         {
+            // Only the probe distinguishes a runtime callback from the
+            // mapping body that applies Members to its result.
+            if (probeIndex is { } index)
+                writer.Line($"#line 1 \"{CallbackProbePathPrefix}{index}.g.cs\"");
+
             foreach (var declaration in
                      mapping.HelperMethodDeclarations)
             {

@@ -51,7 +51,8 @@ internal static class TypeMapperTransferValidator
 
             if (!TypeMapperEmitter.TryGetTransferProbeMappingIndex(
                     diagnostic,
-                    out var mappingIndex) ||
+                    out var mappingIndex,
+                    out var inCallback) ||
                 mappingIndex < 0 ||
                 mappingIndex >= policies.Length ||
                 !policies[mappingIndex].HasTransferredCode)
@@ -84,12 +85,13 @@ internal static class TypeMapperTransferValidator
             }
             else
             {
+                var expression = policies[mappingIndex].GetExpression(inCallback);
                 failures[mappingIndex] = BuildFailure(
                     mappings[mappingIndex],
-                    policies[mappingIndex],
+                    expression,
                     preflightDiagnostic);
                 AddTransferFailure(
-                    policies[mappingIndex],
+                    expression,
                     diagnostic.Id,
                     transferFailures,
                     seenTransferFailures);
@@ -104,10 +106,10 @@ internal static class TypeMapperTransferValidator
                 {
                     failures[index] ??= BuildFailure(
                         mappings[index],
-                        policies[index],
+                        policies[index].PrimaryExpression,
                         unmappedDiagnostics[0]);
                     AddTransferFailure(
-                        policies[index],
+                        policies[index].PrimaryExpression,
                         unmappedDiagnostics[0].Diagnostic.Id,
                         transferFailures,
                         seenTransferFailures);
@@ -144,19 +146,21 @@ internal static class TypeMapperTransferValidator
 
             if (TypeMapperEmitter.TryGetTransferProbeMappingIndex(
                     diagnostic,
-                    out var mappingIndex) &&
+                    out var mappingIndex,
+                    out var inCallback) &&
                 mappingIndex >= 0 &&
                 mappingIndex < policies.Length &&
                 policies[mappingIndex].HasTransferredCode)
             {
+                var expression = policies[mappingIndex].GetExpression(inCallback);
                 mappings[mappingIndex] = MakeUnsupported(
                     mappings[mappingIndex],
                     BuildFailure(
                         mappings[mappingIndex],
-                        policies[mappingIndex],
+                        expression,
                         preflightDiagnostic));
                 AddTransferFailure(
-                    policies[mappingIndex],
+                    expression,
                     diagnostic.Id,
                     transferFailures,
                     seenTransferFailures);
@@ -171,10 +175,10 @@ internal static class TypeMapperTransferValidator
                         mappings[index],
                         BuildFailure(
                             mappings[index],
-                            policies[index],
+                            policies[index].PrimaryExpression,
                             preflightDiagnostic));
                     AddTransferFailure(
-                        policies[index],
+                        policies[index].PrimaryExpression,
                         diagnostic.Id,
                         transferFailures,
                         seenTransferFailures);
@@ -191,12 +195,12 @@ internal static class TypeMapperTransferValidator
     }
 
     private static void AddTransferFailure(
-        TransferredCodePolicy policy,
+        BoundConfigurationExpression? expression,
         string diagnosticId,
         ImmutableArray<CallbackTransferFailureObservation>.Builder result,
         ISet<string> seen)
     {
-        if (policy.PrimaryExpression is not { } expression)
+        if (expression is null)
         {
             return;
         }
@@ -290,11 +294,9 @@ internal static class TypeMapperTransferValidator
 
     private static MappingFailureObservation BuildFailure(
         TypeMapperMappingModel mapping,
-        TransferredCodePolicy policy,
+        BoundConfigurationExpression? sourceExpression,
         TransferPreflightDiagnostic diagnostic)
     {
-        var sourceExpression = policy.PrimaryExpression;
-
         return MappingFailureObservation.Create(
             mapping.AnalysisContext,
             MappingFailureReason.CallbackCannotBeTransferred,

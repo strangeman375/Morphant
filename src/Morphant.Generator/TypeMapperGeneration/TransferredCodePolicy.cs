@@ -12,9 +12,11 @@ internal sealed class TransferredCodePolicy
         _expressions;
 
     private TransferredCodePolicy(
-        ImmutableArray<BoundConfigurationExpression> expressions)
+        ImmutableArray<BoundConfigurationExpression> expressions,
+        BoundConfigurationExpression? factoryMembers = null)
     {
         _expressions = expressions;
+        _factoryMembers = factoryMembers;
         RequiresUnsafeContext = expressions.Any(static expression =>
             RequiresUnsafeContextFor(expression));
     }
@@ -26,6 +28,11 @@ internal sealed class TransferredCodePolicy
 
     public BoundConfigurationExpression? PrimaryExpression =>
         _expressions.IsEmpty ? null : _expressions[0];
+
+    private readonly BoundConfigurationExpression? _factoryMembers;
+
+    public BoundConfigurationExpression? GetExpression(bool inCallback) =>
+        inCallback ? PrimaryExpression : _factoryMembers ?? PrimaryExpression;
 
     public bool RequiresUnsafeContext { get; }
 
@@ -40,9 +47,16 @@ internal sealed class TransferredCodePolicy
                 static conversion => conversion.Expression))
             .ToImmutableArray();
 
+        var plan = configuration.Declarative;
+        var factoryMembers = plan.ResultPolicies.Length == 1 &&
+            plan.ResultPolicies[0].Kind is ResultPolicyKind.ConstructUsing or ResultPolicyKind.ResolveUsing &&
+            plan.Members.Length == 1
+                ? plan.Members[0].Expression
+                : null;
+
         return expressions.IsEmpty
             ? Empty
-            : new TransferredCodePolicy(expressions);
+            : new TransferredCodePolicy(expressions, factoryMembers);
     }
 
     internal static bool RequiresUnsafeContextFor(

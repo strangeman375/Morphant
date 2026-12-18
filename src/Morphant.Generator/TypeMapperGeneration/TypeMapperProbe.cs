@@ -85,7 +85,7 @@ internal sealed class TypeMapperProbe
 
     private IEnumerable<(int Index, string Key)> GetMappingDiagnostics() => Diagnostics
         .Where(diagnostic => diagnostic.Severity is DiagnosticSeverity.Warning or DiagnosticSeverity.Error)
-        .Select(diagnostic => TypeMapperEmitter.TryGetTransferProbeMappingIndex(diagnostic, out var index)
+        .Select(diagnostic => TypeMapperEmitter.TryGetTransferProbeMappingIndex(diagnostic, out var index, out _)
             ? (Index: index, Key: diagnostic.Id + ":" + diagnostic.GetMessage())
             : (Index: -1, Key: string.Empty))
         .Where(diagnostic => diagnostic.Index >= 0);
