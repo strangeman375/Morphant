@@ -430,6 +430,18 @@ internal static class BasicMembersMappingPlanner
             }
         }
 
+        if (coverage is not null && leaves.Count > 1)
+        {
+            // Lowering can merge branches with identical runtime actions, e.g.
+            // an empty plan and an explicit Ignore. Keep both for validation.
+            var branches = leaves.Values.Select(static plan => plan.Observation).ToImmutableArray();
+            foreach (var leaf in leaves.Keys.ToArray())
+            {
+                var plan = leaves[leaf];
+                leaves[leaf] = plan with { Observation = plan.Observation with { CoverageBranches = branches } };
+            }
+        }
+
         var representativePlan = leaves.Values.First();
         var allFlatteningIssues = leaves.Values
             .SelectMany(static plan =>
