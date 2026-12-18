@@ -121,6 +121,42 @@ public partial class TestMapper : TypeMapper
         Assert.That(reused.EffectiveDiagnostics[1].GetMessage(), Does.Contain("Destination.Id"));
     }
 
+    [TestCase("Create", "")]
+    [TestCase("Create", ".Construct(_ => new(Auto()))")]
+    [TestCase("Update", ".Resolve((_, previous) => new(Auto()))")]
+    [TestCase("Update", ".Resolve((_, previous) => new(ByConvention()))")]
+    public void A_constructor_read_counts_even_without_a_matching_destination_member(string mode, string policy)
+    {
+        // lang=c#
+        var source =
+$$"""
+#nullable enable
+#pragma warning disable CS1591
+using Morphant;
+
+public sealed class Source { public int Id => 42; }
+public sealed class Destination
+{
+    public Destination(int id) => Key = id;
+    public int Key { get; }
+}
+
+[MorphantMapper]
+public partial class TestMapper : TypeMapper
+{
+    protected override void Configure(MapperBuilder builder) =>
+        builder.Map<Source, Destination>(MappingMode.{{mode}})
+            .NullDestinationHandling(NullDestinationHandling.Throw)
+            .MemberSelection(MemberSelection.Explicit)
+            .UnmappedMemberValidation(UnmappedMemberValidation.Strict){{policy}};
+}
+""";
+        var result = MappingCompletenessDiagnosticsGeneratorTest.Run(source);
+
+        Assert.That(result.CompilerWarningsAndErrors, Is.Empty);
+        Assert.That(result.EffectiveDiagnostics, Is.Empty);
+    }
+
     [Test]
     public void Tuple_replacement_counts_auto_but_not_the_default_of_an_ignored_argument()
     {

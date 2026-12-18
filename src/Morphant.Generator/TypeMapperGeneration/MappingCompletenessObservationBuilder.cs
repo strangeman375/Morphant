@@ -234,15 +234,17 @@ internal static class MappingCompletenessObservationBuilder
                             IsApplicable: true,
                             Origin: not ConstructorParameterRuleOrigin.Omitted
                                 and not ConstructorParameterRuleOrigin.IgnoredMember
-                                and not ConstructorParameterRuleOrigin.Ignore,
-                            DestinationMember: { } destinationMember
+                                and not ConstructorParameterRuleOrigin.Ignore
                         })
                     {
-                        AddOccupancy(
-                            occupancy,
-                            destinationMember,
-                            MemberRuleOrigin.ConstructorArgument,
-                            rule.OriginNode);
+                        if (rule.DestinationMember is { } destinationMember)
+                        {
+                            AddOccupancy(
+                                occupancy,
+                                destinationMember,
+                                MemberRuleOrigin.ConstructorArgument,
+                                rule.OriginNode);
+                        }
 
                         if (rule.SourceMember is { } sourceMember)
                         {
