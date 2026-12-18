@@ -3131,7 +3131,10 @@ internal sealed record DeclarativeControlFlowProgram(
     IReadOnlyDictionary<ISymbol, string> RuntimeLocalPlaceholders,
     ImmutableArray<DeclarativeBoundLocalSyntax> BoundLocals,
     ImmutableArray<DeclarativeSourceDiscardSyntax> SourceDiscards)
-    : DeclarativeControlFlowBuildResult;
+    : DeclarativeControlFlowBuildResult
+{
+    public IReadOnlyDictionary<ExpressionSyntax, MappingExecutionPathSet>? StandaloneUpdatePaths { get; init; }
+}
 
 internal readonly record struct DeclarativeSourceDiscardSyntax(
     ISymbol Member,

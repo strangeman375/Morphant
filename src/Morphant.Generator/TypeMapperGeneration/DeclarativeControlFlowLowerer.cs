@@ -609,6 +609,18 @@ internal static class DeclarativeControlFlowLowerer
 
                 if (evaluationContinuation is not null && !observations.IsEmpty)
                 {
+                    if (program.StandaloneUpdatePaths is { } updatePaths)
+                    {
+                        updatePaths.TryGetValue(evaluation.Expression, out var reachable);
+                        observations = observations.Select(observation => observation is
+                            {
+                                DestinationOrigin: NestedDestinationOrigin.ReadOnlyProxy,
+                                FailureKind: NestedMappingFailureKind.None
+                            }
+                                ? observation with { Paths = observation.Paths & reachable }
+                                : observation).ToImmutableArray();
+                    }
+
                     evaluationContinuation = AttachNestedObservations(evaluationContinuation, observations);
                 }
 

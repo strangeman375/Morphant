@@ -47,16 +47,19 @@ public partial class TestMapper : TypeMapper
             Is.EqualTo("Tuple<Child, int>"));
     }
 
-    [Test]
-    public void Only_reachable_standalone_updates_cover_a_tuple_element()
+    [TestCase("previous.HasValue")]
+    [TestCase("context.Operation == MappingOperation.Update")]
+    [TestCase("context.Operation == MappingOperation.Update && !previous.HasValue")]
+    public void Only_reachable_standalone_updates_cover_a_tuple_element(string condition)
     {
         // lang=c#
-        const string source =
-"""
+        var source =
+$$"""
 #nullable enable
 #pragma warning disable CS1591
 using System;
 using Morphant;
+using Morphant.Context;
 using TupleMembers = Morphant.Generated.N_36edee0aae058932a845c0f08bdda685.TupleMembers;
 
 public sealed class Source { public int Child => 1; }
@@ -68,14 +71,15 @@ public partial class TestMapper : TypeMapper
     protected override void Configure(MapperBuilder builder)
     {
         builder.MappingMode(MappingMode.Create);
+        builder.NullDestinationHandling(NullDestinationHandling.Create);
         builder.Map<Source, Tuple<Child, int>>()
             .UnmappedMemberValidation(UnmappedMemberValidation.Destination)
             .MemberSelection(MemberSelection.Explicit)
             .ConstructUsing(_ => new Tuple<Child, int>(new Child(), 7))
-            .Members((source, previous) =>
+            .Members((source, previous, result, context) =>
             {
                 var members = new TupleMembers { Item2 = Ignore() };
-                if (previous.HasValue)
+                if ({{condition}})
                     Update<Child>(source.Child, members.Item1);
                 return members;
             });
@@ -94,12 +98,13 @@ public partial class TestMapper : TypeMapper
         Assert.That(update.EffectiveDiagnostics, Is.Empty);
     }
 
-    [Test]
-    public void Sequential_updates_cover_get_only_members_and_track_edits_to_an_aliased_target()
+    [TestCase(".Construct(_ => new())")]
+    [TestCase(".Resolve((_, previous) => { if (previous.HasValue) return previous.Value; return new(); })")]
+    public void Sequential_updates_cover_get_only_members_and_track_edits_to_an_aliased_target(string construction)
     {
         // lang=c#
-        const string source =
-"""
+        var source =
+$$"""
 #nullable enable
 #pragma warning disable CS1591
 using Morphant;
@@ -126,12 +131,12 @@ public partial class TestMapper : TypeMapper
         builder.Map<Source, Destination>()
             .UnmappedMemberValidation(UnmappedMemberValidation.Destination)
             .MemberSelection(MemberSelection.Explicit)
-            .Construct(_ => new())
-            .Members((source, previous) =>
+            {{construction}}
+            .Members((source, previous, result) =>
             {
                 var members = new DestinationMembers();
                 Update<Child>(source.Child, members.Child);
-                Update<Child>(source.Child, members.Clone_);
+                Update<Child>(result.Clone?.Id ?? source.Child, members.Clone_);
                 return members;
             });
 }

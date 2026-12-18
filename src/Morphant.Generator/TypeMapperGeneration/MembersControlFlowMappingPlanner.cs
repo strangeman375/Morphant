@@ -4,6 +4,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Morphant.Generator.MappingPair;
 using Morphant.Generator.PairConfiguration;
+using Morphant.Generator.Settings;
 
 namespace Morphant.Generator.TypeMapperGeneration;
 
@@ -23,11 +24,23 @@ internal static class MembersControlFlowMappingPlanner
             buildFlatMapping,
         CancellationToken cancellationToken)
     {
-        var hasResultDependentControlFlow =
-            ContainsReadOnlyMemberUpdate(
-                members.Program.Root,
-                members.SemanticModel,
-                cancellationToken) ||
+        var hasStandaloneUpdates = EnumerateEvaluations(members.Program.Root).Any(expression =>
+            DeclarativeNestedMapExpression.IsNestedUpdateStatement(
+                expression, members.SemanticModel, cancellationToken));
+        if (hasStandaloneUpdates && members.ContextParameter is not null &&
+            mapping.KnownExecutionPath is null &&
+            mapping.EffectiveSettings.UnmappedMemberValidation is
+                UnmappedMemberValidationValue.Destination or UnmappedMemberValidationValue.Strict)
+        {
+            // Create and Update without a previous value can share emitted code.
+            // Keep their operation guards distinct for destination validation.
+            members = members with
+            {
+                Program = members.Program with { StandaloneUpdatePaths = GetStandaloneUpdatePaths(members, cancellationToken) }
+            };
+        }
+
+        var hasResultDependentControlFlow = hasStandaloneUpdates ||
             members.ResultParameter is { } resultParameter &&
             ReferencesResultInControlFlow(
                 members.Program.Root,
@@ -1105,50 +1118,54 @@ internal static class MembersControlFlowMappingPlanner
 
     }
 
-    private static bool ContainsReadOnlyMemberUpdate(
-        DeclarativeControlFlowSyntaxNode node,
-        SemanticModel semanticModel,
+    private static IReadOnlyDictionary<ExpressionSyntax, MappingExecutionPathSet> GetStandaloneUpdatePaths(
+        MembersDeclarativeControlFlowPlan members,
         CancellationToken cancellationToken)
     {
-        return node switch
+        var paths = new Dictionary<ExpressionSyntax, MappingExecutionPathSet>();
+        Collect(MappingExecutionPathSet.Create);
+        Collect(MappingExecutionPathSet.UpdateWithoutPrevious);
+        Collect(MappingExecutionPathSet.UpdateWithPrevious);
+        return paths;
+
+        void Collect(MappingExecutionPathSet path)
         {
-            DeclarativeEvaluationSyntaxNode evaluation =>
-                DeclarativeNestedMapExpression
-                    .IsNestedUpdateStatement(
-                        evaluation.Expression,
-                        semanticModel,
-                        cancellationToken) ||
-                ContainsReadOnlyMemberUpdate(
-                    evaluation.Next,
-                    semanticModel,
-                    cancellationToken),
-            DeclarativeLocalDeclarationsSyntaxNode locals =>
-                ContainsReadOnlyMemberUpdate(
-                    locals.Next,
-                    semanticModel,
-                    cancellationToken),
-            DeclarativeConditionalSyntaxNode conditional =>
-                ContainsReadOnlyMemberUpdate(
-                    conditional.WhenTrue,
-                    semanticModel,
-                    cancellationToken) ||
-                ContainsReadOnlyMemberUpdate(
-                    conditional.WhenFalse,
-                    semanticModel,
-                    cancellationToken),
-            DeclarativeSwitchSyntaxNode switchNode =>
-                switchNode.Sections.Any(section =>
-                    ContainsReadOnlyMemberUpdate(
-                        section.Branch,
-                        semanticModel,
-                        cancellationToken)) ||
-                switchNode.Continuation is { } continuation &&
-                ContainsReadOnlyMemberUpdate(
-                    continuation,
-                    semanticModel,
-                    cancellationToken),
-            _ => false
-        };
+            var facts = new DeclarativeExecutionFacts(
+                members.SemanticModel, members.PreviousParameter, path == MappingExecutionPathSet.UpdateWithPrevious,
+                members.ContextParameter, path, members.LocalInitializers, cancellationToken);
+            foreach (var expression in EnumerateEvaluations(facts.Prune(members.Program.Root)))
+            {
+                paths.TryGetValue(expression, out var current);
+                paths[expression] = current | path;
+            }
+        }
     }
 
+    private static IEnumerable<ExpressionSyntax> EnumerateEvaluations(DeclarativeControlFlowSyntaxNode node)
+    {
+        switch (node)
+        {
+            case DeclarativeEvaluationSyntaxNode evaluation:
+                yield return evaluation.Expression;
+                foreach (var expression in EnumerateEvaluations(evaluation.Next)) yield return expression;
+                break;
+            case DeclarativeLocalDeclarationsSyntaxNode locals:
+                foreach (var expression in EnumerateEvaluations(locals.Next)) yield return expression;
+                break;
+            case DeclarativeConditionalSyntaxNode conditional:
+                foreach (var expression in EnumerateEvaluations(conditional.WhenTrue)) yield return expression;
+                foreach (var expression in EnumerateEvaluations(conditional.WhenFalse)) yield return expression;
+                break;
+            case DeclarativeSwitchSyntaxNode switchNode:
+                foreach (var section in switchNode.Sections)
+                {
+                    foreach (var expression in EnumerateEvaluations(section.Branch)) yield return expression;
+                }
+                if (switchNode.Continuation is { } continuation)
+                {
+                    foreach (var expression in EnumerateEvaluations(continuation)) yield return expression;
+                }
+                break;
+        }
+    }
 }
