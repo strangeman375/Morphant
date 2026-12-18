@@ -357,7 +357,7 @@ namespace Morphant.Generated.N_70f5ab6c7d9be25dc2b03f33fbc18d6a
     {
         /// <summary>
         /// Maps tuple element <c>Item1</c>.
-        /// <c>Ignore()</c> gives an automatic element its default value on creation.
+        /// <c>Ignore()</c> gives an implicit element its default value. An explicit <c>Auto()</c> still requires a value.
         /// </summary>
         public global::Morphant.Members.Member<int> Item1
         {
@@ -367,7 +367,7 @@ namespace Morphant.Generated.N_70f5ab6c7d9be25dc2b03f33fbc18d6a
 
         /// <summary>
         /// Maps tuple element <c>Item2</c>.
-        /// <c>Ignore()</c> gives an automatic element its default value on creation.
+        /// <c>Ignore()</c> gives an implicit element its default value. An explicit <c>Auto()</c> still requires a value.
         /// </summary>
         public global::Morphant.Members.Member<int> Item2
         {
@@ -377,7 +377,7 @@ namespace Morphant.Generated.N_70f5ab6c7d9be25dc2b03f33fbc18d6a
 
         /// <summary>
         /// Maps tuple element <c>Item3</c>.
-        /// <c>Ignore()</c> gives an automatic element its default value on creation.
+        /// <c>Ignore()</c> gives an implicit element its default value. An explicit <c>Auto()</c> still requires a value.
         /// </summary>
         public global::Morphant.Members.Member<int> Item3
         {
@@ -387,7 +387,7 @@ namespace Morphant.Generated.N_70f5ab6c7d9be25dc2b03f33fbc18d6a
 
         /// <summary>
         /// Maps tuple element <c>Item4</c>.
-        /// <c>Ignore()</c> gives an automatic element its default value on creation.
+        /// <c>Ignore()</c> gives an implicit element its default value. An explicit <c>Auto()</c> still requires a value.
         /// </summary>
         public global::Morphant.Members.Member<int> Item4
         {
@@ -397,7 +397,7 @@ namespace Morphant.Generated.N_70f5ab6c7d9be25dc2b03f33fbc18d6a
 
         /// <summary>
         /// Maps tuple element <c>Item5</c>.
-        /// <c>Ignore()</c> gives an automatic element its default value on creation.
+        /// <c>Ignore()</c> gives an implicit element its default value. An explicit <c>Auto()</c> still requires a value.
         /// </summary>
         public global::Morphant.Members.Member<int> Item5
         {
@@ -407,7 +407,7 @@ namespace Morphant.Generated.N_70f5ab6c7d9be25dc2b03f33fbc18d6a
 
         /// <summary>
         /// Maps tuple element <c>Item6</c>.
-        /// <c>Ignore()</c> gives an automatic element its default value on creation.
+        /// <c>Ignore()</c> gives an implicit element its default value. An explicit <c>Auto()</c> still requires a value.
         /// </summary>
         public global::Morphant.Members.Member<int> Item6
         {
@@ -417,7 +417,7 @@ namespace Morphant.Generated.N_70f5ab6c7d9be25dc2b03f33fbc18d6a
 
         /// <summary>
         /// Maps tuple element <c>Item7</c>.
-        /// <c>Ignore()</c> gives an automatic element its default value on creation.
+        /// <c>Ignore()</c> gives an implicit element its default value. An explicit <c>Auto()</c> still requires a value.
         /// </summary>
         public global::Morphant.Members.Member<int> Item7
         {
@@ -427,7 +427,7 @@ namespace Morphant.Generated.N_70f5ab6c7d9be25dc2b03f33fbc18d6a
 
         /// <summary>
         /// Maps tuple element <c>Item8</c>.
-        /// <c>Ignore()</c> gives an automatic element its default value on creation.
+        /// <c>Ignore()</c> gives an implicit element its default value. An explicit <c>Auto()</c> still requires a value.
         /// </summary>
         public global::Morphant.Members.Member<int> Item8
         {
@@ -437,7 +437,7 @@ namespace Morphant.Generated.N_70f5ab6c7d9be25dc2b03f33fbc18d6a
 
         /// <summary>
         /// Maps tuple element <c>Item9</c>.
-        /// <c>Ignore()</c> gives an automatic element its default value on creation.
+        /// <c>Ignore()</c> gives an implicit element its default value. An explicit <c>Auto()</c> still requires a value.
         /// </summary>
         public global::Morphant.Members.Member<int> Item9
         {

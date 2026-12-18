@@ -260,7 +260,7 @@ namespace Morphant.Generated.N_e29fb5d0c9547b37a3a3c46bffd4a841
     {
         /// <summary>
         /// Maps tuple element <c>Code</c>.
-        /// <c>Ignore()</c> gives an automatic element its default value on creation.
+        /// <c>Ignore()</c> gives an implicit element its default value. An explicit <c>Auto()</c> still requires a value.
         /// </summary>
         public global::Morphant.Members.Member<int> Code
         {
@@ -270,7 +270,7 @@ namespace Morphant.Generated.N_e29fb5d0c9547b37a3a3c46bffd4a841
 
         /// <summary>
         /// Maps tuple element <c>Text</c>.
-        /// <c>Ignore()</c> gives an automatic element its default value on creation.
+        /// <c>Ignore()</c> gives an implicit element its default value. An explicit <c>Auto()</c> still requires a value.
         /// </summary>
         public global::Morphant.Members.Member<string> Text
         {

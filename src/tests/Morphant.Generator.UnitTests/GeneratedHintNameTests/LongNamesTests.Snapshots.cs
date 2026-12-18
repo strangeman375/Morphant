@@ -649,7 +649,7 @@ namespace Morphant.Generated.N_357ee090472c71306cd6633bd5aaa823
     {
         /// <summary>
         /// Maps <see cref="global::AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.Value"/>.
-        /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
+        /// The matching implicit argument follows this rule. An explicit <c>Auto()</c> still requires a value even with <c>Ignore()</c>.
         /// </summary>
         public global::Morphant.Members.Member<int> Value
         {
@@ -674,7 +674,7 @@ namespace Morphant.Generated.N_57d46862b7a8a47cbc55b0f9a5b34c6d
     {
         /// <summary>
         /// Maps <see cref="global::AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA__8aa1c15210409ca2.Value"/>.
-        /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
+        /// The matching implicit argument follows this rule. An explicit <c>Auto()</c> still requires a value even with <c>Ignore()</c>.
         /// </summary>
         public global::Morphant.Members.Member<int> Value
         {
@@ -699,7 +699,7 @@ namespace Morphant.Generated.N_5c0a321d949754e8785ba41ccf9b0441
     {
         /// <summary>
         /// Maps <see cref="global::漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢.Value"/>.
-        /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
+        /// The matching implicit argument follows this rule. An explicit <c>Auto()</c> still requires a value even with <c>Ignore()</c>.
         /// </summary>
         public global::Morphant.Members.Member<int> Value
         {

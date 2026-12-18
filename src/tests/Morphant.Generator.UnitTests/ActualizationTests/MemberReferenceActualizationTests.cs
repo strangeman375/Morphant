@@ -84,7 +84,7 @@ namespace Morphant.Generated.N_2d3cf7ab0ac7e86f199eceec78b98b8f
     {
         /// <summary>
         /// Maps <see cref="global::ExternalModels.Destination.Value"/>.
-        /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
+        /// The matching implicit argument follows this rule. An explicit <c>Auto()</c> still requires a value even with <c>Ignore()</c>.
         /// </summary>
         public global::Morphant.Members.Member<int> Value
         {

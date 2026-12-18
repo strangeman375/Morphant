@@ -339,7 +339,7 @@ namespace Morphant.Generated.N_26c64cb5bb709c47900e883bb20ee435
     {
         /// <summary>
         /// Maps <see cref="global::TestCase.BoxedDestination.First"/>.
-        /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
+        /// The matching implicit argument follows this rule. An explicit <c>Auto()</c> still requires a value even with <c>Ignore()</c>.
         /// </summary>
         public global::Morphant.Members.Member<object> First
         {
@@ -349,7 +349,7 @@ namespace Morphant.Generated.N_26c64cb5bb709c47900e883bb20ee435
 
         /// <summary>
         /// Maps <see cref="global::TestCase.BoxedDestination.Second"/>.
-        /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
+        /// The matching implicit argument follows this rule. An explicit <c>Auto()</c> still requires a value even with <c>Ignore()</c>.
         /// </summary>
         public global::Morphant.Members.Member<object> Second
         {

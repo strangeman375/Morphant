@@ -70,7 +70,7 @@ namespace Morphant.Generated.N_5e01468111660761710199b9666fe80e
     {
         /// <summary>
         /// Maps <see cref="global::TestCase.Destination.NonNullable"/>.
-        /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
+        /// The matching implicit argument follows this rule. An explicit <c>Auto()</c> still requires a value even with <c>Ignore()</c>.
         /// </summary>
         public global::Morphant.Members.Member<string> NonNullable
         {
@@ -80,7 +80,7 @@ namespace Morphant.Generated.N_5e01468111660761710199b9666fe80e
 
         /// <summary>
         /// Maps <see cref="global::TestCase.Destination.Nullable"/>.
-        /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
+        /// The matching implicit argument follows this rule. An explicit <c>Auto()</c> still requires a value even with <c>Ignore()</c>.
         /// </summary>
         public global::Morphant.Members.Member<string?>? Nullable
         {
@@ -90,7 +90,7 @@ namespace Morphant.Generated.N_5e01468111660761710199b9666fe80e
 
         /// <summary>
         /// Maps <see cref="global::TestCase.Destination.AllowsNull"/>.
-        /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
+        /// The matching implicit argument follows this rule. An explicit <c>Auto()</c> still requires a value even with <c>Ignore()</c>.
         /// </summary>
         public global::Morphant.Members.Member<string?>? AllowsNull
         {
@@ -100,7 +100,7 @@ namespace Morphant.Generated.N_5e01468111660761710199b9666fe80e
 
         /// <summary>
         /// Maps <see cref="global::TestCase.Destination.DisallowsNull"/>.
-        /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
+        /// The matching implicit argument follows this rule. An explicit <c>Auto()</c> still requires a value even with <c>Ignore()</c>.
         /// </summary>
         public global::Morphant.Members.Member<string> DisallowsNull
         {
@@ -110,7 +110,7 @@ namespace Morphant.Generated.N_5e01468111660761710199b9666fe80e
 
         /// <summary>
         /// Maps <see cref="global::TestCase.Destination.NullableValue"/>.
-        /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
+        /// The matching implicit argument follows this rule. An explicit <c>Auto()</c> still requires a value even with <c>Ignore()</c>.
         /// </summary>
         public global::Morphant.Members.Member<int?>? NullableValue
         {
@@ -120,7 +120,7 @@ namespace Morphant.Generated.N_5e01468111660761710199b9666fe80e
 
         /// <summary>
         /// Maps <see cref="global::TestCase.Destination.NestedNullable"/>.
-        /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
+        /// The matching implicit argument follows this rule. An explicit <c>Auto()</c> still requires a value even with <c>Ignore()</c>.
         /// </summary>
         public global::Morphant.Members.Member<global::System.Collections.Generic.List<string?>> NestedNullable
         {
@@ -130,7 +130,7 @@ namespace Morphant.Generated.N_5e01468111660761710199b9666fe80e
 
         /// <summary>
         /// Maps <see cref="global::TestCase.Destination.DynamicValue"/>.
-        /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
+        /// The matching implicit argument follows this rule. An explicit <c>Auto()</c> still requires a value even with <c>Ignore()</c>.
         /// </summary>
         public global::Morphant.Members.Member<dynamic> DynamicValue
         {
@@ -141,7 +141,7 @@ namespace Morphant.Generated.N_5e01468111660761710199b9666fe80e
         #nullable disable annotations
         /// <summary>
         /// Maps <see cref="global::TestCase.Destination.LegacyValue"/>.
-        /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
+        /// The matching implicit argument follows this rule. An explicit <c>Auto()</c> still requires a value even with <c>Ignore()</c>.
         /// </summary>
         public global::Morphant.Members.Member<string> LegacyValue
         {
@@ -280,7 +280,7 @@ namespace Morphant.Generated.N_5e01468111660761710199b9666fe80e
     {
         /// <summary>
         /// Maps <see cref="global::TestCase.Destination.Items"/>.
-        /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
+        /// The matching implicit argument follows this rule. An explicit <c>Auto()</c> still requires a value even with <c>Ignore()</c>.
         /// </summary>
         public global::Morphant.Members.Member<global::System.Collections.Generic.List<string?>?>? Items
         {

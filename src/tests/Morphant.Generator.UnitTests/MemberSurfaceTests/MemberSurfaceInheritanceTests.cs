@@ -63,7 +63,7 @@ namespace Morphant.Generated.N_5e01468111660761710199b9666fe80e
     {
         /// <summary>
         /// Maps <see cref="global::TestCase.BaseDestination.BaseFirst"/>.
-        /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
+        /// The matching implicit argument follows this rule. An explicit <c>Auto()</c> still requires a value even with <c>Ignore()</c>.
         /// </summary>
         public global::Morphant.Members.Member<int> BaseFirst
         {
@@ -73,7 +73,7 @@ namespace Morphant.Generated.N_5e01468111660761710199b9666fe80e
 
         /// <summary>
         /// Maps <see cref="global::TestCase.Destination.Overridden"/>.
-        /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
+        /// The matching implicit argument follows this rule. An explicit <c>Auto()</c> still requires a value even with <c>Ignore()</c>.
         /// </summary>
         public global::Morphant.Members.Member<int> Overridden
         {
@@ -83,7 +83,7 @@ namespace Morphant.Generated.N_5e01468111660761710199b9666fe80e
 
         /// <summary>
         /// Maps <see cref="global::TestCase.Destination.DerivedLast"/>.
-        /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
+        /// The matching implicit argument follows this rule. An explicit <c>Auto()</c> still requires a value even with <c>Ignore()</c>.
         /// </summary>
         public global::Morphant.Members.Member<int> DerivedLast
         {
@@ -249,7 +249,7 @@ namespace Morphant.Generated.N_e4d4fdc3bb1314a291f1c840145d01b2
     {
         /// <summary>
         /// Maps <see cref="global::TestCase.IBaseDestination.Shared"/>.
-        /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
+        /// The matching implicit argument follows this rule. An explicit <c>Auto()</c> still requires a value even with <c>Ignore()</c>.
         /// </summary>
         public global::Morphant.Members.Member<int> Shared
         {
@@ -259,7 +259,7 @@ namespace Morphant.Generated.N_e4d4fdc3bb1314a291f1c840145d01b2
 
         /// <summary>
         /// Maps <see cref="global::TestCase.ILeftDestination.Left"/>.
-        /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
+        /// The matching implicit argument follows this rule. An explicit <c>Auto()</c> still requires a value even with <c>Ignore()</c>.
         /// </summary>
         public global::Morphant.Members.Member<int> Left
         {
@@ -269,7 +269,7 @@ namespace Morphant.Generated.N_e4d4fdc3bb1314a291f1c840145d01b2
 
         /// <summary>
         /// Maps <see cref="global::TestCase.IRightDestination.Right"/>.
-        /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
+        /// The matching implicit argument follows this rule. An explicit <c>Auto()</c> still requires a value even with <c>Ignore()</c>.
         /// </summary>
         public global::Morphant.Members.Member<int> Right
         {
@@ -279,7 +279,7 @@ namespace Morphant.Generated.N_e4d4fdc3bb1314a291f1c840145d01b2
 
         /// <summary>
         /// Maps <see cref="global::TestCase.IDestination.Own"/>.
-        /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
+        /// The matching implicit argument follows this rule. An explicit <c>Auto()</c> still requires a value even with <c>Ignore()</c>.
         /// </summary>
         public global::Morphant.Members.Member<int> Own
         {

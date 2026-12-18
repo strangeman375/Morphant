@@ -197,7 +197,7 @@ namespace Morphant.Generated.N_c465d85b12adb249299335c032aeafc3
     {
         /// <summary>
         /// Maps <see cref="global::TestCase.Destination.Name"/>.
-        /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
+        /// The matching implicit argument follows this rule. An explicit <c>Auto()</c> still requires a value even with <c>Ignore()</c>.
         /// </summary>
         public global::Morphant.Members.Member<string> Name
         {
@@ -207,7 +207,7 @@ namespace Morphant.Generated.N_c465d85b12adb249299335c032aeafc3
 
         /// <summary>
         /// Maps <see cref="global::TestCase.Destination.Token"/>.
-        /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
+        /// The matching implicit argument follows this rule. An explicit <c>Auto()</c> still requires a value even with <c>Ignore()</c>.
         /// </summary>
         public global::Morphant.Members.Member<string> Token
         {
@@ -233,7 +233,7 @@ namespace Morphant.Generated.N_c465d85b12adb249299335c032aeafc3
     {
         /// <summary>
         /// Maps <see cref="global::TestCase.Destination.Documented"/>.
-        /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
+        /// The matching implicit argument follows this rule. An explicit <c>Auto()</c> still requires a value even with <c>Ignore()</c>.
         /// </summary>
         public global::Morphant.Members.Member<int> Documented
         {
@@ -243,7 +243,7 @@ namespace Morphant.Generated.N_c465d85b12adb249299335c032aeafc3
 
         /// <summary>
         /// Maps <see cref="global::TestCase.Destination.Undocumented"/>.
-        /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
+        /// The matching implicit argument follows this rule. An explicit <c>Auto()</c> still requires a value even with <c>Ignore()</c>.
         /// </summary>
         public global::Morphant.Members.Member<int> Undocumented
         {
@@ -269,7 +269,7 @@ namespace Morphant.Generated.N_c465d85b12adb249299335c032aeafc3
     {
         /// <summary>
         /// Maps <see cref="global::TestCase.Destination.Name"/>.
-        /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
+        /// The matching implicit argument follows this rule. An explicit <c>Auto()</c> still requires a value even with <c>Ignore()</c>.
         /// </summary>
         public global::Morphant.Members.Member<string> Name
         {

@@ -115,7 +115,7 @@ internal static class MemberPlanEmitter
                 writer,
                 "Maps tuple element " +
                 $"<c>{XmlText(member.OriginalName ?? member.Name)}</c>.",
-                "<c>Ignore()</c> gives an automatic element its default value on creation.");
+                "<c>Ignore()</c> gives an implicit element its default value. An explicit <c>Auto()</c> still requires a value.");
             return;
         }
 
@@ -126,7 +126,7 @@ internal static class MemberPlanEmitter
                 ? $"Maps <see cref=\"{cref}\"/>."
                 : $"Selects <see cref=\"{cref}\"/> for a nested Update.",
             member.CanWrite
-                ? "A matching automatic constructor argument uses this rule, including <c>Ignore()</c>."
+                ? "The matching implicit argument follows this rule. An explicit <c>Auto()</c> still requires a value even with <c>Ignore()</c>."
                 : null);
     }
 

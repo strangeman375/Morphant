@@ -506,7 +506,7 @@ namespace Morphant.Generated.N_a1d50685fa566dae762a3237dfbd65f9
     {
         /// <summary>
         /// Maps <see cref="global::TestCase.AnimalDto.Value"/>.
-        /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
+        /// The matching implicit argument follows this rule. An explicit <c>Auto()</c> still requires a value even with <c>Ignore()</c>.
         /// </summary>
         public global::Morphant.Members.Member<int> Value
         {
@@ -532,7 +532,7 @@ namespace Morphant.Generated.N_c66bb723a57bf5b7179914b80e4549e0
     {
         /// <summary>
         /// Maps <see cref="global::TestCase.AnimalDto.Value"/>.
-        /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
+        /// The matching implicit argument follows this rule. An explicit <c>Auto()</c> still requires a value even with <c>Ignore()</c>.
         /// </summary>
         public global::Morphant.Members.Member<int> Value
         {
@@ -542,7 +542,7 @@ namespace Morphant.Generated.N_c66bb723a57bf5b7179914b80e4549e0
 
         /// <summary>
         /// Maps <see cref="global::TestCase.DogDto.Breed"/>.
-        /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
+        /// The matching implicit argument follows this rule. An explicit <c>Auto()</c> still requires a value even with <c>Ignore()</c>.
         /// </summary>
         public global::Morphant.Members.Member<string> Breed
         {

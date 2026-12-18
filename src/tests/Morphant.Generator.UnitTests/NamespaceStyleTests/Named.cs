@@ -324,7 +324,7 @@ namespace Morphant.Generated.N_280a40dec1f3e631cea946176332d021
     {
         /// <summary>
         /// Maps <see cref="global::Example.Destination.Value"/>.
-        /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
+        /// The matching implicit argument follows this rule. An explicit <c>Auto()</c> still requires a value even with <c>Ignore()</c>.
         /// </summary>
         public global::Morphant.Members.Member<int> Value
         {
@@ -720,7 +720,7 @@ internal sealed record DestinationMembers
 {
     /// <summary>
     /// Maps <see cref="global::Example.Destination.Value"/>.
-    /// A matching automatic constructor argument uses this rule, including <c>Ignore()</c>.
+    /// The matching implicit argument follows this rule. An explicit <c>Auto()</c> still requires a value even with <c>Ignore()</c>.
     /// </summary>
     public global::Morphant.Members.Member<int> Value
     {

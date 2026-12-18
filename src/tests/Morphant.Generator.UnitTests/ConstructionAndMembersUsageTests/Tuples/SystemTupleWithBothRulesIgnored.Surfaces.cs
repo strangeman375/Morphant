@@ -308,7 +308,7 @@ namespace Morphant.Generated.N_317029e87365878ea2c10522064e32b1
     {
         /// <summary>
         /// Maps tuple element <c>Item1</c>.
-        /// <c>Ignore()</c> gives an automatic element its default value on creation.
+        /// <c>Ignore()</c> gives an implicit element its default value. An explicit <c>Auto()</c> still requires a value.
         /// </summary>
         public global::Morphant.Members.Member<int> Item1
         {
@@ -318,7 +318,7 @@ namespace Morphant.Generated.N_317029e87365878ea2c10522064e32b1
 
         /// <summary>
         /// Maps tuple element <c>Item2</c>.
-        /// <c>Ignore()</c> gives an automatic element its default value on creation.
+        /// <c>Ignore()</c> gives an implicit element its default value. An explicit <c>Auto()</c> still requires a value.
         /// </summary>
         public global::Morphant.Members.Member<string?>? Item2
         {
