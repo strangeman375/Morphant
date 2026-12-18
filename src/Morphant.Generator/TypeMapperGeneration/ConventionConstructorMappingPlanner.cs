@@ -1213,25 +1213,33 @@ internal static class ConventionConstructorMappingPlanner
         SyntaxNode? origin = null,
         SyntaxNode? designator = null)
     {
-        if (marker != DeclarativeConstructorMarkerKind.Ignore &&
-            (marker != DeclarativeConstructorMarkerKind.Auto ||
-             destinationMember is null ||
-             members.Rules.LastOrDefault(rule =>
-                 rule.InvalidReason == MemberRuleInvalidReason.None &&
-                 StringComparer.Ordinal.Equals(rule.DestinationMember.Name, destinationMember.Name))
-                 ?.Origin != MemberRuleOrigin.Ignore))
+        var explicitIgnore = marker == DeclarativeConstructorMarkerKind.Ignore;
+        if (!explicitIgnore)
         {
-            return null;
+            if (marker != DeclarativeConstructorMarkerKind.Auto || destinationMember is null)
+            {
+                return null;
+            }
+
+            var rule = members.Rules.LastOrDefault(candidate =>
+                candidate.InvalidReason == MemberRuleInvalidReason.None &&
+                StringComparer.Ordinal.Equals(candidate.DestinationMember.Name, destinationMember.Name));
+            if (rule?.Origin != MemberRuleOrigin.Ignore)
+            {
+                return null;
+            }
         }
 
         var canOmit = CanOmit(parameter);
         return new ConstructorParameterRuleObservation(
             parameter, parameter.Name,
-            marker == DeclarativeConstructorMarkerKind.Ignore
+            explicitIgnore
                 ? ConstructorParameterRuleOrigin.Ignore
                 : ConstructorParameterRuleOrigin.IgnoredMember,
             origin, SourceMember: null, destinationMember, canOmit,
-            canOmit ? ConstructorCandidateRejectionReason.None : ConstructorCandidateRejectionReason.ExplicitRule,
+            canOmit
+                ? ConstructorCandidateRejectionReason.None
+                : ConstructorCandidateRejectionReason.ExplicitRule,
             designator);
     }
 

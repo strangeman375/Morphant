@@ -3,6 +3,46 @@ namespace Morphant.Generator.UnitTests.ConstructionDiagnosticsTests;
 [TestFixture]
 internal sealed class SelectionReasonTests
 {
+    [TestCase("Single", "")]
+    [TestCase("Unambiguous", "public Destination() { }")]
+    [TestCase("Largest", "public Destination() { }")]
+    public void An_ignored_required_argument_prevents_calling_the_selected_constructor(
+        string strategy, string alternative)
+    {
+        // lang=c#
+        var source =
+$$"""
+#nullable enable
+#pragma warning disable CS1591
+using Morphant;
+namespace TestCase
+{
+    public sealed class Source { public string Name => "value"; }
+    public sealed class Destination
+    {
+        {{alternative}}
+        public Destination(string name) => Name = name;
+        public string Name { get; set; } = "";
+    }
+
+    [MorphantMapper]
+    public partial class TestMapper : TypeMapper
+    {
+        protected override void Configure(MapperBuilder builder) =>
+            builder.Map<Source, Destination>()
+                .ConstructorSelection(ConstructorSelection.{{strategy}})
+                .Members(_ => new() { Name = Ignore() });
+    }
+}
+""";
+        var result = ConstructionDiagnosticsGeneratorTest.Run(source);
+        var diagnostic = result.EffectiveDiagnostics.Single();
+        Assert.That(diagnostic.Id, Is.EqualTo("MORPH0036"));
+        Assert.That(diagnostic.GetMessage(), Is.EqualTo(SelectionMessage("Destination", strategy,
+            "Ignore() on member 'Name' prevents automatic mapping of required parameter 'name'")));
+        Assert.That(result.CompilerWarningsAndErrors, Is.Empty);
+    }
+
     [Test]
     public void Reports_every_shape_and_greediest_reason_stably()
     {
