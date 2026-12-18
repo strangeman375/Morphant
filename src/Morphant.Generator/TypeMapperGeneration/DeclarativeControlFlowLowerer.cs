@@ -157,6 +157,17 @@ internal static class DeclarativeControlFlowLowerer
         CancellationToken cancellationToken,
         out TypeMapperControlFlowNode root)
     {
+        // Members can share a plan across operations even when availability
+        // is known for this particular construction or update path.
+        if (previousParameter is not null &&
+            bool.TryParse(previousSubstitution?.HasValueExpression, out var hasPrevious))
+        {
+            var facts = new DeclarativeExecutionFacts(
+                semanticModel, previousParameter, hasPrevious, contextParameter,
+                mapping.KnownExecutionPath, cancellationToken: cancellationToken);
+            program = program with { Root = facts.Prune(program.Root) };
+        }
+
         return TryBuild(
             program,
             semanticModel,
@@ -213,7 +224,7 @@ internal static class DeclarativeControlFlowLowerer
             new DeclarativeNestedMapUsageRegistry(paths);
 
         TypeMapperRewrittenDependencyExpression?
-            RewriteDependency(ExpressionSyntax expression, bool preserveBooleanLocal = false)
+            RewriteDependency(ExpressionSyntax expression, bool preserveAvailabilityCheck = false)
         {
             if (expression is IdentifierNameSyntax identifier &&
                 program.RuntimeLocalPlaceholders.Values.Contains(
@@ -277,7 +288,7 @@ internal static class DeclarativeControlFlowLowerer
                     sourceParameter,
                     sourceName,
                     previousParameter,
-                    preserveBooleanLocal && previousSubstitution is { } previous
+                    preserveAvailabilityCheck && previousSubstitution is { } previous
                         ? previous with
                         {
                             HasValueExpression = previous.OptionExpression + ".HasValue"
@@ -352,7 +363,7 @@ internal static class DeclarativeControlFlowLowerer
                     var rewrittenPattern = RewritePattern(pattern);
                     var rewrittenCondition =
                         label.WhenCondition is { } condition
-                            ? Rewrite(condition)
+                            ? RewriteDependency(condition, preserveAvailabilityCheck: true)?.Expression
                             : null;
 
                     if (rewrittenPattern is null ||
@@ -491,7 +502,7 @@ internal static class DeclarativeControlFlowLowerer
 
                     var initializer =
                         RewriteDependency(local.Initializer,
-                            preserveBooleanLocal: preserveRuntimeLocals && !local.IsDslSelector &&
+                            preserveAvailabilityCheck: preserveRuntimeLocals && !local.IsDslSelector &&
                                 semanticModel.GetTypeInfo(local.Initializer, cancellationToken)
                                     .Type?.SpecialType == SpecialType.System_Boolean);
 
@@ -696,8 +707,8 @@ internal static class DeclarativeControlFlowLowerer
                         cancellationToken) is { } simplified)
                     return simplified;
 
-                var condition =
-                    RewriteDependency(conditional.Condition);
+                var condition = RewriteDependency(
+                    conditional.Condition, preserveAvailabilityCheck: true);
 
                 if (condition is null)
                 {
@@ -745,8 +756,10 @@ internal static class DeclarativeControlFlowLowerer
                     ? buildCondition(switchNode.GoverningExpression, selected, selected)
                     : selected;
             }
+            // A runtime guard or pattern can prevent selection even with a
+            // known input. A literal here would make other sections unreachable.
             var governingExpression = RewriteDependency(
-                switchNode.GoverningExpression);
+                switchNode.GoverningExpression, preserveAvailabilityCheck: true);
 
             if (governingExpression is null)
             {
