@@ -324,7 +324,8 @@ public static class Scenario
         if (mapper.Create(missing) is not null || mapper.Update(missing, created) is not null ||
             OrderFactory.Calls != 5)
             throw new Exception("A null factory result must remain final on Create and Update.");
-        if (mapper.Create(null) is not null || mapper.Update(null, created) is not null || OrderFactory.Calls != 5)
+        if (mapper.Create(null) is not null || !ReferenceEquals(created, mapper.Update(null, created)) ||
+            OrderFactory.Calls != 5)
             throw new Exception("Null source handling must finish before ResolveUsing is invoked.");
     }
 }
