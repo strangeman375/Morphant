@@ -1,0 +1,133 @@
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Operations;
+
+namespace Morphant.Generator.TypeMapperGeneration;
+
+// Completeness is a union across enabled paths. Keep the original program so
+// that even a guard with a known outcome can account for observable reads.
+internal sealed class MemberControlFlowCoverage
+{
+    private readonly Dictionary<DeclarativeLeafSyntaxNode, MappingExecutionPathSet> _leaves = new();
+    private readonly Dictionary<ExpressionSyntax, MappingExecutionPathSet> _expressions = new();
+
+    public IReadOnlyDictionary<DeclarativeLeafSyntaxNode, MappingExecutionPathSet> Leaves => _leaves;
+    public IReadOnlyDictionary<ExpressionSyntax, MappingExecutionPathSet> Expressions => _expressions;
+
+    public static MemberControlFlowCoverage Analyze(
+        DeclarativeControlFlowProgram program,
+        SemanticModel model,
+        IParameterSymbol? previous,
+        IParameterSymbol? context,
+        IReadOnlyDictionary<ISymbol, ExpressionSyntax> initializers,
+        CancellationToken cancellationToken)
+    {
+        var coverage = new MemberControlFlowCoverage();
+        if (context is null)
+        {
+            Collect(MappingExecutionPathSet.NoPrevious);
+        }
+        else
+        {
+            Collect(MappingExecutionPathSet.Create);
+            Collect(MappingExecutionPathSet.UpdateWithoutPrevious);
+        }
+        Collect(MappingExecutionPathSet.UpdateWithPrevious);
+        return coverage;
+
+        void Collect(MappingExecutionPathSet path)
+        {
+            var facts = new DeclarativeExecutionFacts(model, previous,
+                path == MappingExecutionPathSet.UpdateWithPrevious, context, path, initializers,
+                cancellationToken, forCoverage: true);
+            Visit(program.Root, path, facts);
+        }
+
+        void Observe(ExpressionSyntax expression, MappingExecutionPathSet paths, DeclarativeExecutionFacts facts)
+        {
+            coverage._expressions.TryGetValue(expression, out var current);
+            coverage._expressions[expression] = current | paths;
+            switch (expression)
+            {
+                case ParenthesizedExpressionSyntax parentheses:
+                    Observe(parentheses.Expression, paths, facts);
+                    break;
+                case PrefixUnaryExpressionSyntax unary when unary.IsKind(SyntaxKind.LogicalNotExpression):
+                    Observe(unary.Operand, paths, facts);
+                    break;
+                case BinaryExpressionSyntax binary when
+                    binary.Kind() is SyntaxKind.LogicalAndExpression or SyntaxKind.LogicalOrExpression &&
+                    binary.SyntaxTree == model.SyntaxTree &&
+                    model.GetOperation(binary, cancellationToken) is IBinaryOperation { OperatorMethod: null }:
+                    Observe(binary.Left, paths, facts);
+                    var skip = facts.TryBoolean(binary.Left, out var left) &&
+                        left == binary.IsKind(SyntaxKind.LogicalOrExpression);
+                    Observe(binary.Right, skip ? MappingExecutionPathSet.None : paths, facts);
+                    break;
+            }
+        }
+
+        void Visit(DeclarativeControlFlowSyntaxNode node, MappingExecutionPathSet paths, DeclarativeExecutionFacts facts)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            switch (node)
+            {
+                case DeclarativeLeafSyntaxNode leaf:
+                    coverage._leaves.TryGetValue(leaf, out var current);
+                    coverage._leaves[leaf] = current | paths;
+                    foreach (var assignment in leaf.MemberAssignments)
+                        Observe(assignment.Value, paths, facts);
+                    break;
+                case DeclarativeThrowSyntaxNode terminal:
+                    Observe(terminal.Expression, paths, facts);
+                    break;
+                case DeclarativeLocalDeclarationsSyntaxNode locals:
+                    if (!locals.Initializers.IsDefault)
+                        foreach (var initializer in locals.Initializers) Observe(initializer, paths, facts);
+                    Visit(locals.Next, paths, facts);
+                    break;
+                case DeclarativeEvaluationSyntaxNode evaluation:
+                    Observe(evaluation.Expression, paths, facts);
+                    Visit(evaluation.Next, paths, facts);
+                    break;
+                case DeclarativeConditionalSyntaxNode conditional:
+                    Observe(conditional.Condition, paths, facts);
+                    var known = facts.TryBoolean(conditional.Condition, out var selected);
+                    Visit(conditional.WhenTrue, known && !selected ? MappingExecutionPathSet.None : paths, facts);
+                    Visit(conditional.WhenFalse, known && selected ? MappingExecutionPathSet.None : paths, facts);
+                    break;
+                case DeclarativeSwitchSyntaxNode selection:
+                    Observe(selection.GoverningExpression, paths, facts);
+                    var remaining = paths;
+                    DeclarativeControlFlowSyntaxNode? fallback = selection.Continuation;
+                    foreach (var section in selection.Sections)
+                    {
+                        var branch = MappingExecutionPathSet.None;
+                        foreach (var label in section.Labels)
+                        {
+                            if (label.Kind == DeclarativeSwitchLabelKind.Default)
+                            {
+                                fallback = section.Branch;
+                                continue;
+                            }
+
+                            var matches = facts.MatchesLabel(selection.GoverningExpression, label);
+                            if (label.WhenCondition is { } guard)
+                            {
+                                Observe(guard, matches == false ? MappingExecutionPathSet.None : remaining, facts);
+                                if (!facts.TryBoolean(guard, out var enabled))
+                                    matches = matches == false ? false : null;
+                                else if (!enabled) matches = false;
+                            }
+                            if (matches != false) branch |= remaining;
+                            if (matches == true) remaining = MappingExecutionPathSet.None;
+                        }
+                        Visit(section.Branch, branch, facts);
+                    }
+                    if (fallback is not null) Visit(fallback, remaining, facts);
+                    break;
+            }
+        }
+    }
+}

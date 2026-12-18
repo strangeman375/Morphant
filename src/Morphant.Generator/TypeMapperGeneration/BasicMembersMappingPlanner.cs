@@ -264,6 +264,13 @@ internal static class BasicMembersMappingPlanner
             previousParameter, mapping.KnownExecutionPath is { } knownPath
                 ? knownPath == MappingExecutionPathSet.UpdateWithPrevious : null,
             contextParameter, mapping.KnownExecutionPath, runtimeLocalInitializers, cancellationToken);
+        var coverage = mapping.EffectiveSettings.UnmappedMemberValidation is not UnmappedMemberValidationValue.None &&
+            controlFlow.Root is not DeclarativeLeafSyntaxNode
+                ? MemberControlFlowCoverage.Analyze(controlFlow, configured.Expression.SemanticModel,
+                    previousParameter, contextParameter, runtimeLocalInitializers, cancellationToken)
+                : null;
+        if (coverage is not null)
+            controlFlow = controlFlow with { StandaloneUpdatePaths = coverage.Expressions };
         controlFlow = controlFlow with { Root = facts.Prune(controlFlow.Root) };
         var configuredDestination = TryGetConfiguredDestinationType(
             configured,
@@ -363,7 +370,9 @@ internal static class BasicMembersMappingPlanner
                                 discard.Statement,
                                 configured.Expression))
                         .ToImmutableArray(),
-                    PlanOrigin = leaf.ObjectCreation
+                    PlanOrigin = leaf.ObjectCreation,
+                    Paths = coverage?.Leaves[leaf] ?? MappingExecutionPathSet.All,
+                    ExpressionPaths = coverage?.Expressions
                 }
             };
 

@@ -4,7 +4,6 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Morphant.Generator.MappingPair;
 using Morphant.Generator.PairConfiguration;
-using Morphant.Generator.Settings;
 
 namespace Morphant.Generator.TypeMapperGeneration;
 
@@ -27,21 +26,6 @@ internal static class MembersControlFlowMappingPlanner
         var hasStandaloneUpdates = EnumerateEvaluations(members.Program.Root).Any(expression =>
             DeclarativeNestedMapExpression.IsNestedUpdateStatement(
                 expression, members.SemanticModel, cancellationToken));
-        if (hasStandaloneUpdates && members.PreviousParameter is not null &&
-            mapping.KnownExecutionPath is null &&
-            mapping.EffectiveSettings.UnmappedMemberValidation is
-                UnmappedMemberValidationValue.Destination or UnmappedMemberValidationValue.Strict)
-        {
-            // Shared code can retain guards on previous or context.Operation,
-            // including local aliases. Only count updates on reachable paths.
-            members = members with
-            {
-                Program = members.Program with
-                {
-                    StandaloneUpdatePaths = GetStandaloneUpdatePaths(members, cancellationToken)
-                }
-            };
-        }
 
         var hasResultDependentControlFlow = hasStandaloneUpdates ||
             members.ResultParameter is { } resultParameter &&
@@ -1170,37 +1154,6 @@ internal static class MembersControlFlowMappingPlanner
                 return false;
         }
 
-    }
-
-    private static IReadOnlyDictionary<ExpressionSyntax, MappingExecutionPathSet> GetStandaloneUpdatePaths(
-        MembersDeclarativeControlFlowPlan members,
-        CancellationToken cancellationToken)
-    {
-        var paths = new Dictionary<ExpressionSyntax, MappingExecutionPathSet>();
-        if (members.ContextParameter is null)
-        {
-            Collect(MappingExecutionPathSet.NoPrevious);
-        }
-        else
-        {
-            Collect(MappingExecutionPathSet.Create);
-            Collect(MappingExecutionPathSet.UpdateWithoutPrevious);
-        }
-
-        Collect(MappingExecutionPathSet.UpdateWithPrevious);
-        return paths;
-
-        void Collect(MappingExecutionPathSet path)
-        {
-            var facts = new DeclarativeExecutionFacts(
-                members.SemanticModel, members.PreviousParameter, path == MappingExecutionPathSet.UpdateWithPrevious,
-                members.ContextParameter, path, members.LocalInitializers, cancellationToken);
-            foreach (var expression in EnumerateEvaluations(facts.Prune(members.Program.Root)))
-            {
-                paths.TryGetValue(expression, out var current);
-                paths[expression] = current | path;
-            }
-        }
     }
 
     private static IEnumerable<ExpressionSyntax> EnumerateEvaluations(DeclarativeControlFlowSyntaxNode node)

@@ -15,7 +15,8 @@ internal sealed class DeclarativeExecutionFacts(
     IParameterSymbol? contextParameter,
     MappingExecutionPathSet? executionPath,
     IReadOnlyDictionary<ISymbol, ExpressionSyntax>? localInitializers = null,
-    CancellationToken cancellationToken = default)
+    CancellationToken cancellationToken = default,
+    bool forCoverage = false)
 {
     public bool TryBoolean(ExpressionSyntax expression, out bool value)
     {
@@ -35,6 +36,16 @@ internal sealed class DeclarativeExecutionFacts(
             return TryPattern(constant, pattern, new HashSet<ISymbol>(SymbolEqualityComparer.Default), out value);
         value = false;
         return false;
+    }
+
+    public bool? MatchesLabel(ExpressionSyntax expression, DeclarativeSwitchLabelSyntax label)
+    {
+        var visiting = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
+        if (!TryConstant(expression, visiting, out var input)) return null;
+        if (label.Value is { } value && TryConstant(value, visiting, out var expected))
+            return Equals(input, expected);
+        return label.Pattern is { } pattern && TryPattern(input, pattern, visiting, out var matches)
+            ? matches : null;
     }
 
     public static bool? MatchConstantPattern(
@@ -215,6 +226,15 @@ internal sealed class DeclarativeExecutionFacts(
             TryConstant(patternExpression.Expression, visiting, out var input) &&
             TryPattern(input, patternExpression.Pattern, visiting, out var matches))
         { value = matches; return true; }
+        // Knowing the outcome of x && false or x || true does not make it safe
+        // to eliminate the evaluation of x from the generated mapping.
+        if (forCoverage && expression is BinaryExpressionSyntax logical &&
+            logical.Kind() is SyntaxKind.LogicalAndExpression or SyntaxKind.LogicalOrExpression &&
+            logical.SyntaxTree == semanticModel.SyntaxTree &&
+            semanticModel.GetOperation(logical, cancellationToken) is IBinaryOperation { OperatorMethod: null } &&
+            TryConstant(logical.Right, visiting, out var rhs) && rhs is bool result &&
+            result == logical.IsKind(SyntaxKind.LogicalOrExpression))
+        { value = result; return true; }
         value = null;
         return false;
     }

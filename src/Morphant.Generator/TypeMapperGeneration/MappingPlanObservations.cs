@@ -287,6 +287,8 @@ internal sealed record MemberPlanningObservation(
     ImmutableArray<NestedMappingObservation> NestedMappings = default,
     ImmutableArray<SourceDiscardObservation> SourceDiscards = default,
     SyntaxNode? PlanOrigin = null,
+    MappingExecutionPathSet Paths = MappingExecutionPathSet.All,
+    IReadOnlyDictionary<ExpressionSyntax, MappingExecutionPathSet>? ExpressionPaths = null,
     ImmutableArray<FlatteningIssueObservation> FlatteningIssues = default);
 
 internal sealed record FlatteningIssueObservation(
