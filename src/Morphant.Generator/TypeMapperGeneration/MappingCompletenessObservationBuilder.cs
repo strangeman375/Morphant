@@ -229,13 +229,7 @@ internal static class MappingCompletenessObservationBuilder
                         }
                     }
 
-                    if (rule is
-                        {
-                            IsApplicable: true,
-                            Origin: not ConstructorParameterRuleOrigin.Omitted
-                                and not ConstructorParameterRuleOrigin.IgnoredMember
-                                and not ConstructorParameterRuleOrigin.Ignore
-                        })
+                    if (rule.IsApplicable && SuppliesValue(rule.Origin))
                     {
                         if (rule.DestinationMember is { } destinationMember)
                         {
@@ -608,16 +602,26 @@ internal static class MappingCompletenessObservationBuilder
                    rule.ResultDependencyOrigin);
     }
 
+    private static bool SuppliesValue(ConstructorParameterRuleOrigin? origin) =>
+        origin is ConstructorParameterRuleOrigin.Value or ConstructorParameterRuleOrigin.Auto or
+            ConstructorParameterRuleOrigin.Convention;
+
     private static bool IsRuleReachable(MemberRuleObservation rule, MemberSlice slice)
     {
         if (rule.InvalidReason != MemberRuleInvalidReason.None || slice.Paths == MappingExecutionPathSet.None)
             return false;
 
-        return rule.Lifecycle == MemberLifecycleDependency.None ||
-               (slice.Replacement || (slice.Paths & MappingExecutionPathSet.NoPrevious) != 0) &&
-                   rule.Lifecycle.HasFlag(MemberLifecycleDependency.Creation) ||
-               !slice.Replacement && slice.Paths.HasFlag(MappingExecutionPathSet.UpdateWithPrevious) &&
-                   rule.Lifecycle.HasFlag(MemberLifecycleDependency.ExistingDestination);
+        if (rule.Lifecycle == MemberLifecycleDependency.None ||
+            !slice.Replacement && slice.Paths.HasFlag(MappingExecutionPathSet.UpdateWithPrevious) &&
+                rule.Lifecycle.HasFlag(MemberLifecycleDependency.ExistingDestination))
+            return true;
+
+        // A constructor argument can replace an implicit setter. Its own
+        // source reads are recorded separately and can use a different name.
+        return (slice.Replacement || (slice.Paths & MappingExecutionPathSet.NoPrevious) != 0) &&
+               rule.Lifecycle.HasFlag(MemberLifecycleDependency.Creation) &&
+               (rule.Origin != MemberRuleOrigin.Convention ||
+                   !slice.ConstructorMembers.Contains(rule.DestinationMember.Name));
     }
 
     private static bool IsSameSyntax(SyntaxNode? left, SyntaxNode? right)
@@ -671,7 +675,8 @@ internal static class MappingCompletenessObservationBuilder
     }
 
     private readonly record struct MemberSlice(
-        MemberPlanningObservation Members, MappingExecutionPathSet Paths, bool Replacement);
+        MemberPlanningObservation Members, MappingExecutionPathSet Paths, bool Replacement,
+        ImmutableArray<string> ConstructorMembers);
 
     private static IEnumerable<MappingSlice> EnumerateMappingSlices(
         TypeMapperMappingModel mapping, MappingExecutionPathSet reachable)
@@ -718,6 +723,23 @@ internal static class MappingCompletenessObservationBuilder
     private static IEnumerable<MemberSlice> EnumerateMemberSlices(MappingSlice slice)
     {
         if (slice.Mapping.MemberObservation is not { } members) yield break;
+        var constructorMembers = ImmutableArray<string>.Empty;
+        if (slice.Constructs && slice.Mapping.CreateFailure is null &&
+            slice.Mapping.CreateConstructor is { } constructor)
+        {
+            constructorMembers = constructor.TupleConstruction is not null
+                ? constructor.Arguments.Where(static argument => SuppliesValue(argument.RuleOrigin))
+                    .Select(static argument => argument.ParameterName)
+                    .ToImmutableArray()
+                : SelectedParameterRules(slice.Mapping)
+                    .Where(static rule => rule.IsApplicable && rule.DestinationMember is not null &&
+                        SuppliesValue(rule.Origin))
+                    .Select(static rule => rule.DestinationMember!.Name)
+                    .Where(name => !slice.Mapping.CreateMemberMappings.Any(member =>
+                        member.DestinationMemberName == name))
+                    .ToImmutableArray();
+        }
+
         if (members.CoverageBranches.IsDefaultOrEmpty)
         {
             yield return ForBranch(members);
@@ -728,7 +750,8 @@ internal static class MappingCompletenessObservationBuilder
             yield return ForBranch(branch);
 
         MemberSlice ForBranch(MemberPlanningObservation branch) =>
-            new(branch, slice.Paths & (branch.Coverage?.Paths ?? MappingExecutionPathSet.All), slice.Replacement);
+            new(branch, slice.Paths & (branch.Coverage?.Paths ?? MappingExecutionPathSet.All),
+                slice.Replacement, constructorMembers);
     }
 
     private static IEnumerable<NestedMappingObservation> EnumerateStandaloneUpdates(TypeMapperMemberControlFlowNode? node)

@@ -121,6 +121,55 @@ public partial class TestMapper : TypeMapper
         Assert.That(reused.EffectiveDiagnostics[1].GetMessage(), Does.Contain("Destination.Id"));
     }
 
+    [TestCase("Destination", ".Construct(source => new(source.Id, source.RawName))", true)]
+    [TestCase("(int Id, string? Name)", ".Construct(source => new(source.Id, source.RawName))", true)]
+    [TestCase("Destination", ".Resolve((source, previous) => new(source.Id, source.RawName))", false)]
+    [TestCase("(int Id, string? Name)", ".Resolve((source, previous) => new(source.Id, source.RawName))", false)]
+    public void An_explicit_argument_suppresses_the_conventional_member_read_only_on_construction(
+        string destination, string policy, bool reuse)
+    {
+        // lang=c#
+        var source =
+$$"""
+#nullable enable
+#pragma warning disable CS1591
+using Morphant;
+
+public sealed class Source
+{
+    public int Id => 42;
+    public string Name => "convention";
+    public string RawName => "raw";
+}
+
+public sealed class Destination
+{
+    public Destination(int id, string name) { Id = id; Name = name; }
+    public int Id { get; set; }
+    public string Name { get; set; }
+}
+
+[MorphantMapper]
+public partial class TestMapper : TypeMapper
+{
+    protected override void Configure(MapperBuilder builder) =>
+        builder.Map<Source, {{destination}}>(MappingMode.CreateAndUpdate)
+            .UnmappedMemberValidation(UnmappedMemberValidation.Strict)
+            {{policy}};
+}
+""";
+        var both = MappingCompletenessDiagnosticsGeneratorTest.Run(source);
+        var create = MappingCompletenessDiagnosticsGeneratorTest.Run(
+            source.Replace("MappingMode.CreateAndUpdate", "MappingMode.Create"), driver: both.Driver);
+
+        Assert.That(create.CompilerWarningsAndErrors, Is.Empty);
+        Assert.That(create.EffectiveDiagnostics.Single().Id, Is.EqualTo("MORPH0047"));
+        Assert.That(create.EffectiveDiagnostics.Single().GetMessage(), Does.Contain("Source.Name"));
+        Assert.That(both.CompilerWarningsAndErrors, Is.Empty);
+        Assert.That(both.EffectiveDiagnostics.Select(d => d.Id), Is.EqualTo(reuse
+            ? Array.Empty<string>() : new[] { "MORPH0047" }));
+    }
+
     [TestCase("Create", "")]
     [TestCase("Create", ".Construct(_ => new(Auto()))")]
     [TestCase("Update", ".Resolve((_, previous) => new(Auto()))")]
