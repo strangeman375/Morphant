@@ -53,7 +53,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.ConstructorMembe
 
     public sealed class BranchDestination : MutableDestination
     {
-        public BranchDestination(int value) : base(value) { }
+        public BranchDestination(int value = -1) : base(value) { }
         public int Echo { get; set; }
     }
 
@@ -207,11 +207,12 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.ConstructorMembe
             {
                 var source = new Source { Enabled = enabled, ThrowRule = !enabled };
                 var result = mapper.Create(source);
-                Equal(enabled ? 17 : 7, result.Value, "selected branch value");
+                var explicitArgument = route == ConstructionRoute.Explicit;
+                Equal(enabled ? 17 : explicitArgument ? 7 : -1, result.Value, "selected branch value");
                 Equal(enabled ? 20 : 0, result.Echo, "shared local value");
                 Equal(enabled ? 1 : 0, source.RuleCalls, "selected dependency once");
-                Equal(route == ConstructionRoute.Explicit && enabled ? 2 : 1, source.Reads, "selected reads");
-                Equal(route != ConstructionRoute.Explicit && enabled ? 17 : 7, result.ConstructorValue, "selected constructor argument");
+                Equal((explicitArgument ? 1 : 0) + (enabled ? 1 : 0), source.Reads, "selected reads");
+                Equal(explicitArgument ? 7 : enabled ? 17 : -1, result.ConstructorValue, "selected constructor argument");
                 Equal(route == ConstructionRoute.Explicit && enabled ? 2 : 1, result.Writes, "selected member writes");
 
                 source = new Source { Enabled = enabled, ThrowRule = !enabled };
