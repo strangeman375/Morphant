@@ -64,6 +64,7 @@ internal readonly record struct TypeMapperMappingModel
     MappingFailureObservation? Failure = null,
     TypeMapperMemberControlFlowNode? PostMemberControlFlow = null,
     ConstructorPlanningObservation? ConstructorObservation = null,
+    DeclarativeBranchCoverage? ConstructionCoverage = null,
     MemberPlanningObservation? MemberObservation = null,
     ImmutableArray<ConventionReadableMember> SourceMembers = default,
     ImmutableArray<IncludedSourceScope> IncludedSourceScopes = default,

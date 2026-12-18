@@ -188,6 +188,10 @@ internal sealed class DeclarativeExecutionFacts(
             visiting.Remove(symbol);
             return known;
         }
+        if (forCoverage && previousParameter is not null && hasPrevious is { } present &&
+            expression is InvocationExpressionSyntax invocation && invocation.SyntaxTree == semanticModel.SyntaxTree &&
+            StructuredPreviousValuePolicy.IsTryGetValue(invocation, previousParameter, semanticModel, cancellationToken))
+        { value = present; return true; }
         if (expression is MemberAccessExpressionSyntax member && member.Expression.SyntaxTree == semanticModel.SyntaxTree)
         {
             var receiver = semanticModel.GetSymbolInfo(member.Expression).Symbol;
@@ -231,7 +235,7 @@ internal sealed class DeclarativeExecutionFacts(
         if (forCoverage && expression is BinaryExpressionSyntax logical &&
             logical.Kind() is SyntaxKind.LogicalAndExpression or SyntaxKind.LogicalOrExpression &&
             logical.SyntaxTree == semanticModel.SyntaxTree &&
-            semanticModel.GetOperation(logical, cancellationToken) is IBinaryOperation { OperatorMethod: null } &&
+            KnownPreviousGuard.IsBuiltInLogic(logical, semanticModel, cancellationToken) &&
             TryConstant(logical.Right, visiting, out var rhs) && rhs is bool result &&
             result == logical.IsKind(SyntaxKind.LogicalOrExpression))
         { value = result; return true; }

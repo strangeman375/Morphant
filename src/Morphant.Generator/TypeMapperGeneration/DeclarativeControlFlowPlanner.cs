@@ -3134,6 +3134,13 @@ internal sealed record DeclarativeControlFlowProgram(
     : DeclarativeControlFlowBuildResult
 {
     public IReadOnlyDictionary<ExpressionSyntax, MappingExecutionPathSet>? StandaloneUpdatePaths { get; init; }
+
+    public IReadOnlyDictionary<ISymbol, ExpressionSyntax> GetRuntimeLocalInitializers() =>
+        RuntimeLocals.ToDictionary(
+            local => RuntimeLocalPlaceholders.First(pair =>
+                StringComparer.Ordinal.Equals(pair.Value, local.PlaceholderName)).Key,
+            static local => local.Initializer,
+            SymbolEqualityComparer.Default);
 }
 
 internal readonly record struct DeclarativeSourceDiscardSyntax(

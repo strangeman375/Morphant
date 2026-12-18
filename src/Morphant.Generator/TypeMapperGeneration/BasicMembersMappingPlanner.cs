@@ -251,22 +251,14 @@ internal static class BasicMembersMappingPlanner
             convention.CreatePost.ToDictionary(
                 static member => member.DestinationMemberName,
                 StringComparer.Ordinal);
-        var runtimeLocalInitializers =
-            controlFlow.RuntimeLocals.ToDictionary(
-                local => controlFlow.RuntimeLocalPlaceholders.First(pair =>
-                        StringComparer.Ordinal.Equals(
-                            pair.Value,
-                            local.PlaceholderName))
-                    .Key,
-                static local => local.Initializer,
-                SymbolEqualityComparer.Default);
+        var runtimeLocalInitializers = controlFlow.GetRuntimeLocalInitializers();
         var facts = new DeclarativeExecutionFacts(configured.Expression.SemanticModel,
             previousParameter, mapping.KnownExecutionPath is { } knownPath
                 ? knownPath == MappingExecutionPathSet.UpdateWithPrevious : null,
             contextParameter, mapping.KnownExecutionPath, runtimeLocalInitializers, cancellationToken);
         var coverage = mapping.EffectiveSettings.UnmappedMemberValidation is not UnmappedMemberValidationValue.None &&
             controlFlow.Root is not DeclarativeLeafSyntaxNode
-                ? MemberControlFlowCoverage.Analyze(controlFlow, configured.Expression.SemanticModel,
+                ? DeclarativeControlFlowCoverage.Analyze(controlFlow, configured.Expression.SemanticModel,
                     previousParameter, contextParameter, runtimeLocalInitializers, cancellationToken)
                 : null;
         if (coverage is not null)
@@ -371,8 +363,7 @@ internal static class BasicMembersMappingPlanner
                                 configured.Expression))
                         .ToImmutableArray(),
                     PlanOrigin = leaf.ObjectCreation,
-                    Paths = coverage?.Leaves[leaf] ?? MappingExecutionPathSet.All,
-                    ExpressionPaths = coverage?.Expressions
+                    Coverage = coverage?.ForLeaf(leaf)
                 }
             };
 

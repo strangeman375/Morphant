@@ -129,7 +129,9 @@ internal static class MappingCompletenessObservationBuilder
             .OfType<SyntaxNode>()
             .ToImmutableArray();
         var unreachableRuleOrigins = new HashSet<SyntaxNode>();
-        foreach (var paths in memberObservations.Select(static plan => plan.ExpressionPaths).Distinct())
+        var expressions = memberObservations.Select(static plan => plan.Coverage?.Expressions)
+            .Concat(mappingSlices.Select(static slice => slice.ConstructionCoverage?.Expressions));
+        foreach (var paths in expressions.Distinct())
         {
             if (paths is null) continue;
             foreach (var expression in paths)
@@ -662,8 +664,8 @@ internal static class MappingCompletenessObservationBuilder
     {
         public bool Constructs => Mapping.CreateConstructor is not null &&
             (Replacement || (Paths & MappingExecutionPathSet.NoPrevious) != 0) &&
-            (Mapping.PostMemberControlFlow is not null || Mapping.MemberObservation is not { } members ||
-                (Paths & members.Paths) != 0);
+            (Mapping.PostMemberControlFlow is not null || Mapping.MemberObservation?.Coverage is not { } coverage ||
+                (Paths & coverage.Paths) != 0);
     }
 
     private readonly record struct MemberSlice(
@@ -692,6 +694,7 @@ internal static class MappingCompletenessObservationBuilder
             if (node.Leaf is { } leaf)
             {
                 paths &= leaf.KnownExecutionPath ?? MappingExecutionPathSet.All;
+                paths &= leaf.ConstructionCoverage?.Paths ?? MappingExecutionPathSet.All;
                 var replacement = update && paths != MappingExecutionPathSet.None &&
                     (leaf.CreateConstructor is not null || leaf.CreateFactory is not null);
                 yield return new MappingSlice(leaf, paths, replacement);
@@ -715,12 +718,15 @@ internal static class MappingCompletenessObservationBuilder
         if (slice.Mapping.MemberObservation is not { } members) yield break;
         if (members.CoverageBranches.IsDefaultOrEmpty)
         {
-            yield return new MemberSlice(members, slice.Paths & members.Paths, slice.Replacement);
+            yield return ForBranch(members);
             yield break;
         }
 
         foreach (var branch in members.CoverageBranches)
-            yield return new MemberSlice(branch, slice.Paths & branch.Paths, slice.Replacement);
+            yield return ForBranch(branch);
+
+        MemberSlice ForBranch(MemberPlanningObservation branch) =>
+            new(branch, slice.Paths & (branch.Coverage?.Paths ?? MappingExecutionPathSet.All), slice.Replacement);
     }
 
     private static IEnumerable<NestedMappingObservation> EnumerateStandaloneUpdates(TypeMapperMemberControlFlowNode? node)

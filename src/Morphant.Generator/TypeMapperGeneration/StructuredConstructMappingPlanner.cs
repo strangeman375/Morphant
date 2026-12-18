@@ -91,6 +91,12 @@ internal static class StructuredConstructMappingPlanner
                     UnsupportedConstructMessage));
         }
 
+        var coverage = mapping.EffectiveSettings.UnmappedMemberValidation is not UnmappedMemberValidationValue.None &&
+            controlFlowProgram.Root is not DeclarativeLeafSyntaxNode
+                ? DeclarativeControlFlowCoverage.Analyze(controlFlowProgram, configuration.Expression.SemanticModel,
+                    previousParameter, contextParameter, controlFlowProgram.GetRuntimeLocalInitializers(), cancellationToken)
+                : null;
+
         TypeMapperControlFlowNode? BuildPlan(
             bool? previousAvailable)
         {
@@ -449,7 +455,7 @@ internal static class StructuredConstructMappingPlanner
 
                 return BuildRuntimeNode(
                     plannedLeaf,
-                    mapping,
+                    coverage is null ? mapping : mapping with { ConstructionCoverage = coverage.ForLeaf(leaf) },
                     memberMappings,
                     nestedMapUsages.Observations,
                     create: previousAvailable != true);

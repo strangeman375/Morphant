@@ -1,21 +1,21 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
-using Microsoft.CodeAnalysis.Operations;
 
 namespace Morphant.Generator.TypeMapperGeneration;
 
 // Completeness is a union across enabled paths. Keep the original program so
 // that even a guard with a known outcome can account for observable reads.
-internal sealed class MemberControlFlowCoverage
+internal sealed class DeclarativeControlFlowCoverage
 {
     private readonly Dictionary<DeclarativeLeafSyntaxNode, MappingExecutionPathSet> _leaves = new();
     private readonly Dictionary<ExpressionSyntax, MappingExecutionPathSet> _expressions = new();
 
-    public IReadOnlyDictionary<DeclarativeLeafSyntaxNode, MappingExecutionPathSet> Leaves => _leaves;
     public IReadOnlyDictionary<ExpressionSyntax, MappingExecutionPathSet> Expressions => _expressions;
 
-    public static MemberControlFlowCoverage Analyze(
+    public DeclarativeBranchCoverage ForLeaf(DeclarativeLeafSyntaxNode leaf) => new(_leaves[leaf], Expressions);
+
+    public static DeclarativeControlFlowCoverage Analyze(
         DeclarativeControlFlowProgram program,
         SemanticModel model,
         IParameterSymbol? previous,
@@ -23,7 +23,7 @@ internal sealed class MemberControlFlowCoverage
         IReadOnlyDictionary<ISymbol, ExpressionSyntax> initializers,
         CancellationToken cancellationToken)
     {
-        var coverage = new MemberControlFlowCoverage();
+        var coverage = new DeclarativeControlFlowCoverage();
         if (context is null)
         {
             Collect(MappingExecutionPathSet.NoPrevious);
@@ -59,7 +59,7 @@ internal sealed class MemberControlFlowCoverage
                 case BinaryExpressionSyntax binary when
                     binary.Kind() is SyntaxKind.LogicalAndExpression or SyntaxKind.LogicalOrExpression &&
                     binary.SyntaxTree == model.SyntaxTree &&
-                    model.GetOperation(binary, cancellationToken) is IBinaryOperation { OperatorMethod: null }:
+                    KnownPreviousGuard.IsBuiltInLogic(binary, model, cancellationToken):
                     Observe(binary.Left, paths, facts);
                     var skip = facts.TryBoolean(binary.Left, out var left) &&
                         left == binary.IsKind(SyntaxKind.LogicalOrExpression);
@@ -76,6 +76,9 @@ internal sealed class MemberControlFlowCoverage
                 case DeclarativeLeafSyntaxNode leaf:
                     coverage._leaves.TryGetValue(leaf, out var current);
                     coverage._leaves[leaf] = current | paths;
+                    if (leaf.DirectExpression is { } direct) Observe(direct, paths, facts);
+                    foreach (var argument in leaf.Arguments)
+                        Observe(argument.Value, paths, facts);
                     foreach (var assignment in leaf.MemberAssignments)
                         Observe(assignment.Value, paths, facts);
                     break;
@@ -131,3 +134,7 @@ internal sealed class MemberControlFlowCoverage
         }
     }
 }
+
+internal sealed record DeclarativeBranchCoverage(
+    MappingExecutionPathSet Paths,
+    IReadOnlyDictionary<ExpressionSyntax, MappingExecutionPathSet> Expressions);
