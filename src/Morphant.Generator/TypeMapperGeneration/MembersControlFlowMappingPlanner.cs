@@ -27,7 +27,7 @@ internal static class MembersControlFlowMappingPlanner
             DeclarativeNestedMapExpression.IsNestedUpdateStatement(
                 expression, members.SemanticModel, cancellationToken));
 
-        var readsResult =
+        var readsResultBeforeUpdate =
             members.ResultParameter is { } resultParameter &&
             ReferencesResultInControlFlow(
                 members.Program.Root,
@@ -40,7 +40,7 @@ internal static class MembersControlFlowMappingPlanner
                     mapping.KnownExecutionPath is { } knownPath
                         ? knownPath == MappingExecutionPathSet.UpdateWithPrevious : null,
                     members.ContextParameter, mapping.KnownExecutionPath, members.LocalInitializers, cancellationToken));
-        var hasResultDependentControlFlow = hasStandaloneUpdates || readsResult;
+        var hasResultDependentControlFlow = hasStandaloneUpdates || readsResultBeforeUpdate;
 
         var flatMappings =
             new Dictionary<
@@ -110,7 +110,7 @@ internal static class MembersControlFlowMappingPlanner
                     compilation,
                     mapperType,
                     resultPolicy,
-                    readsResult,
+                    readsResultBeforeUpdate,
                     cancellationToken,
                     out var resultDependentControlFlow))
             {
@@ -124,7 +124,7 @@ internal static class MembersControlFlowMappingPlanner
 
             // An implicit argument may be omitted on only one branch. In that case
             // the guard must run before construction, unless it needs the result.
-            if (readsResult)
+            if (readsResultBeforeUpdate)
             {
                 return mapping with
                 {
@@ -135,11 +135,11 @@ internal static class MembersControlFlowMappingPlanner
             }
         }
 
-        var program = members.Program;
-        if (hasStandaloneUpdates)
-            program = program with { Root = SelectStoredGuards(program.Root, members, cancellationToken) };
+        var constructionProgram = hasStandaloneUpdates
+            ? members.Program with { Root = SelectStoredGuards(members.Program.Root, members, cancellationToken) }
+            : members.Program;
 
-        TypeMapperControlFlowNode? BuildAfterUpdate(
+        TypeMapperControlFlowNode? BuildFromUpdate(
             DeclarativeEvaluationSyntaxNode update,
             bool create)
         {
@@ -149,7 +149,7 @@ internal static class MembersControlFlowMappingPlanner
             if (leaves.Length == 0) return null;
             var suffix = members with
             {
-                Program = program with { Root = update },
+                Program = members.Program with { Root = update },
                 Leaves = leaves.ToDictionary(leaf => leaf, leaf => members.Leaves[leaf])
             };
             if (!TryBuildResultDependentControlFlow(
@@ -163,7 +163,7 @@ internal static class MembersControlFlowMappingPlanner
 
         bool TryBuildBranch(bool create, out TypeMapperControlFlowNode root) =>
             DeclarativeControlFlowLowerer.TryBuild(
-                program,
+                create || resultPolicy == ResultPolicyKind.Resolve ? constructionProgram : members.Program,
                 members.SemanticModel,
                 compilation,
                 mapperType,
@@ -182,7 +182,7 @@ internal static class MembersControlFlowMappingPlanner
                 create ? MappingExecutionPathSet.NoPrevious : MappingExecutionPathSet.UpdateWithPrevious,
                 cancellationToken,
                 out root,
-                buildEvaluation: hasStandaloneUpdates ? update => BuildAfterUpdate(update, create) : null);
+                buildEvaluation: hasStandaloneUpdates ? update => BuildFromUpdate(update, create) : null);
 
         if (!TryBuildBranch(create: true, out var createRoot) ||
             !TryBuildBranch(create: false, out var updateRoot))
@@ -215,18 +215,21 @@ internal static class MembersControlFlowMappingPlanner
         DeclarativeControlFlowSyntaxNode Visit(DeclarativeControlFlowSyntaxNode child) =>
             SelectStoredGuards(child, members, cancellationToken);
 
-        bool IsStoredBoolean(ExpressionSyntax expression)
+        bool IsStoredBoolean(ExpressionSyntax expression, ExpressionSyntax update)
         {
             while (expression is ParenthesizedExpressionSyntax parenthesized)
                 expression = parenthesized.Expression;
             if (expression.IsKind(SyntaxKind.LogicalNotExpression))
-                return IsStoredBoolean(((PrefixUnaryExpressionSyntax)expression).Operand);
+                return IsStoredBoolean(((PrefixUnaryExpressionSyntax)expression).Operand, update);
 
             return expression is IdentifierNameSyntax identifier &&
                 identifier.SyntaxTree == members.SemanticModel.SyntaxTree &&
                 members.SemanticModel.GetSymbolInfo(identifier, cancellationToken).Symbol is
                     ILocalSymbol { Type.SpecialType: SpecialType.System_Boolean, RefKind: RefKind.None } local &&
-                members.Program.RuntimeLocalPlaceholders.ContainsKey(local);
+                members.Program.RuntimeLocalPlaceholders.ContainsKey(local) &&
+                members.SemanticModel.AnalyzeDataFlow(update) is { Succeeded: true } flow &&
+                !flow.WrittenInside.Contains(local, SymbolEqualityComparer.Default) &&
+                !flow.Captured.Contains(local, SymbolEqualityComparer.Default);
         }
 
         switch (node)
@@ -243,13 +246,24 @@ internal static class MembersControlFlowMappingPlanner
                     Continuation = selection.Continuation is { } next ? Visit(next) : null
                 };
             case DeclarativeEvaluationSyntaxNode update:
-                // A captured Boolean is available without moving the getter
-                // across Update. Keep every call on both paths in source order.
-                if (Visit(update.Next) is DeclarativeConditionalSyntaxNode guard && IsStoredBoolean(guard.Condition))
-                    return guard with
+                // A stored Boolean can select the argument list before Update
+                // unless the call itself can change it (e.g. through ref).
+                DeclarativeControlFlowSyntaxNode Prepend(DeclarativeControlFlowSyntaxNode branch) =>
+                    update with { Next = branch };
+
+                var continuation = Visit(update.Next);
+                if (continuation is DeclarativeConditionalSyntaxNode guard &&
+                    IsStoredBoolean(guard.Condition, update.Expression))
+                    return guard with { WhenTrue = Prepend(guard.WhenTrue), WhenFalse = Prepend(guard.WhenFalse) };
+
+                if (continuation is DeclarativeSwitchSyntaxNode choice &&
+                    IsStoredBoolean(choice.GoverningExpression, update.Expression) &&
+                    choice.Sections.All(section => section.Labels.All(label => label.WhenCondition is null)))
+                    return choice with
                     {
-                        WhenTrue = update with { Next = guard.WhenTrue },
-                        WhenFalse = update with { Next = guard.WhenFalse }
+                        Sections = choice.Sections.Select(section => section with { Branch = Prepend(section.Branch) })
+                            .ToImmutableArray(),
+                        Continuation = choice.Continuation is { } fallback ? Prepend(fallback) : null
                     };
                 break;
         }
@@ -1174,15 +1188,10 @@ internal static class MembersControlFlowMappingPlanner
                            localPlaceholders,
                            cancellationToken, executionFacts);
 
-            case DeclarativeEvaluationSyntaxNode evaluation:
-                return References(evaluation.Expression) ||
-                       ReferencesResultInControlFlow(
-                           evaluation.Next,
-                           resultParameter,
-                           semanticModel,
-                           localInitializers,
-                           localPlaceholders,
-                           cancellationToken, executionFacts);
+            case DeclarativeEvaluationSyntaxNode:
+                // The nested Update and everything following it will already
+                // run after construction. Only earlier reads block a split.
+                return false;
 
             case DeclarativeConditionalSyntaxNode conditional:
                 return References(conditional.Condition) ||
