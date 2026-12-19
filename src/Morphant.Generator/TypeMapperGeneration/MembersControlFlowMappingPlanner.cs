@@ -35,11 +35,10 @@ internal static class MembersControlFlowMappingPlanner
             members.ResultParameter is { } resultParameter &&
             ReferencesResult(node, resultParameter, members, facts);
 
-        // A standalone Update supplies a precise boundary for each branch.
-        // Try sharing construction first, then split at the first use of the destination.
-        var deferWholeBlock = !hasStandaloneUpdates && members.ResultParameter is not null &&
-            AnyNode(members.Program.Root, ReadsResult);
-        var hasResultDependentControlFlow = hasStandaloneUpdates || deferWholeBlock;
+        var hasThrow = members.ThrowPlan is not null;
+        var readsResult = members.ResultParameter is not null && AnyNode(members.Program.Root, ReadsResult);
+        var deferWholeBlock = !hasStandaloneUpdates && !hasThrow && readsResult;
+        var hasResultDependentControlFlow = hasStandaloneUpdates || readsResult;
 
         var flatMappings =
             new Dictionary<
@@ -50,18 +49,18 @@ internal static class MembersControlFlowMappingPlanner
         var seenHelpers = new HashSet<string>(StringComparer.Ordinal);
         TypeMapperMappingModel? sharedMapping = null;
 
-        foreach (var leaf in members.Leaves)
+        TypeMapperMappingModel BuildFlat(ConventionMemberMappingPlan plan)
         {
             cancellationToken.ThrowIfCancellationRequested();
 
             var memberPlan = hasResultDependentControlFlow && !reuseFlatMapping
-                ? DeferMembersUntilResult(leaf.Value, members, cancellationToken)
-                : leaf.Value;
+                ? DeferMembersUntilResult(plan, members, cancellationToken)
+                : plan;
 
             var flat = sharedMapping is { } reusableMapping
                 ? ApplyMemberPlan(
                     reusableMapping,
-                    leaf.Value,
+                    plan,
                     mapperType)
                 : buildFlatMapping(
                     memberPlan,
@@ -72,20 +71,10 @@ internal static class MembersControlFlowMappingPlanner
                 sharedMapping ??= flat;
                 flat = MemberRecoveryPlanner.Apply(
                     flat,
-                    leaf.Value,
+                    plan,
                     resultPolicy,
                     mapperType);
             }
-
-            if (flat.Failure is { } unsupported)
-            {
-                return mapping with
-                {
-                    Failure = unsupported
-                };
-            }
-
-            flatMappings.Add(leaf.Key, flat);
 
             foreach (var declaration in
                      flat.HelperMethodDeclarations.IsDefault
@@ -97,10 +86,30 @@ internal static class MembersControlFlowMappingPlanner
                     helperDeclarations.Add(declaration);
                 }
             }
+
+            return flat;
         }
 
-        if (hasResultDependentControlFlow ||
-            CanConstructBeforeMembers(flatMappings.Values, members.Leaves.Values))
+        foreach (var leaf in members.Leaves)
+        {
+            var flat = BuildFlat(leaf.Value);
+            if (flat.Failure is { } failure) return mapping with { Failure = failure };
+            flatMappings.Add(leaf.Key, flat);
+        }
+
+        TypeMapperMappingModel? throwMapping = null;
+        if (members.ThrowPlan is { } throwPlan && (resultPolicy is not null || hasResultDependentControlFlow))
+        {
+            throwMapping = BuildFlat(throwPlan);
+            if (throwMapping.Value.Failure is { } failure) return mapping with { Failure = failure };
+        }
+
+        var representative = flatMappings.Count > 0 ? flatMappings.Values.First() : throwMapping ?? mapping;
+
+        // Explicit result selection precedes Members. Otherwise a branch that
+        // throws without touching the result needs no implicit construction.
+        if (hasThrow ? resultPolicy is not null :
+            hasResultDependentControlFlow || CanConstructBeforeMembers(flatMappings.Values, members.Leaves.Values))
         {
             if (TryBuildResultDependentControlFlow(
                     members,
@@ -111,9 +120,10 @@ internal static class MembersControlFlowMappingPlanner
                     resultPolicy,
                     deferWholeBlock,
                     cancellationToken,
-                    out var resultDependentControlFlow))
+                    out var resultDependentControlFlow,
+                    throwMapping: throwMapping))
             {
-                return flatMappings.Values.First() with
+                return representative with
                 {
                     ControlFlow = resultDependentControlFlow,
                     HelperMethodDeclarations = helperDeclarations.ToImmutable(),
@@ -146,7 +156,6 @@ internal static class MembersControlFlowMappingPlanner
             // Only the returns reachable from this use of the destination must
             // now agree on how to construct it.
             var leaves = BasicMembersMappingPlanner.EnumerateLeaves(node).Distinct().ToArray();
-            if (leaves.Length == 0) return (true, null);
             var suffix = members with
             {
                 Program = members.Program with { Root = node },
@@ -155,7 +164,8 @@ internal static class MembersControlFlowMappingPlanner
             if (!TryBuildResultDependentControlFlow(
                     suffix, mapping, leaves.ToDictionary(leaf => leaf, leaf => flatMappings[leaf]),
                     compilation, mapperType, resultPolicy, requiresResult: true,
-                    cancellationToken, out var flow, (node as DeclarativeEvaluationSyntaxNode)?.Expression))
+                    cancellationToken, out var flow, (node as DeclarativeEvaluationSyntaxNode)?.Expression,
+                    leaves.Length == 0 ? throwMapping : null))
                 return (true, null);
 
             return (true, create ? flow.CreateRoot : flow.UpdateRoot);
@@ -182,7 +192,7 @@ internal static class MembersControlFlowMappingPlanner
                 create ? MappingExecutionPathSet.NoPrevious : MappingExecutionPathSet.UpdateWithPrevious,
                 cancellationToken,
                 out root,
-                tryBuildSubtree: hasStandaloneUpdates ? node => BuildAfterConstruction(node, create) : null);
+                tryBuildSubtree: hasStandaloneUpdates || hasThrow ? node => BuildAfterConstruction(node, create) : null);
 
         if (!TryBuildBranch(create: true, out var createRoot) ||
             !TryBuildBranch(create: false, out var updateRoot))
@@ -194,8 +204,6 @@ internal static class MembersControlFlowMappingPlanner
                     members)
             };
         }
-
-        var representative = flatMappings.Values.First();
 
         return representative with
         {
@@ -489,7 +497,8 @@ internal static class MembersControlFlowMappingPlanner
         bool requiresResult,
         CancellationToken cancellationToken,
         out TypeMapperControlFlowMappingModel controlFlow,
-        ExpressionSyntax? firstUpdate = null)
+        ExpressionSyntax? firstUpdate = null,
+        TypeMapperMappingModel? throwMapping = null)
     {
         var resultParameter = members.ResultParameter;
 
@@ -578,7 +587,10 @@ internal static class MembersControlFlowMappingPlanner
                 mapperType);
         }
 
-        foreach (var flat in flatMappings.Values)
+        var candidates = throwMapping is { } terminal
+            ? flatMappings.Values.Concat(new[] { terminal })
+            : flatMappings.Values;
+        foreach (var flat in candidates)
         {
             cancellationToken.ThrowIfCancellationRequested();
 
@@ -1196,7 +1208,7 @@ internal static class MembersControlFlowMappingPlanner
         };
     }
 
-    private static bool AnyNode(
+    internal static bool AnyNode(
         DeclarativeControlFlowSyntaxNode node,
         Func<DeclarativeControlFlowSyntaxNode, bool> predicate)
     {

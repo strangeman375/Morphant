@@ -267,6 +267,9 @@ internal static class BasicMembersMappingPlanner
         var configuredDestination = TryGetConfiguredDestinationType(
             configured,
             cancellationToken);
+        var sourceDiscards = controlFlow.SourceDiscards.Select(discard =>
+                new SourceDiscardObservation(discard.Member, discard.Statement, configured.Expression))
+            .ToImmutableArray();
         var leaves =
             new Dictionary<
                 DeclarativeLeafSyntaxNode,
@@ -355,13 +358,7 @@ internal static class BasicMembersMappingPlanner
             {
                 Observation = plan.Observation with
                 {
-                    SourceDiscards = controlFlow.SourceDiscards
-                        .Select(discard =>
-                            new SourceDiscardObservation(
-                                discard.Member,
-                                discard.Statement,
-                                configured.Expression))
-                        .ToImmutableArray(),
+                    SourceDiscards = sourceDiscards,
                     PlanOrigin = leaf.ObjectCreation,
                     Coverage = coverage?.ForLeaf(leaf)
                 }
@@ -433,7 +430,31 @@ internal static class BasicMembersMappingPlanner
             }
         }
 
-        var representativePlan = leaves.Values.First();
+        ConventionMemberMappingPlan? throwPlan = null;
+        if (MembersControlFlowMappingPlanner.AnyNode(controlFlow.Root, static node => node is DeclarativeThrowSyntaxNode))
+        {
+            // A throw can need a destination, but never returns a member initializer.
+            // Keep only the initializers required to make construction legal.
+            var empty = ImmutableArray<TypeMapperMemberMappingModel>.Empty;
+            var required = memberSelection == MemberSelectionValue.Auto
+                ? convention.Create.Where(static member => member.IsRequired).ToImmutableArray()
+                : empty;
+            throwPlan = new ConventionMemberMappingPlan(required, empty, required, empty, empty,
+                convention.Observation with
+                {
+                    Rules = convention.Observation.Rules.Where(rule => required.Any(member =>
+                        member.DestinationMemberName == rule.DestinationMember.Name)).ToImmutableArray(),
+                    RequiredObligations = ConventionMemberMappingPlanner.FindUnmappedRequiredMembers(
+                        destination, required, cancellationToken),
+                    SourceDiscards = sourceDiscards,
+                    PlanOrigin = lambda,
+                    Coverage = coverage is null ? null :
+                        new DeclarativeBranchCoverage(MappingExecutionPathSet.All, coverage.Expressions),
+                    FlatteningIssues = ImmutableArray<FlatteningIssueObservation>.Empty
+                });
+        }
+
+        var representativePlan = leaves.Count > 0 ? leaves.Values.First() : throwPlan!.Value;
         var allFlatteningIssues = leaves.Values
             .SelectMany(static plan =>
                 plan.Observation.FlatteningIssues.IsDefault
@@ -463,6 +484,7 @@ internal static class BasicMembersMappingPlanner
                 ? new MembersDeclarativeControlFlowPlan(
                     controlFlow,
                     leaves,
+                    throwPlan,
                     configured.Expression.SemanticModel,
                     mapperType,
                     sourceParameter,
@@ -2229,6 +2251,7 @@ internal sealed record MembersDeclarativeControlFlowPlan(
     IReadOnlyDictionary<
         DeclarativeLeafSyntaxNode,
         ConventionMemberMappingPlan> Leaves,
+    ConventionMemberMappingPlan? ThrowPlan,
     SemanticModel SemanticModel,
     INamedTypeSymbol MapperType,
     IParameterSymbol SourceParameter,
