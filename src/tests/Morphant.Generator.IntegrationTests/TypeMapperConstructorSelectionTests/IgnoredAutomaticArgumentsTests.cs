@@ -7,6 +7,11 @@ internal sealed class IgnoredAutomaticArgumentsTests
 {
     [TestCase(true)]
     [TestCase(false)]
+    public void Conditional_ignore_only_skips_the_setter_in_its_own_branch(bool skip) =>
+        Scenario.VerifyConditionalSetter(skip);
+
+    [TestCase(true)]
+    [TestCase(false)]
     public void Conditional_ignore_controls_argument_evaluation_and_setter_calls(bool skip) =>
         Scenario.VerifyConditionalIgnore(skip);
 

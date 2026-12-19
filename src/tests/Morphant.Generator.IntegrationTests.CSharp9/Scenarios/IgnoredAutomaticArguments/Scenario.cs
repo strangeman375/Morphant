@@ -53,6 +53,8 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.IgnoredAutomatic
         public string Name { get => _name; set { Writes++; _name = value; } }
     }
 
+    public sealed class DefaultDestination : TrackedDestination { }
+
     public sealed class OverloadedDestination : TrackedDestination
     {
         public OverloadedDestination() => throw new InvalidOperationException("Lost the explicit Auto argument.");
@@ -103,8 +105,67 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.IgnoredAutomatic
         }
     }
 
+    [MorphantMapper]
+    public partial class ConditionalSetterMapper : TypeMapper
+    {
+        protected override void Configure(MapperBuilder builder)
+        {
+            builder.Map<TrackedSource, DefaultDestination>()
+                .Members(source =>
+                {
+                    if (source.SkipName) return new() { Name = Ignore() };
+                    return new();
+                });
+            builder.Map<TrackedSource, TrackedDestination>()
+                .Resolve((source, previous) =>
+                {
+                    if (source.Reuse && previous.HasValue) return previous.Value;
+                    return new(Ignore());
+                })
+                .Members(source =>
+                {
+                    switch (source.SkipName)
+                    {
+                        case true: return new() { Name = Ignore() };
+                        default: return new();
+                    }
+                });
+        }
+    }
+
     public static class Scenario
     {
+        public static void VerifyConditionalSetter(bool skip)
+        {
+            var mapper = new ConditionalSetterMapper();
+            ITypeMapper<TrackedSource, DefaultDestination> defaults = mapper;
+            ITypeMapper<TrackedSource, TrackedDestination> resolved = mapper;
+            var source = new TrackedSource { Skip = skip };
+            var existing = new TrackedDestination("kept");
+            var expectedReads = "";
+            Verify(defaults.Create(source), "initial");
+            Verify(resolved.Create(source), "initial");
+            Verify(resolved.Update(source, null), "initial");
+            var replacement = resolved.Update(source, existing);
+            if (ReferenceEquals(replacement, existing) || existing.Writes != 0)
+                throw new InvalidOperationException("Expected a fresh destination.");
+            Verify(replacement, "initial");
+
+            source.Reuse = true;
+            var reused = resolved.Update(source, existing);
+            if (!ReferenceEquals(reused, existing))
+                throw new InvalidOperationException("Expected the existing destination.");
+            Verify(reused, "kept");
+
+            void Verify(TrackedDestination destination, string initial)
+            {
+                expectedReads += skip ? "guard " : "guard name ";
+                if (source.Reads != expectedReads ||
+                    destination.Name != (skip ? initial : " supplied ") || destination.Writes != (skip ? 0 : 1))
+                    throw new InvalidOperationException("Unexpected reads or setter calls after conditional Ignore.");
+            }
+        }
+
         public static void VerifyConditionalIgnore(bool skip)
         {
             ITypeMapper<TrackedSource, TrackedDestination> mapper = new Mapper();

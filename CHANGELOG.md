@@ -66,6 +66,9 @@ See [current limitations](docs/limitations.md) for features not yet included.
 
 ### Fixed
 
+- A conditional [`Ignore()`](docs/api/members.md#constructor-parameters)
+  no longer skips a setter in a sibling branch when the constructor
+  receives no matching argument.
 - `if` and `switch` statements using `previous.HasValue` in `Members` no
   longer trigger a false [`MORPH0030`](docs/diagnostics/MORPH0030.md) for
   unreachable code. Runtime `when` guards also work in `Resolve`.

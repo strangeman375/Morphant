@@ -730,13 +730,9 @@ internal static class MembersControlFlowMappingPlanner
         var assignableNames = replacement
             ? replacementAssignableNames
             : createAssignableNames;
-        if ((create || replacement) && leaf.CreateConstructor is not null)
+        if ((create || replacement) && leaf.CreateConstructor is { } constructor)
         {
-            var pendingNames = new HashSet<string>(
-                leaf.CreateMemberMappings.Concat(leaf.CreatePostMemberMappings)
-                    .Select(static member => member.DestinationMemberName),
-                StringComparer.Ordinal);
-            post = KeepPendingMembers(post, pendingNames);
+            post = KeepPendingMembers(post, constructor, leaf);
         }
         var factory = leaf.CreateFactory;
 
@@ -769,27 +765,54 @@ internal static class MembersControlFlowMappingPlanner
     }
 
     private static TypeMapperMemberControlFlowNode KeepPendingMembers(
-        TypeMapperMemberControlFlowNode node,
-        HashSet<string> pendingNames) => node with
+        TypeMapperMemberControlFlowNode root,
+        TypeMapperConstructorMappingModel constructor,
+        TypeMapperMappingModel construction)
+    {
+        return Visit(root);
+
+        TypeMapperMemberControlFlowNode Visit(TypeMapperMemberControlFlowNode node) => node with
         {
-            MemberMappings = node.MemberMappings.IsDefault ? default : node.MemberMappings.Where(member =>
-                    pendingNames.Contains(member.DestinationMemberName) ||
-                    node.MemberObservation?.Rules.LastOrDefault(rule =>
-                        StringComparer.Ordinal.Equals(rule.DestinationMember.Name,
-                            member.DestinationMemberName))?.Origin != MemberRuleOrigin.Convention)
-                .ToImmutableArray(),
-            WhenTrue = node.WhenTrue is { } whenTrue
-                ? KeepPendingMembers(whenTrue, pendingNames) : null,
-            WhenFalse = node.WhenFalse is { } whenFalse
-                ? KeepPendingMembers(whenFalse, pendingNames) : null,
-            EvaluationContinuation = node.EvaluationContinuation is { } evaluation
-                ? KeepPendingMembers(evaluation, pendingNames) : null,
+            MemberMappings = Filter(node),
+            WhenTrue = node.WhenTrue is { } whenTrue ? Visit(whenTrue) : null,
+            WhenFalse = node.WhenFalse is { } whenFalse ? Visit(whenFalse) : null,
+            EvaluationContinuation = node.EvaluationContinuation is { } evaluation ? Visit(evaluation) : null,
             SwitchSections = node.SwitchSections.IsDefault ? default : node.SwitchSections.Select(section =>
-                    section with { Branch = KeepPendingMembers(section.Branch, pendingNames) })
+                    section with { Branch = Visit(section.Branch) })
                 .ToImmutableArray(),
-            SwitchContinuation = node.SwitchContinuation is { } continuation
-                ? KeepPendingMembers(continuation, pendingNames) : null
+            SwitchContinuation = node.SwitchContinuation is { } continuation ? Visit(continuation) : null
         };
+
+        ImmutableArray<TypeMapperMemberMappingModel> Filter(TypeMapperMemberControlFlowNode node)
+        {
+            if (node.MemberMappings.IsDefaultOrEmpty || node.MemberObservation is not { } observation)
+                return node.MemberMappings;
+
+            // Only the constructor is shared. An Ignore in another branch says
+            // nothing about whether this branch still needs its setter.
+            var supplied = new HashSet<int>();
+            foreach (var argument in constructor.Arguments)
+            {
+                if (ConventionConstructorMappingPlanner.FindCorrespondingMemberIndex(
+                        node.MemberMappings, argument.ParameterName) is { } index)
+                    supplied.Add(index);
+            }
+
+            return node.MemberMappings.Where((member, index) =>
+            {
+                var name = member.DestinationMemberName;
+                if (observation.Rules.LastOrDefault(rule =>
+                        rule.DestinationMember.Name == name)?.Origin != MemberRuleOrigin.Convention)
+                    return true;
+
+                if (constructor.TupleConstruction is not null || member.IsRequired)
+                    return construction.CreateMemberMappings.Any(value => value.DestinationMemberName == name) ||
+                        construction.CreatePostMemberMappings.Any(value => value.DestinationMemberName == name);
+
+                return !supplied.Contains(index);
+            }).ToImmutableArray();
+        }
+    }
 
     private static TypeMapperControlFlowNode? MergeConstruction(
         TypeMapperControlFlowNode left,
