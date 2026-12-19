@@ -114,6 +114,30 @@ namespace Morphant.Generator.IntegrationTests.CSharp11.Scenarios.RequiredConstru
         }
     }
 
+    public sealed class InitializedByConstructor
+    {
+        [SetsRequiredMembers]
+        public InitializedByConstructor() => Value = 23;
+        public required int Value { get; init; }
+    }
+
+    public sealed class NeedsInitializer
+    {
+        public required int Value { get; init; }
+    }
+
+    [MorphantMapper]
+    public partial class ThrowReadingRequired : TypeMapper
+    {
+        protected override void Configure(MapperBuilder builder)
+        {
+            builder.Map<Source, InitializedByConstructor>()
+                .Members((source, previous, result) => throw new InvalidOperationException(result.Value.ToString()));
+            builder.Map<Source, NeedsInitializer>()
+                .Members((source, previous, result) => throw new InvalidOperationException(result.Value.ToString()));
+        }
+    }
+
     public static class Scenario
     {
         public static void VerifyRequiredInit(ConstructionRoute route) => Verify(
