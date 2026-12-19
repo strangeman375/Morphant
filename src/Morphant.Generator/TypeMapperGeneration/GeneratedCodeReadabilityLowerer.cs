@@ -204,10 +204,12 @@ internal static class GeneratedCodeReadabilityLowerer
 
         if (mapping.PostMemberControlFlow is { } controlFlow)
         {
+            if (ReferencesResult(controlFlow, mapping.ResultLocalName)) return mapping;
             // A throwing path has no return at which to assemble the tuple.
-            // Keep explicit construction instead of leaving unused element locals.
-            if (mapping.MemberObservation is { IsThrowOnly: true } ||
-                ReferencesResult(controlFlow, mapping.ResultLocalName)) return mapping;
+            // Evaluate typed arguments in place without unused locals (CS0219).
+            if (mapping.MemberObservation is { IsThrowOnly: true })
+                return mapping with { CreateConstructor = constructor with { EmitTupleAsStatement = true } };
+
             var initialArguments = constructor.Arguments.Select(argument => argument with
             {
                 ValueLocalName = argument.ValueLocalName ?? (CanDelayLiteralArgument(argument)

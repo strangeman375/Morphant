@@ -131,7 +131,8 @@ internal readonly record struct TypeMapperConstructorMappingModel
     ImmutableArray<TypeMapperLocalValueModel> ValueLocals = default,
     TypeMapperTupleConstructionModel? TupleConstruction = null,
     bool DeferTupleConstruction = false,
-    string ConstructionKeyword = "new "
+    string ConstructionKeyword = "new ",
+    bool EmitTupleAsStatement = false
 );
 
 internal readonly record struct TypeMapperTupleConstructionModel

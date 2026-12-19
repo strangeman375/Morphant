@@ -939,11 +939,12 @@ internal static class TypeMapperEmitter
                     argument,
                     localNames))
                 .ToImmutableArray();
+            var construction = constructor.EmitTupleAsStatement
+                ? BuildTupleConstructionExpression(tupleConstruction.Kind, tupleConstruction.ElementTypeNames,
+                    arguments, offset: 0, arguments.Length)
+                : constructionPrefix + BuildTupleConstructionExpression(tupleConstruction, arguments);
             writer.Line(
-                constructionPrefix +
-                BuildTupleConstructionExpression(
-                    tupleConstruction,
-                    arguments) +
+                construction +
                 (mapping.CreateMemberMappings.IsEmpty
                     ? ";"
                     : string.Empty));
