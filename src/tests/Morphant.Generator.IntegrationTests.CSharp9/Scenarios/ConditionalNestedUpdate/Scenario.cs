@@ -131,4 +131,46 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.ConditionalNeste
                 });
         }
     }
+
+    [MorphantMapper]
+    public partial class ThrowAfterUpdate : TypeMapper
+    {
+        protected override void Configure(MapperBuilder builder)
+        {
+            builder.Map<int, Child>().Members(id => new() { Id = id });
+            builder.Map<Source, Destination>()
+                .Members((source, previous, result) =>
+                {
+                    if (source.SkipName) return new() { Name = Ignore() };
+                    if (source.Reuse) return new();
+
+                    var members = new DestinationMembers();
+                    Update<Child>(source.ReadChild(result.Name), members.Child);
+                    Update<Child>(source.ReadChild("again"), members.Child);
+                    throw new System.InvalidOperationException(result.Name);
+                });
+        }
+    }
+
+    [MorphantMapper]
+    public partial class ThrowWithoutResult : TypeMapper
+    {
+        protected override void Configure(MapperBuilder builder) =>
+            builder.Map<Source, Destination>()
+                .Members(source => throw new System.InvalidOperationException(source.SecondLabel));
+    }
+
+    [MorphantMapper]
+    public partial class ThrowAfterFactory : TypeMapper
+    {
+        protected override void Configure(MapperBuilder builder) =>
+            builder.Map<Source, Destination>()
+                .ResolveUsing((source, previous) => source.SkipName ? null :
+                    previous.TryGetValue(out var current) && source.Reuse ? current : new Destination(source.Name))
+                .Members((source, previous, result) =>
+                {
+                    var label = source.SecondLabel;
+                    throw new System.InvalidOperationException(result.Name + label);
+                });
+    }
 }

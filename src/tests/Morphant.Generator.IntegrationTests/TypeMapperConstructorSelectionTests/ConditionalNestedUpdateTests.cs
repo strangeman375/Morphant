@@ -84,4 +84,86 @@ internal sealed class ConditionalNestedUpdateTests
         Assert.That(existing.Child!.Id, Is.EqualTo(1));
         Assert.That(existing.Writes, Is.Zero);
     }
+
+    [Test]
+    public void Throw_uses_its_own_constructor_and_leaves_both_returns_available()
+    {
+        ITypeMapper<Source, Destination> mapper = new ThrowAfterUpdate();
+        var skip = new Source { Skip = true };
+        Assert.That(mapper.Create(skip).Name, Is.EqualTo("initial"));
+        Assert.That(skip.Reads, Is.EqualTo("guard "));
+
+        var mapped = new Source { Reuse = true };
+        Assert.That(mapper.Create(mapped).Name, Is.EqualTo("supplied"));
+        Assert.That(mapped.Reads, Is.EqualTo("guard name "));
+
+        var source = new Source();
+        var created = Assert.Throws<InvalidOperationException>(() => mapper.Create(source));
+        var fromNull = Assert.Throws<InvalidOperationException>(() => mapper.Update(source, null));
+        Assert.That(created!.Message, Is.EqualTo("supplied"));
+        Assert.That(fromNull!.Message, Is.EqualTo("supplied"));
+        const string reads = "guard name child(supplied) child(again) ";
+        Assert.That(source.Reads, Is.EqualTo(reads + reads));
+    }
+
+    [TestCase("kept")]
+    [TestCase("empty")]
+    public void Throw_preserves_completed_updates_and_skips_a_missing_child(string initial)
+    {
+        ITypeMapper<Source, Destination> mapper = new ThrowAfterUpdate();
+        var source = new Source();
+        var existing = new Destination(initial);
+        var child = existing.Child;
+
+        var error = Assert.Throws<InvalidOperationException>(() => mapper.Update(source, existing));
+
+        Assert.That(error!.Message, Is.EqualTo(initial));
+        Assert.That(existing.Writes, Is.Zero);
+        if (initial == "empty")
+        {
+            Assert.That(source.Reads, Is.EqualTo("guard "));
+            Assert.That(child, Is.Null);
+            return;
+        }
+
+        Assert.That(source.Reads, Is.EqualTo("guard child(kept) child(again) "));
+        Assert.That(existing.Child, Is.SameAs(child));
+        Assert.That(child!.Writes, Is.EqualTo(2));
+        Assert.That(child.Id, Is.EqualTo(2));
+    }
+
+    [Test]
+    public void Bare_throw_evaluates_only_the_exception_expression()
+    {
+        ITypeMapper<Source, Destination> mapper = new ThrowWithoutResult();
+        var source = new Source();
+        var existing = new Destination("kept");
+        var created = Assert.Throws<InvalidOperationException>(() => mapper.Create(source));
+        var updated = Assert.Throws<InvalidOperationException>(() => mapper.Update(source, existing));
+        Assert.That(created!.Message, Is.EqualTo("second"));
+        Assert.That(updated!.Message, Is.EqualTo("second"));
+        Assert.That(source.Reads, Is.EqualTo("label label "));
+        Assert.That(existing.Writes, Is.Zero);
+    }
+
+    [Test]
+    public void Factory_selects_the_result_before_the_throw_only_block()
+    {
+        ITypeMapper<Source, Destination> mapper = new ThrowAfterFactory();
+        var source = new Source();
+        var existing = new Destination("kept");
+        var replaced = Assert.Throws<InvalidOperationException>(() => mapper.Update(source, existing));
+        Assert.That(replaced!.Message, Is.EqualTo("suppliedsecond"));
+        Assert.That(source.Reads, Is.EqualTo("guard name label "));
+
+        source = new Source { Reuse = true };
+        var reused = Assert.Throws<InvalidOperationException>(() => mapper.Update(source, existing));
+        Assert.That(reused!.Message, Is.EqualTo("keptsecond"));
+        Assert.That(source.Reads, Is.EqualTo("guard label "));
+        Assert.That(existing.Writes, Is.Zero);
+
+        source = new Source { Skip = true };
+        Assert.That(mapper.Create(source), Is.Null);
+        Assert.That(source.Reads, Is.EqualTo("guard "));
+    }
 }
