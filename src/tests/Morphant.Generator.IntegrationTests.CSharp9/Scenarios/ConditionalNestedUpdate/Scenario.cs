@@ -173,4 +173,18 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.ConditionalNeste
                     throw new System.InvalidOperationException(result.Name + label);
                 });
     }
+
+    [MorphantMapper]
+    public partial class ThrowAfterTuple : TypeMapper
+    {
+        protected override void Configure(MapperBuilder builder)
+        {
+            builder.Map<Source, (int Id, string? Name)>()
+                .Construct(source => new(source.ReadChild("id"), Ignore()))
+                .Members(source => throw new System.InvalidOperationException(source.SecondLabel));
+            builder.Map<Source, System.Tuple<int, string?>>()
+                .Construct(source => new(source.ReadChild("id"), Ignore()))
+                .Members(source => throw new System.InvalidOperationException(source.SecondLabel));
+        }
+    }
 }

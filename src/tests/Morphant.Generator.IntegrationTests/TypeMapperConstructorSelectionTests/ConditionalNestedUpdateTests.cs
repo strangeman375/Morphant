@@ -166,4 +166,22 @@ internal sealed class ConditionalNestedUpdateTests
         Assert.That(mapper.Create(source), Is.Null);
         Assert.That(source.Reads, Is.EqualTo("guard "));
     }
+
+    [Test]
+    public void Throw_preserves_tuple_argument_evaluation_only_during_construction()
+    {
+        var mapper = new ThrowAfterTuple();
+        ITypeMapper<Source, (int Id, string? Name)> values = mapper;
+        ITypeMapper<Source, Tuple<int, string?>> references = mapper;
+        var source = new Source();
+
+        Assert.Throws<InvalidOperationException>(() => values.Create(source));
+        Assert.Throws<InvalidOperationException>(() => values.Update(source, (7, "kept")));
+        Assert.That(source.Reads, Is.EqualTo("child(id) label label "));
+
+        source = new Source();
+        Assert.Throws<InvalidOperationException>(() => references.Create(source));
+        Assert.Throws<InvalidOperationException>(() => references.Update(source, new Tuple<int, string?>(7, "kept")));
+        Assert.That(source.Reads, Is.EqualTo("child(id) label label "));
+    }
 }
