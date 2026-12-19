@@ -1436,16 +1436,19 @@ internal static class BasicMembersMappingPlanner
     }
 
     internal static IEnumerable<DeclarativeLeafSyntaxNode>
-        EnumerateLeaves(DeclarativeControlFlowSyntaxNode node)
+        EnumerateLeaves(DeclarativeControlFlowSyntaxNode node,
+            Func<DeclarativeControlFlowSyntaxNode, bool>? after = null)
     {
+        if (after?.Invoke(node) == true) after = null;
+
         switch (node)
         {
             case DeclarativeLeafSyntaxNode leaf:
-                yield return leaf;
+                if (after is null) yield return leaf;
                 yield break;
 
             case DeclarativeLocalDeclarationsSyntaxNode locals:
-                foreach (var leaf in EnumerateLeaves(locals.Next))
+                foreach (var leaf in EnumerateLeaves(locals.Next, after))
                 {
                     yield return leaf;
                 }
@@ -1453,7 +1456,7 @@ internal static class BasicMembersMappingPlanner
                 yield break;
 
             case DeclarativeEvaluationSyntaxNode evaluation:
-                foreach (var leaf in EnumerateLeaves(evaluation.Next))
+                foreach (var leaf in EnumerateLeaves(evaluation.Next, after))
                 {
                     yield return leaf;
                 }
@@ -1462,13 +1465,13 @@ internal static class BasicMembersMappingPlanner
 
             case DeclarativeConditionalSyntaxNode conditional:
                 foreach (var leaf in EnumerateLeaves(
-                             conditional.WhenTrue))
+                             conditional.WhenTrue, after))
                 {
                     yield return leaf;
                 }
 
                 foreach (var leaf in EnumerateLeaves(
-                             conditional.WhenFalse))
+                             conditional.WhenFalse, after))
                 {
                     yield return leaf;
                 }
@@ -1479,7 +1482,7 @@ internal static class BasicMembersMappingPlanner
                 foreach (var section in switchNode.Sections)
                 {
                     foreach (var leaf in EnumerateLeaves(
-                                 section.Branch))
+                                 section.Branch, after))
                     {
                         yield return leaf;
                     }
@@ -1487,7 +1490,7 @@ internal static class BasicMembersMappingPlanner
 
                 if (switchNode.Continuation is { } continuation)
                 {
-                    foreach (var leaf in EnumerateLeaves(continuation))
+                    foreach (var leaf in EnumerateLeaves(continuation, after))
                     {
                         yield return leaf;
                     }

@@ -39,6 +39,14 @@ internal static class MembersControlFlowMappingPlanner
         var readsResult = members.ResultParameter is not null && AnyNode(members.Program.Root, ReadsResult);
         var deferWholeBlock = !hasStandaloneUpdates && !hasThrow && readsResult;
         var hasResultDependentControlFlow = hasStandaloneUpdates || readsResult;
+        bool NeedsResult(DeclarativeControlFlowSyntaxNode node) =>
+            node is DeclarativeEvaluationSyntaxNode || ReadsResult(node);
+
+        // Reading the result on a throwing path must not force a separate
+        // return to defer its constructor arguments or init-only assignments.
+        var deferredLeaves = hasThrow && hasResultDependentControlFlow && !reuseFlatMapping
+            ? BasicMembersMappingPlanner.EnumerateLeaves(members.Program.Root, NeedsResult).ToImmutableHashSet()
+            : null;
 
         var flatMappings =
             new Dictionary<
@@ -49,11 +57,11 @@ internal static class MembersControlFlowMappingPlanner
         var seenHelpers = new HashSet<string>(StringComparer.Ordinal);
         TypeMapperMappingModel? sharedMapping = null;
 
-        TypeMapperMappingModel BuildFlat(ConventionMemberMappingPlan plan)
+        TypeMapperMappingModel BuildFlat(ConventionMemberMappingPlan plan, bool defer)
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            var memberPlan = hasResultDependentControlFlow && !reuseFlatMapping
+            var memberPlan = defer && !reuseFlatMapping
                 ? DeferMembersUntilResult(plan, members, cancellationToken)
                 : plan;
 
@@ -92,7 +100,7 @@ internal static class MembersControlFlowMappingPlanner
 
         foreach (var leaf in members.Leaves)
         {
-            var flat = BuildFlat(leaf.Value);
+            var flat = BuildFlat(leaf.Value, deferredLeaves?.Contains(leaf.Key) ?? hasResultDependentControlFlow);
             if (flat.Failure is { } failure) return mapping with { Failure = failure };
             flatMappings.Add(leaf.Key, flat);
         }
@@ -100,7 +108,7 @@ internal static class MembersControlFlowMappingPlanner
         TypeMapperMappingModel? throwMapping = null;
         if (members.ThrowPlan is { } throwPlan && (resultPolicy is not null || hasResultDependentControlFlow))
         {
-            throwMapping = BuildFlat(throwPlan);
+            throwMapping = BuildFlat(throwPlan, defer: false);
             if (throwMapping.Value.Failure is { } failure) return mapping with { Failure = failure };
         }
 
@@ -151,7 +159,10 @@ internal static class MembersControlFlowMappingPlanner
         (bool Handled, TypeMapperControlFlowNode? Root) BuildAfterConstruction(
             DeclarativeControlFlowSyntaxNode node, bool create)
         {
-            if (node is not DeclarativeEvaluationSyntaxNode && !ReadsResult(node)) return default;
+            // If a member rule prevents shared construction, explicit result
+            // selection still runs on the branch that ends in a bare throw.
+            if (!NeedsResult(node) && !(node is DeclarativeThrowSyntaxNode && resultPolicy is not null))
+                return default;
 
             // Only the returns reachable from this use of the destination must
             // now agree on how to construct it.
