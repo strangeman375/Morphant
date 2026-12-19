@@ -27,7 +27,7 @@ internal static class MembersControlFlowMappingPlanner
             DeclarativeNestedMapExpression.IsNestedUpdateStatement(
                 expression, members.SemanticModel, cancellationToken));
 
-        var hasResultDependentControlFlow = hasStandaloneUpdates ||
+        var readsResult =
             members.ResultParameter is { } resultParameter &&
             ReferencesResultInControlFlow(
                 members.Program.Root,
@@ -40,6 +40,7 @@ internal static class MembersControlFlowMappingPlanner
                     mapping.KnownExecutionPath is { } knownPath
                         ? knownPath == MappingExecutionPathSet.UpdateWithPrevious : null,
                     members.ContextParameter, mapping.KnownExecutionPath, members.LocalInitializers, cancellationToken));
+        var hasResultDependentControlFlow = hasStandaloneUpdates || readsResult;
 
         var flatMappings =
             new Dictionary<
@@ -109,7 +110,7 @@ internal static class MembersControlFlowMappingPlanner
                     compilation,
                     mapperType,
                     resultPolicy,
-                    hasResultDependentControlFlow,
+                    readsResult,
                     cancellationToken,
                     out var resultDependentControlFlow))
             {
@@ -123,7 +124,7 @@ internal static class MembersControlFlowMappingPlanner
 
             // An implicit argument may be omitted on only one branch. In that case
             // the guard must run before construction, unless it needs the result.
-            if (hasResultDependentControlFlow)
+            if (readsResult)
             {
                 return mapping with
                 {
@@ -134,60 +135,57 @@ internal static class MembersControlFlowMappingPlanner
             }
         }
 
-        TypeMapperControlFlowNode? BuildCreateLeaf(
-            DeclarativeLeafSyntaxNode leaf)
+        var program = members.Program;
+        if (hasStandaloneUpdates)
+            program = program with { Root = SelectStoredGuards(program.Root, members, cancellationToken) };
+
+        TypeMapperControlFlowNode? BuildAfterUpdate(
+            DeclarativeEvaluationSyntaxNode update,
+            bool create)
         {
-            return SelectRoot(
-                flatMappings[leaf],
-                create: true);
+            // The destination is needed here. Only the returns reachable from
+            // this call must now agree on how to construct it.
+            var leaves = BasicMembersMappingPlanner.EnumerateLeaves(update).Distinct().ToArray();
+            if (leaves.Length == 0) return null;
+            var suffix = members with
+            {
+                Program = program with { Root = update },
+                Leaves = leaves.ToDictionary(leaf => leaf, leaf => members.Leaves[leaf])
+            };
+            if (!TryBuildResultDependentControlFlow(
+                    suffix, mapping, leaves.ToDictionary(leaf => leaf, leaf => flatMappings[leaf]),
+                    compilation, mapperType, resultPolicy, requiresResult: true,
+                    cancellationToken, out var flow, update.Expression))
+                return null;
+
+            return create ? flow.CreateRoot : flow.UpdateRoot;
         }
 
-        TypeMapperControlFlowNode? BuildUpdateLeaf(
-            DeclarativeLeafSyntaxNode leaf)
-        {
-            return SelectRoot(
-                flatMappings[leaf],
-                create: false);
-        }
-
-        if (!DeclarativeControlFlowLowerer.TryBuild(
-                members.Program,
+        bool TryBuildBranch(bool create, out TypeMapperControlFlowNode root) =>
+            DeclarativeControlFlowLowerer.TryBuild(
+                program,
                 members.SemanticModel,
                 compilation,
                 mapperType,
                 members.SourceParameter,
                 mapping.NonNullSourceName,
                 members.PreviousParameter,
-                BuildPreviousSubstitution(mapping, hasPrevious: false),
+                BuildPreviousSubstitution(mapping, hasPrevious: !create),
                 members.ResultParameter,
-                mapping.ResultLocalName,
+                create ? mapping.ResultLocalName : "destination",
                 members.ContextParameter,
                 contextName: "context",
                 members.TransferScope,
                 mapping,
-                BuildCreateLeaf,
-                MappingExecutionPathSet.NoPrevious,
+                leaf => SelectRoot(flatMappings[leaf], create),
+                buildCondition: null,
+                create ? MappingExecutionPathSet.NoPrevious : MappingExecutionPathSet.UpdateWithPrevious,
                 cancellationToken,
-                out var createRoot) ||
-            !DeclarativeControlFlowLowerer.TryBuild(
-                members.Program,
-                members.SemanticModel,
-                compilation,
-                mapperType,
-                members.SourceParameter,
-                mapping.NonNullSourceName,
-                members.PreviousParameter,
-                BuildPreviousSubstitution(mapping, hasPrevious: true),
-                members.ResultParameter,
-                "destination",
-                members.ContextParameter,
-                contextName: "context",
-                members.TransferScope,
-                mapping,
-                BuildUpdateLeaf,
-                MappingExecutionPathSet.UpdateWithPrevious,
-                cancellationToken,
-                out var updateRoot))
+                out root,
+                buildEvaluation: hasStandaloneUpdates ? update => BuildAfterUpdate(update, create) : null);
+
+        if (!TryBuildBranch(create: true, out var createRoot) ||
+            !TryBuildBranch(create: false, out var updateRoot))
         {
             return mapping with
             {
@@ -207,6 +205,55 @@ internal static class MembersControlFlowMappingPlanner
             HelperMethodDeclarations = helperDeclarations.ToImmutable(),
             Failure = null
         };
+    }
+
+    private static DeclarativeControlFlowSyntaxNode SelectStoredGuards(
+        DeclarativeControlFlowSyntaxNode node,
+        MembersDeclarativeControlFlowPlan members,
+        CancellationToken cancellationToken)
+    {
+        DeclarativeControlFlowSyntaxNode Visit(DeclarativeControlFlowSyntaxNode child) =>
+            SelectStoredGuards(child, members, cancellationToken);
+
+        bool IsStoredBoolean(ExpressionSyntax expression)
+        {
+            while (expression is ParenthesizedExpressionSyntax parenthesized)
+                expression = parenthesized.Expression;
+            if (expression.IsKind(SyntaxKind.LogicalNotExpression))
+                return IsStoredBoolean(((PrefixUnaryExpressionSyntax)expression).Operand);
+
+            return expression is IdentifierNameSyntax identifier &&
+                identifier.SyntaxTree == members.SemanticModel.SyntaxTree &&
+                members.SemanticModel.GetSymbolInfo(identifier, cancellationToken).Symbol is
+                    ILocalSymbol { Type.SpecialType: SpecialType.System_Boolean, RefKind: RefKind.None } local &&
+                members.Program.RuntimeLocalPlaceholders.ContainsKey(local);
+        }
+
+        switch (node)
+        {
+            case DeclarativeLocalDeclarationsSyntaxNode locals:
+                return locals with { Next = Visit(locals.Next) };
+            case DeclarativeConditionalSyntaxNode condition:
+                return condition with { WhenTrue = Visit(condition.WhenTrue), WhenFalse = Visit(condition.WhenFalse) };
+            case DeclarativeSwitchSyntaxNode selection:
+                return selection with
+                {
+                    Sections = selection.Sections.Select(section => section with { Branch = Visit(section.Branch) })
+                        .ToImmutableArray(),
+                    Continuation = selection.Continuation is { } next ? Visit(next) : null
+                };
+            case DeclarativeEvaluationSyntaxNode update:
+                // A captured Boolean is available without moving the getter
+                // across Update. Keep every call on both paths in source order.
+                if (Visit(update.Next) is DeclarativeConditionalSyntaxNode guard && IsStoredBoolean(guard.Condition))
+                    return guard with
+                    {
+                        WhenTrue = update with { Next = guard.WhenTrue },
+                        WhenFalse = update with { Next = guard.WhenFalse }
+                    };
+                break;
+        }
+        return node;
     }
 
     private static ConventionMemberMappingPlan DeferMembersUntilResult(
@@ -406,7 +453,8 @@ internal static class MembersControlFlowMappingPlanner
         ResultPolicyKind? resultPolicy,
         bool requiresResult,
         CancellationToken cancellationToken,
-        out TypeMapperControlFlowMappingModel controlFlow)
+        out TypeMapperControlFlowMappingModel controlFlow,
+        ExpressionSyntax? firstUpdate = null)
     {
         var resultParameter = members.ResultParameter;
 
@@ -527,9 +575,9 @@ internal static class MembersControlFlowMappingPlanner
 
             if (preCreationBlocker.Key is null)
             {
-                selectedCreate = MergeConstruction(selectedCreate!, preparedCreate, requiresResult, create: true);
+                selectedCreate = MergeConstruction(selectedCreate!, preparedCreate, requiresResult, create: true, firstUpdate);
             }
-            selectedUpdate = MergeConstruction(selectedUpdate, preparedUpdate, requiresResult, create: false);
+            selectedUpdate = MergeConstruction(selectedUpdate, preparedUpdate, requiresResult, create: false, firstUpdate);
             if (selectedCreate is null || selectedUpdate is null)
             {
                 controlFlow = null!;
@@ -818,10 +866,11 @@ internal static class MembersControlFlowMappingPlanner
         TypeMapperControlFlowNode left,
         TypeMapperControlFlowNode right,
         bool requiresResult,
-        bool create)
+        bool create,
+        ExpressionSyntax? firstUpdate)
     {
         TypeMapperControlFlowNode? Merge(TypeMapperControlFlowNode a, TypeMapperControlFlowNode b) =>
-            MergeConstruction(a, b, requiresResult, create);
+            MergeConstruction(a, b, requiresResult, create, firstUpdate);
 
         if (!left.Locals.SequenceEqual(right.Locals) ||
             !StringComparer.Ordinal.Equals(
@@ -855,7 +904,8 @@ internal static class MembersControlFlowMappingPlanner
             // Resolve can construct on one path and reuse the previous object on
             // another. Only the construction that depends on its own result fails.
             if (a.CreateFailure is { Reason: MappingFailureReason.MemberLifecycleInvalid }) return left;
-            var cycle = FindConditionalOmission(a, b, create) ?? FindConditionalOmission(b, a, create);
+            var cycle = FindConditionalOmission(a, b, create, firstUpdate) ??
+                FindConditionalOmission(b, a, create, firstUpdate);
             return cycle is null ? null : left with { Leaf = cycle };
         }
 
@@ -920,14 +970,15 @@ internal static class MembersControlFlowMappingPlanner
     private static TypeMapperMappingModel? FindConditionalOmission(
         TypeMapperMappingModel omitted,
         TypeMapperMappingModel supplied,
-        bool create)
+        bool create,
+        ExpressionSyntax? firstUpdate)
     {
         if (omitted.MemberObservation is not { } members ||
             supplied.CreateConstructor is not { } constructor) return null;
 
         foreach (var rule in members.Rules)
         {
-            if (rule is not { Origin: MemberRuleOrigin.Ignore, ResultDependencyOrigin: not null })
+            if (rule.Origin != MemberRuleOrigin.Ignore || firstUpdate is null && rule.ResultDependencyOrigin is null)
                 continue;
 
             var name = constructor.TupleConstruction is not null
@@ -948,6 +999,7 @@ internal static class MembersControlFlowMappingPlanner
                 new MappingAffectedPath(paths, MappingPlanPhase.Members, rule.OriginNode),
                 rule.OriginNode,
                 rule.SourceMapper,
+                offendingNode: firstUpdate,
                 offendingSymbol: rule.DestinationMember);
             return supplied with
             {

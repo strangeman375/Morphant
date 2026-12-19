@@ -694,7 +694,8 @@ internal static class MemberDiagnosticAnalyzer
                 failure.PrimaryLocation;
             var additional = ImmutableArray.CreateBuilder<Location>();
 
-            if (rule.ResultDependencyOrigin is { } dependency)
+            var update = conditionalOmission ? failure.OffendingNode : null;
+            if ((update ?? rule.ResultDependencyOrigin) is { } dependency)
             {
                 AddDistinct(
                     additional,
@@ -717,7 +718,9 @@ internal static class MemberDiagnosticAnalyzer
                 primary,
                 additional.ToImmutable(),
                 "result-dependency",
-                conditionalOmission
+                update is not null
+                    ? "whether to omit the argument is decided after a nested Update that needs the destination"
+                    : conditionalOmission
                     ? "whether to omit the argument depends on 'result' before the destination is created"
                     : parameter is not null
                     ? ResultDependencyReason + $"; its value is required by constructor parameter '{parameter.Name}'"

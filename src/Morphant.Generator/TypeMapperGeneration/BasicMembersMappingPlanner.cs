@@ -1413,7 +1413,7 @@ internal static class BasicMembersMappingPlanner
             observation.FailureKind != NestedMappingFailureKind.None);
     }
 
-    private static IEnumerable<DeclarativeLeafSyntaxNode>
+    internal static IEnumerable<DeclarativeLeafSyntaxNode>
         EnumerateLeaves(DeclarativeControlFlowSyntaxNode node)
     {
         switch (node)

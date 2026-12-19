@@ -207,7 +207,8 @@ internal static class DeclarativeControlFlowLowerer
         Func<ExpressionSyntax, TypeMapperControlFlowNode?>?
             buildExpressionFailure = null,
         bool preserveRuntimeLocals = true,
-        Func<ExpressionSyntax, bool?>? evaluateStoredCondition = null)
+        Func<ExpressionSyntax, bool?>? evaluateStoredCondition = null,
+        Func<DeclarativeEvaluationSyntaxNode, TypeMapperControlFlowNode?>? buildEvaluation = null)
     {
         var nestedMapUsages =
             new DeclarativeNestedMapUsageRegistry(paths);
@@ -601,6 +602,7 @@ internal static class DeclarativeControlFlowLowerer
 
             if (node is DeclarativeEvaluationSyntaxNode evaluation)
             {
+                if (buildEvaluation is not null) return buildEvaluation(evaluation);
                 if (CheckExpression(evaluation.Expression) is { } failure) return failure;
                 if (!DeclarativeNestedMapExpression
                         .IsNestedUpdateStatement(
