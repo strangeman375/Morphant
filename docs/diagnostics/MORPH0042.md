@@ -17,6 +17,13 @@ initializer needs the not-yet-created destination. The same cycle occurs
 if a condition on `result` decides whether to omit an implicit argument
 with `Ignore()`. The diagnostic identifies the affected rule and operations.
 
+A [standalone nested Update](../nested-mapping.md#read-only-members) needs
+the destination before it can read the child. If a later condition decides
+whether to omit an implicit constructor argument, Morphant cannot construct
+the destination in time. The diagnostic points to the ignored member and
+the earlier Update. Reusing an existing destination needs no constructor
+and can still run the statements in their original order.
+
 ## Fix
 
 Initialize creation-only members inside the runtime factory and remove their
@@ -28,6 +35,12 @@ Alternatively, guard `result` access with conditions that exclude creation.
 `Operation == Update` alone does not exclude `Update(null)` or
 a replacement selected by `Resolve`. See
 [reading `result`](../api/members.md#reading-result) for valid examples.
+
+If the nested Update should run only on one branch, put the condition
+before the call. If both branches need the call, read the condition into
+a local `bool` before Update and test that variable afterward. The call
+must leave the flag unchanged. An explicit constructor argument also works
+when the argument should be supplied on both branches.
 
 See [factory result rules](../api/construct-using.md#factory-result) for the
 member operations allowed after a runtime callback.

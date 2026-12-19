@@ -66,6 +66,10 @@ See [current limitations](docs/limitations.md) for features not yet included.
 
 ### Fixed
 
+- A conditional `Ignore()` can now select constructor arguments before
+  a [standalone nested Update](docs/nested-mapping.md#read-only-members).
+  When the decision comes too late, [`MORPH0042`](docs/diagnostics/MORPH0042.md)
+  identifies the affected cases. Reuse still runs the nested update.
 - A conditional [`Ignore()`](docs/api/members.md#constructor-parameters)
   no longer skips a setter in a sibling branch when the constructor
   receives no matching argument.

@@ -96,6 +96,14 @@ replacement could not be assigned back. Otherwise, nested Update runs in
 place and its returned value is discarded because the member cannot be
 reassigned.
 
+When a conditional [`Ignore()`](api/members.md#constructor-parameters)
+changes which arguments the constructor receives, make the decision
+available before the first nested Update that needs the destination.
+You can test the condition before the call or store it in a local `bool`
+and test that flag afterward. Reading the condition for the first time
+after the call can produce [`MORPH0042`](diagnostics/MORPH0042.md) on
+creation or replacement. Reuse preserves the order of the statements.
+
 ## Registration and result
 
 Declare a nested pair on the current mapper to use its implementation
