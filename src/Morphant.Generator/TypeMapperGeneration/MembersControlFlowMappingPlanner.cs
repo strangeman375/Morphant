@@ -215,21 +215,31 @@ internal static class MembersControlFlowMappingPlanner
         DeclarativeControlFlowSyntaxNode Visit(DeclarativeControlFlowSyntaxNode child) =>
             SelectStoredGuards(child, members, cancellationToken);
 
-        bool IsStoredBoolean(ExpressionSyntax expression, ExpressionSyntax update)
+        bool IsStoredBoolean(
+            ExpressionSyntax expression,
+            ExpressionSyntax update,
+            List<DeclarativeLocalDeclarationsSyntaxNode> declarations)
         {
             while (expression is ParenthesizedExpressionSyntax parenthesized)
                 expression = parenthesized.Expression;
             if (expression.IsKind(SyntaxKind.LogicalNotExpression))
-                return IsStoredBoolean(((PrefixUnaryExpressionSyntax)expression).Operand, update);
+                return IsStoredBoolean(((PrefixUnaryExpressionSyntax)expression).Operand, update, declarations);
 
-            return expression is IdentifierNameSyntax identifier &&
-                identifier.SyntaxTree == members.SemanticModel.SyntaxTree &&
-                members.SemanticModel.GetSymbolInfo(identifier, cancellationToken).Symbol is
-                    ILocalSymbol { Type.SpecialType: SpecialType.System_Boolean, RefKind: RefKind.None } local &&
-                members.Program.RuntimeLocalPlaceholders.ContainsKey(local) &&
-                members.SemanticModel.AnalyzeDataFlow(update) is { Succeeded: true } flow &&
+            if (expression is not IdentifierNameSyntax identifier ||
+                identifier.SyntaxTree != members.SemanticModel.SyntaxTree ||
+                members.SemanticModel.GetSymbolInfo(identifier, cancellationToken).Symbol is not
+                    ILocalSymbol { Type.SpecialType: SpecialType.System_Boolean, RefKind: RefKind.None } local ||
+                !members.Program.RuntimeLocalPlaceholders.TryGetValue(local, out var placeholder))
+                return false;
+
+            bool PreservesFlag(ExpressionSyntax value) =>
+                members.SemanticModel.AnalyzeDataFlow(value) is { Succeeded: true } flow &&
                 !flow.WrittenInside.Contains(local, SymbolEqualityComparer.Default) &&
                 !flow.Captured.Contains(local, SymbolEqualityComparer.Default);
+
+            return PreservesFlag(update) && declarations.All(declaration =>
+                !declaration.RuntimeLocalPlaceholders.Contains(placeholder) &&
+                !declaration.Initializers.IsDefault && declaration.Initializers.All(PreservesFlag));
         }
 
         switch (node)
@@ -246,18 +256,29 @@ internal static class MembersControlFlowMappingPlanner
                     Continuation = selection.Continuation is { } next ? Visit(next) : null
                 };
             case DeclarativeEvaluationSyntaxNode update:
-                // A stored Boolean can select the argument list before Update
-                // unless the call itself can change it (e.g. through ref).
-                DeclarativeControlFlowSyntaxNode Prepend(DeclarativeControlFlowSyntaxNode branch) =>
-                    update with { Next = branch };
-
+                // Select an already known branch without moving a getter or
+                // initializer across Update. A ref argument can change the flag.
+                var declarations = new List<DeclarativeLocalDeclarationsSyntaxNode>();
                 var continuation = Visit(update.Next);
+                while (continuation is DeclarativeLocalDeclarationsSyntaxNode declaration)
+                {
+                    declarations.Add(declaration);
+                    continuation = declaration.Next;
+                }
+
+                DeclarativeControlFlowSyntaxNode Prepend(DeclarativeControlFlowSyntaxNode branch)
+                {
+                    for (var index = declarations.Count - 1; index >= 0; index--)
+                        branch = declarations[index] with { Next = branch };
+                    return update with { Next = branch };
+                }
+
                 if (continuation is DeclarativeConditionalSyntaxNode guard &&
-                    IsStoredBoolean(guard.Condition, update.Expression))
+                    IsStoredBoolean(guard.Condition, update.Expression, declarations))
                     return guard with { WhenTrue = Prepend(guard.WhenTrue), WhenFalse = Prepend(guard.WhenFalse) };
 
                 if (continuation is DeclarativeSwitchSyntaxNode choice &&
-                    IsStoredBoolean(choice.GoverningExpression, update.Expression) &&
+                    IsStoredBoolean(choice.GoverningExpression, update.Expression, declarations) &&
                     choice.Sections.All(section => section.Labels.All(label => label.WhenCondition is null)))
                     return choice with
                     {

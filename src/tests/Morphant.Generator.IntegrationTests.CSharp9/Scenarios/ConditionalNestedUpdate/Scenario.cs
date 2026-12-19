@@ -14,6 +14,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.ConditionalNeste
         public string Reads { get; private set; } = "";
         public bool SkipName { get { Reads += "guard "; return Skip; } }
         public string Name { get { Reads += "name "; return " supplied "; } }
+        public string SecondLabel { get { Reads += "label "; return "second"; } }
 
         public int ReadChild(string name)
         {
@@ -83,7 +84,8 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.ConditionalNeste
                     var skip = source.SkipName;
                     var members = new DestinationMembers();
                     Update<Child>(source.ReadChild(result.Name), members.Child);
-                    Update<Child>(source.ReadChild("second"), members.Child);
+                    var label = source.SecondLabel;
+                    Update<Child>(source.ReadChild(label), members.Child);
                     switch (skip)
                     {
                         case true: return new() { Name = Ignore() };

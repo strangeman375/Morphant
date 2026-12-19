@@ -42,8 +42,8 @@ internal sealed class ConditionalNestedUpdateTests
         var source = new Source { Skip = skip };
         var created = mapper.Create(source);
         Assert.That(source.Reads, Is.EqualTo(skip
-            ? "guard child(initial) child(second) "
-            : "guard name child(supplied) child(second) "));
+            ? "guard child(initial) label child(second) "
+            : "guard name child(supplied) label child(second) "));
         Assert.That(created.Writes, Is.Zero);
         Assert.That(created.Child!.Writes, Is.EqualTo(2));
         Assert.That(created.Child.Id, Is.EqualTo(2));
@@ -51,7 +51,7 @@ internal sealed class ConditionalNestedUpdateTests
         var existing = new Destination("kept");
         source = new Source { Skip = skip };
         Assert.That(mapper.Update(source, existing), Is.SameAs(existing));
-        Assert.That(source.Reads, Is.EqualTo("guard child(kept) child(second) " + (skip ? "" : "name ")));
+        Assert.That(source.Reads, Is.EqualTo("guard child(kept) label child(second) " + (skip ? "" : "name ")));
         Assert.That(existing.Writes, Is.EqualTo(skip ? 0 : 1));
         Assert.That(existing.Child!.Writes, Is.EqualTo(2));
         Assert.That(existing.Child.Id, Is.EqualTo(2));
