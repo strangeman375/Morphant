@@ -66,6 +66,9 @@ See [current limitations](docs/limitations.md) for features not yet included.
 
 ### Fixed
 
+- [`Members` can throw](docs/api/members.md#throwing-an-exception) even
+  when no branch returns member rules. Nested updates run in order before
+  the exception, including when other branches omit constructor arguments.
 - A conditional `Ignore()` can now select constructor arguments before
   a [standalone nested Update](docs/nested-mapping.md#read-only-members).
   When the decision comes too late, [`MORPH0042`](docs/diagnostics/MORPH0042.md)

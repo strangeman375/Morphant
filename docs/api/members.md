@@ -116,6 +116,17 @@ For tuple destinations, `Members` configures tuple elements. See
 [Tuple mapping](../tuple-mapping.md) for construction, Update, and factory
 behavior for `ValueTuple` and `System.Tuple`.
 
+## Throwing an exception
+
+A branch of `Members` can end in `throw`, even when the callback has no
+`return` statements. Changes made by an earlier
+[nested Update](../nested-mapping.md#read-only-members) remain visible
+on the child. Morphant skips assignments from other branches.
+
+Explicit construction and factories follow their usual rules. With implicit
+construction, a branch that only throws needs no destination. Reading
+`result` or updating a child requires a destination on that branch.
+
 ## Member names
 
 Configuration properties normally keep the destination member's name. For a
