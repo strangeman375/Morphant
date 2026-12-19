@@ -254,7 +254,8 @@ internal sealed record TypeMapperControlFlowNode
     EvaluationKind EvaluationKind = EvaluationKind.Statement,
     string? BooleanDiscardMarker = null,
     bool ConditionIsBoolean = false,
-    bool IsOperationDispatch = false
+    bool IsOperationDispatch = false,
+    MemberPlanningObservation? ThrowMemberObservation = null
 );
 
 internal readonly record struct TypeMapperMemberControlFlowLeafModel(

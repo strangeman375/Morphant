@@ -674,6 +674,7 @@ internal static class MembersControlFlowMappingPlanner
                     contextName: "context",
                     configuredMembers.TransferScope,
                     baseMapping,
+                    configuredMembers.ThrowPlan?.Observation,
                     leaf =>
                     {
                         var plan = configuredMembers.Leaves[leaf];

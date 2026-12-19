@@ -237,6 +237,8 @@ internal static class NestedMappingRecoveryPlanner
         return node with
         {
             MemberMappings = ImmutableArray<TypeMapperMemberMappingModel>.Empty,
+            ThrowExpression = null,
+            ThrowDependency = null,
             Failure = BuildFailure(mapping, observations, paths)
         };
     }

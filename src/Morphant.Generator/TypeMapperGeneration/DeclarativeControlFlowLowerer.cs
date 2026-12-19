@@ -71,6 +71,7 @@ internal static class DeclarativeControlFlowLowerer
         string? contextName,
         SyntaxNode transferScope,
         TypeMapperMappingModel mapping,
+        MemberPlanningObservation? throwObservation,
         Func<DeclarativeLeafSyntaxNode,
             TypeMapperMemberControlFlowLeafModel> buildLeaf,
         MappingExecutionPathSet paths,
@@ -124,9 +125,11 @@ internal static class DeclarativeControlFlowLowerer
                 transferScope,
                 mapping,
                 BuildLeaf,
+                buildCondition: null,
                 paths,
                 cancellationToken,
-                out var lowered))
+                out var lowered,
+                throwMemberObservation: throwObservation))
         {
             root = null!;
             return false;
@@ -209,7 +212,8 @@ internal static class DeclarativeControlFlowLowerer
         bool preserveRuntimeLocals = true,
         Func<ExpressionSyntax, bool?>? evaluateStoredCondition = null,
         Func<DeclarativeControlFlowSyntaxNode, (bool Handled, TypeMapperControlFlowNode? Root)>?
-            tryBuildSubtree = null)
+            tryBuildSubtree = null,
+        MemberPlanningObservation? throwMemberObservation = null)
     {
         var nestedMapUsages =
             new DeclarativeNestedMapUsageRegistry(paths);
@@ -471,7 +475,8 @@ internal static class DeclarativeControlFlowLowerer
                         Leaf: null,
                         throwExpression.Value.Expression,
                         ThrowDependency:
-                            throwExpression.Value.DependencyExpression);
+                            throwExpression.Value.DependencyExpression,
+                        ThrowMemberObservation: throwMemberObservation);
             }
 
             if (node is DeclarativeLocalDeclarationsSyntaxNode locals)
@@ -897,30 +902,31 @@ internal static class DeclarativeControlFlowLowerer
         TypeMapperControlFlowNode node,
         ImmutableArray<NestedMappingObservation> observations)
     {
+        MemberPlanningObservation Attach(MemberPlanningObservation member)
+        {
+            var nested = member.NestedMappings.IsDefault
+                ? ImmutableArray<NestedMappingObservation>.Empty
+                : member.NestedMappings;
+            return member with { NestedMappings = nested.AddRange(observations) };
+        }
+
+        // A standalone Update is evaluated even if the continuation never
+        // returns a member plan. Keep its diagnostics and destination coverage.
+        if (node.ThrowMemberObservation is { } thrown)
+            return node with { ThrowMemberObservation = Attach(thrown) };
+
         if (node.Leaf is { } leaf)
         {
             var retained = leaf.NestedObservations.IsDefault
                 ? ImmutableArray<NestedMappingObservation>.Empty
                 : leaf.NestedObservations;
-            var memberObservation = leaf.MemberObservation;
-
-            if (memberObservation is not null)
-            {
-                var nested = memberObservation.NestedMappings.IsDefault
-                    ? ImmutableArray<NestedMappingObservation>.Empty
-                    : memberObservation.NestedMappings;
-                memberObservation = memberObservation with
-                {
-                    NestedMappings = nested.AddRange(observations)
-                };
-            }
 
             return node with
             {
                 Leaf = leaf with
                 {
                     NestedObservations = retained.AddRange(observations),
-                    MemberObservation = memberObservation
+                    MemberObservation = leaf.MemberObservation is { } member ? Attach(member) : null
                 }
             };
         }
@@ -1056,7 +1062,7 @@ internal static class DeclarativeControlFlowLowerer
             node.SwitchDependency,
             node.EvaluationDependency,
             node.ThrowUsesCurrentMappingOperation,
-            node.Leaf?.MemberObservation,
+            node.Leaf?.MemberObservation ?? node.ThrowMemberObservation,
             node.EvaluationKind,
             node.BooleanDiscardMarker);
     }
