@@ -607,12 +607,10 @@ internal static class TypeMapperEmitter
             if (node.SwitchContinuation is
                     { } continuation)
             {
-                writer.Line();
-                WriteControlFlowCreateNode(
-                    writer,
-                    continuation,
-                    operationExpression,
-                    localNames);
+                WriteConditionalContinuation(writer,
+                    branchWriter => WriteControlFlowCreateNode(
+                        branchWriter, continuation, operationExpression, localNames),
+                    precedingBranchTerminates: false);
             }
 
             return;
@@ -2101,11 +2099,9 @@ internal static class TypeMapperEmitter
             if (node.SwitchContinuation is
                     { } continuation)
             {
-                writer.Line();
-                WriteControlFlowUpdateNode(
-                    writer,
-                    continuation,
-                    localNames);
+                WriteConditionalContinuation(writer,
+                    branchWriter => WriteControlFlowUpdateNode(branchWriter, continuation, localNames),
+                    precedingBranchTerminates: false);
             }
 
             return;

@@ -1,0 +1,87 @@
+using Morphant.Generator.IntegrationTests.CSharp9.Scenarios.ConditionalNestedUpdate;
+
+namespace Morphant.Generator.IntegrationTests.TypeMapperConstructorSelectionTests;
+
+[TestFixture]
+internal sealed class ConditionalNestedUpdateTests
+{
+    [TestCase(true)]
+    [TestCase(false)]
+    public void Guard_selects_the_argument_before_updating_the_new_child(bool skip)
+    {
+        ITypeMapper<Source, Destination> mapper = new GuardFirst();
+        var original = new Destination("kept");
+        var source = new Source { Skip = skip };
+        var created = mapper.Create(source);
+        var fromNull = mapper.Update(source, null);
+        var replacement = mapper.Update(source, original);
+        var reads = skip ? "guard " : "guard name child(supplied) ";
+
+        Assert.That(source.Reads, Is.EqualTo(reads + reads + reads));
+        Assert.That(replacement, Is.Not.SameAs(original));
+        Assert.That(original.Child!.Writes, Is.Zero);
+        foreach (var result in new[] { created, fromNull, replacement })
+        {
+            Assert.That(result.Name, Is.EqualTo(skip ? "initial" : "supplied"));
+            Assert.That(result.Writes, Is.Zero);
+            Assert.That(result.Child!.Writes, Is.EqualTo(skip ? 0 : 1));
+        }
+
+        source = new Source { Skip = skip, Reuse = true };
+        Assert.That(mapper.Update(source, original), Is.SameAs(original));
+        Assert.That(source.Reads, Is.EqualTo(skip ? "guard " : "guard child(kept) name "));
+        Assert.That(original.Name, Is.EqualTo(skip ? "kept" : " supplied "));
+        Assert.That(original.Child.Writes, Is.EqualTo(skip ? 0 : 1));
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void Stored_switch_input_is_read_once_and_both_updates_run_in_order(bool skip)
+    {
+        ITypeMapper<Source, Destination> mapper = new StoredGuard();
+        var source = new Source { Skip = skip };
+        var created = mapper.Create(source);
+        Assert.That(source.Reads, Is.EqualTo(skip
+            ? "guard child(initial) child(second) "
+            : "guard name child(supplied) child(second) "));
+        Assert.That(created.Writes, Is.Zero);
+        Assert.That(created.Child!.Writes, Is.EqualTo(2));
+        Assert.That(created.Child.Id, Is.EqualTo(2));
+
+        var existing = new Destination("kept");
+        source = new Source { Skip = skip };
+        Assert.That(mapper.Update(source, existing), Is.SameAs(existing));
+        Assert.That(source.Reads, Is.EqualTo("guard child(kept) child(second) " + (skip ? "" : "name ")));
+        Assert.That(existing.Writes, Is.EqualTo(skip ? 0 : 1));
+        Assert.That(existing.Child!.Writes, Is.EqualTo(2));
+        Assert.That(existing.Child.Id, Is.EqualTo(2));
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void Reuse_preserves_a_late_guard_and_skips_the_source_of_a_null_child(bool skip)
+    {
+        ITypeMapper<Source, Destination> mapper = new UpdateFirst();
+        foreach (var initial in new[] { "kept", "empty" })
+        {
+            var source = new Source { Skip = skip };
+            var existing = new Destination(initial);
+            Assert.That(mapper.Update(source, existing), Is.SameAs(existing));
+            Assert.That(source.Reads, Is.EqualTo(
+                (initial == "empty" ? "" : "child(first) ") + "guard " + (skip ? "" : "name ")));
+            Assert.That(existing.Name, Is.EqualTo(skip ? initial : " supplied "));
+        }
+    }
+
+    [Test]
+    public void Reuse_observes_a_guard_changed_by_an_update_argument()
+    {
+        ITypeMapper<Source, Destination> mapper = new ChangedGuard();
+        var source = new Source();
+        var existing = new Destination("kept");
+        Assert.That(mapper.Update(source, existing), Is.SameAs(existing));
+        Assert.That(source.Reads, Is.EqualTo("guard child(ref) "));
+        Assert.That(existing.Child!.Id, Is.EqualTo(1));
+        Assert.That(existing.Writes, Is.Zero);
+    }
+}
