@@ -23,24 +23,23 @@ internal static class MembersControlFlowMappingPlanner
             buildFlatMapping,
         CancellationToken cancellationToken)
     {
-        var hasStandaloneUpdates = EnumerateEvaluations(members.Program.Root).Any(expression =>
+        var hasStandaloneUpdates = AnyNode(members.Program.Root, node =>
+            node is DeclarativeEvaluationSyntaxNode evaluation &&
             DeclarativeNestedMapExpression.IsNestedUpdateStatement(
-                expression, members.SemanticModel, cancellationToken));
-
-        var readsResultBeforeUpdate =
+                evaluation.Expression, members.SemanticModel, cancellationToken));
+        var facts = new DeclarativeExecutionFacts(members.SemanticModel, members.PreviousParameter,
+            mapping.KnownExecutionPath is { } knownPath
+                ? knownPath == MappingExecutionPathSet.UpdateWithPrevious : null,
+            members.ContextParameter, mapping.KnownExecutionPath, members.LocalInitializers, cancellationToken);
+        bool ReadsResult(DeclarativeControlFlowSyntaxNode node) =>
             members.ResultParameter is { } resultParameter &&
-            ReferencesResultInControlFlow(
-                members.Program.Root,
-                resultParameter,
-                members.SemanticModel,
-                members.LocalInitializers,
-                members.Program.RuntimeLocalPlaceholders,
-                cancellationToken,
-                new DeclarativeExecutionFacts(members.SemanticModel, members.PreviousParameter,
-                    mapping.KnownExecutionPath is { } knownPath
-                        ? knownPath == MappingExecutionPathSet.UpdateWithPrevious : null,
-                    members.ContextParameter, mapping.KnownExecutionPath, members.LocalInitializers, cancellationToken));
-        var hasResultDependentControlFlow = hasStandaloneUpdates || readsResultBeforeUpdate;
+            ReferencesResult(node, resultParameter, members, facts);
+
+        // A standalone Update supplies a precise boundary for each branch.
+        // Try sharing construction first, then split at the first use of the destination.
+        var deferWholeBlock = !hasStandaloneUpdates && members.ResultParameter is not null &&
+            AnyNode(members.Program.Root, ReadsResult);
+        var hasResultDependentControlFlow = hasStandaloneUpdates || deferWholeBlock;
 
         var flatMappings =
             new Dictionary<
@@ -110,7 +109,7 @@ internal static class MembersControlFlowMappingPlanner
                     compilation,
                     mapperType,
                     resultPolicy,
-                    readsResultBeforeUpdate,
+                    deferWholeBlock,
                     cancellationToken,
                     out var resultDependentControlFlow))
             {
@@ -124,7 +123,7 @@ internal static class MembersControlFlowMappingPlanner
 
             // An implicit argument may be omitted on only one branch. In that case
             // the guard must run before construction, unless it needs the result.
-            if (readsResultBeforeUpdate)
+            if (deferWholeBlock)
             {
                 return mapping with
                 {
@@ -139,26 +138,27 @@ internal static class MembersControlFlowMappingPlanner
             ? members.Program with { Root = SelectStoredGuards(members.Program.Root, members, cancellationToken) }
             : members.Program;
 
-        TypeMapperControlFlowNode? BuildFromUpdate(
-            DeclarativeEvaluationSyntaxNode update,
-            bool create)
+        (bool Handled, TypeMapperControlFlowNode? Root) BuildAfterConstruction(
+            DeclarativeControlFlowSyntaxNode node, bool create)
         {
-            // The destination is needed here. Only the returns reachable from
-            // this call must now agree on how to construct it.
-            var leaves = BasicMembersMappingPlanner.EnumerateLeaves(update).Distinct().ToArray();
-            if (leaves.Length == 0) return null;
+            if (node is not DeclarativeEvaluationSyntaxNode && !ReadsResult(node)) return default;
+
+            // Only the returns reachable from this use of the destination must
+            // now agree on how to construct it.
+            var leaves = BasicMembersMappingPlanner.EnumerateLeaves(node).Distinct().ToArray();
+            if (leaves.Length == 0) return (true, null);
             var suffix = members with
             {
-                Program = members.Program with { Root = update },
+                Program = members.Program with { Root = node },
                 Leaves = leaves.ToDictionary(leaf => leaf, leaf => members.Leaves[leaf])
             };
             if (!TryBuildResultDependentControlFlow(
                     suffix, mapping, leaves.ToDictionary(leaf => leaf, leaf => flatMappings[leaf]),
                     compilation, mapperType, resultPolicy, requiresResult: true,
-                    cancellationToken, out var flow, update.Expression))
-                return null;
+                    cancellationToken, out var flow, (node as DeclarativeEvaluationSyntaxNode)?.Expression))
+                return (true, null);
 
-            return create ? flow.CreateRoot : flow.UpdateRoot;
+            return (true, create ? flow.CreateRoot : flow.UpdateRoot);
         }
 
         bool TryBuildBranch(bool create, out TypeMapperControlFlowNode root) =>
@@ -182,7 +182,7 @@ internal static class MembersControlFlowMappingPlanner
                 create ? MappingExecutionPathSet.NoPrevious : MappingExecutionPathSet.UpdateWithPrevious,
                 cancellationToken,
                 out root,
-                buildEvaluation: hasStandaloneUpdates ? update => BuildFromUpdate(update, create) : null);
+                tryBuildSubtree: hasStandaloneUpdates ? node => BuildAfterConstruction(node, create) : null);
 
         if (!TryBuildBranch(create: true, out var createRoot) ||
             !TryBuildBranch(create: false, out var updateRoot))
@@ -1151,120 +1151,46 @@ internal static class MembersControlFlowMappingPlanner
                 "false");
     }
 
-    private static bool ReferencesResultInControlFlow(
+    private static bool ReferencesResult(
         DeclarativeControlFlowSyntaxNode node,
-        IParameterSymbol resultParameter,
-        SemanticModel semanticModel,
-        IReadOnlyDictionary<ISymbol, ExpressionSyntax> localInitializers,
-        IReadOnlyDictionary<ISymbol, string> localPlaceholders,
-        CancellationToken cancellationToken,
-        DeclarativeExecutionFacts executionFacts)
+        IParameterSymbol parameter,
+        MembersDeclarativeControlFlowPlan members,
+        DeclarativeExecutionFacts facts)
     {
-        bool References(ExpressionSyntax expression) => executionFacts.References(expression, resultParameter);
+        bool Reads(ExpressionSyntax expression) => facts.References(expression, parameter);
 
-        switch (node)
+        return node switch
         {
-            case DeclarativeLeafSyntaxNode:
-                return false;
-
-            case DeclarativeThrowSyntaxNode throwNode:
-                return References(throwNode.Expression);
-
-            case DeclarativeLocalDeclarationsSyntaxNode locals:
-                return locals.RuntimeLocalPlaceholders.Any(placeholder =>
-                           localPlaceholders.Any(pair =>
-                               StringComparer.Ordinal.Equals(
-                                   pair.Value,
-                                   placeholder) &&
-                               localInitializers.TryGetValue(
-                                   pair.Key,
-                                   out var initializer) &&
-                               References(initializer))) ||
-                       ReferencesResultInControlFlow(
-                           locals.Next,
-                           resultParameter,
-                           semanticModel,
-                           localInitializers,
-                           localPlaceholders,
-                           cancellationToken, executionFacts);
-
-            case DeclarativeEvaluationSyntaxNode:
-                // The nested Update and everything following it will already
-                // run after construction. Only earlier reads block a split.
-                return false;
-
-            case DeclarativeConditionalSyntaxNode conditional:
-                return References(conditional.Condition) ||
-                       ReferencesResultInControlFlow(
-                           conditional.WhenTrue,
-                           resultParameter,
-                           semanticModel,
-                           localInitializers,
-                           localPlaceholders,
-                           cancellationToken, executionFacts) ||
-                       ReferencesResultInControlFlow(
-                           conditional.WhenFalse,
-                           resultParameter,
-                           semanticModel,
-                           localInitializers,
-                           localPlaceholders,
-                           cancellationToken, executionFacts);
-
-            case DeclarativeSwitchSyntaxNode switchNode:
-                return References(switchNode.GoverningExpression) ||
-                       switchNode.Sections.Any(section =>
-                           section.Labels.Any(label =>
-                               label.Value is { } value &&
-                               References(value) ||
-                               label.WhenCondition is { } condition &&
-                               References(condition)) ||
-                           ReferencesResultInControlFlow(
-                               section.Branch,
-                               resultParameter,
-                               semanticModel,
-                               localInitializers,
-                               localPlaceholders,
-                               cancellationToken, executionFacts)) ||
-                       switchNode.Continuation is { } continuation &&
-                       ReferencesResultInControlFlow(
-                           continuation,
-                           resultParameter,
-                           semanticModel,
-                           localInitializers,
-                           localPlaceholders,
-                           cancellationToken, executionFacts);
-
-            default:
-                return false;
-        }
-
+            DeclarativeThrowSyntaxNode thrown => Reads(thrown.Expression),
+            DeclarativeLocalDeclarationsSyntaxNode locals => locals.RuntimeLocalPlaceholders.Any(placeholder =>
+                members.Program.RuntimeLocalPlaceholders.Any(pair => pair.Value == placeholder &&
+                    members.LocalInitializers.TryGetValue(pair.Key, out var initializer) && Reads(initializer))),
+            DeclarativeEvaluationSyntaxNode evaluation => Reads(evaluation.Expression),
+            DeclarativeConditionalSyntaxNode conditional => Reads(conditional.Condition),
+            DeclarativeSwitchSyntaxNode selection => Reads(selection.GoverningExpression) ||
+                selection.Sections.Any(section => section.Labels.Any(label =>
+                    label.Value is { } value && Reads(value) ||
+                    label.WhenCondition is { } condition && Reads(condition))),
+            _ => false
+        };
     }
 
-    private static IEnumerable<ExpressionSyntax> EnumerateEvaluations(DeclarativeControlFlowSyntaxNode node)
+    private static bool AnyNode(
+        DeclarativeControlFlowSyntaxNode node,
+        Func<DeclarativeControlFlowSyntaxNode, bool> predicate)
     {
-        switch (node)
+        if (predicate(node)) return true;
+
+        return node switch
         {
-            case DeclarativeEvaluationSyntaxNode evaluation:
-                yield return evaluation.Expression;
-                foreach (var expression in EnumerateEvaluations(evaluation.Next)) yield return expression;
-                break;
-            case DeclarativeLocalDeclarationsSyntaxNode locals:
-                foreach (var expression in EnumerateEvaluations(locals.Next)) yield return expression;
-                break;
-            case DeclarativeConditionalSyntaxNode conditional:
-                foreach (var expression in EnumerateEvaluations(conditional.WhenTrue)) yield return expression;
-                foreach (var expression in EnumerateEvaluations(conditional.WhenFalse)) yield return expression;
-                break;
-            case DeclarativeSwitchSyntaxNode switchNode:
-                foreach (var section in switchNode.Sections)
-                {
-                    foreach (var expression in EnumerateEvaluations(section.Branch)) yield return expression;
-                }
-                if (switchNode.Continuation is { } continuation)
-                {
-                    foreach (var expression in EnumerateEvaluations(continuation)) yield return expression;
-                }
-                break;
-        }
+            DeclarativeEvaluationSyntaxNode evaluation => AnyNode(evaluation.Next, predicate),
+            DeclarativeLocalDeclarationsSyntaxNode locals => AnyNode(locals.Next, predicate),
+            DeclarativeConditionalSyntaxNode conditional =>
+                AnyNode(conditional.WhenTrue, predicate) || AnyNode(conditional.WhenFalse, predicate),
+            DeclarativeSwitchSyntaxNode selection =>
+                selection.Sections.Any(section => AnyNode(section.Branch, predicate)) ||
+                selection.Continuation is { } next && AnyNode(next, predicate),
+            _ => false
+        };
     }
 }

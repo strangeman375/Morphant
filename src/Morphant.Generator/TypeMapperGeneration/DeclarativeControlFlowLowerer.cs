@@ -208,7 +208,8 @@ internal static class DeclarativeControlFlowLowerer
             buildExpressionFailure = null,
         bool preserveRuntimeLocals = true,
         Func<ExpressionSyntax, bool?>? evaluateStoredCondition = null,
-        Func<DeclarativeEvaluationSyntaxNode, TypeMapperControlFlowNode?>? buildEvaluation = null)
+        Func<DeclarativeControlFlowSyntaxNode, (bool Handled, TypeMapperControlFlowNode? Root)>?
+            tryBuildSubtree = null)
     {
         var nestedMapUsages =
             new DeclarativeNestedMapUsageRegistry(paths);
@@ -445,6 +446,9 @@ internal static class DeclarativeControlFlowLowerer
         {
             cancellationToken.ThrowIfCancellationRequested();
 
+            if (tryBuildSubtree?.Invoke(node) is { Handled: true } subtree)
+                return subtree.Root;
+
             if (node is DeclarativeLeafSyntaxNode leaf)
             {
                 return CheckExpression(leaf.DirectExpression ?? leaf.ObjectCreation) ??
@@ -602,7 +606,6 @@ internal static class DeclarativeControlFlowLowerer
 
             if (node is DeclarativeEvaluationSyntaxNode evaluation)
             {
-                if (buildEvaluation is not null) return buildEvaluation(evaluation);
                 if (CheckExpression(evaluation.Expression) is { } failure) return failure;
                 if (!DeclarativeNestedMapExpression
                         .IsNestedUpdateStatement(
