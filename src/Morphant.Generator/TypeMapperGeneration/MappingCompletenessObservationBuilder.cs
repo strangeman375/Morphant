@@ -727,8 +727,11 @@ internal static class MappingCompletenessObservationBuilder
         if (slice.Constructs && slice.Mapping.CreateFailure is null &&
             slice.Mapping.CreateConstructor is { } constructor)
         {
+            // An ignored tuple argument keeps its slot at default. It prevents
+            // convention mapping on construction without supplying a value.
             constructorMembers = constructor.TupleConstruction is not null
-                ? constructor.Arguments.Where(static argument => SuppliesValue(argument.RuleOrigin))
+                ? constructor.Arguments.Where(static argument =>
+                        SuppliesValue(argument.RuleOrigin) || argument.RuleOrigin == ConstructorParameterRuleOrigin.Ignore)
                     .Select(static argument => argument.ParameterName)
                     .ToImmutableArray()
                 : SelectedParameterRules(slice.Mapping)
