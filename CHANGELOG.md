@@ -81,6 +81,9 @@ See [current limitations](docs/limitations.md) for features not yet included.
   unreachable code. Runtime `when` guards also work in `Resolve`.
 - When a mapping combines `ConstructUsing` or `ResolveUsing` with a single
   `Members` callback, `MORPH0030` now points to the failing callback.
+- Ignoring a [named tuple argument](docs/tuple-mapping.md#construction)
+  no longer hides `MORPH0047` or `MORPH0048` when no enabled operation
+  reads the matching source member or maps the element.
 - [`MORPH0048`](docs/diagnostics/MORPH0048.md) checks the same destination
   members for a struct and its nullable form. A reachable standalone
   `Update` now counts as mapping the selected read-only member or tuple

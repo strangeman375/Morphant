@@ -108,9 +108,14 @@ name. If `Item2` is ignored, supply a value or write `new(source.Id, Ignore())`
 to use `null`.
 
 For a named element, `new(source.Id, Ignore())` also keeps the default
-on creation when there is no explicit member rule, even with
-`MemberSelection.Auto`. Write `Name = Auto()` in `Members` to request
+on creation or replacement when there is no explicit member rule, even
+with `MemberSelection.Auto`. Write `Name = Auto()` in `Members` to request
 the member value in this case.
+
+With [strict validation](settings/unmapped-member-validation.md), a
+Create-only mapping that skips `Name` this way reports both the unused
+`source.Name` and the unmapped tuple element. If Update can reuse the tuple
+and assign `source.Name` by convention, that assignment covers both sides.
 
 When construction supplies an element and `Members` maps it with `Map`, the
 supplied value is passed to nested Update. The returned value becomes the final
