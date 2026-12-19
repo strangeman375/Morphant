@@ -289,7 +289,8 @@ internal sealed record MemberPlanningObservation(
     SyntaxNode? PlanOrigin = null,
     DeclarativeBranchCoverage? Coverage = null,
     ImmutableArray<MemberPlanningObservation> CoverageBranches = default,
-    ImmutableArray<FlatteningIssueObservation> FlatteningIssues = default);
+    ImmutableArray<FlatteningIssueObservation> FlatteningIssues = default,
+    bool IsThrowOnly = false);
 
 internal sealed record FlatteningIssueObservation(
     string TargetName,

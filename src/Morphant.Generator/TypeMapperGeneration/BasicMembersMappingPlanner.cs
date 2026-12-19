@@ -448,6 +448,7 @@ internal static class BasicMembersMappingPlanner
                         destination, required, cancellationToken),
                     SourceDiscards = sourceDiscards,
                     PlanOrigin = lambda,
+                    IsThrowOnly = true,
                     Coverage = coverage is null ? null :
                         new DeclarativeBranchCoverage(MappingExecutionPathSet.All, coverage.Expressions),
                     FlatteningIssues = ImmutableArray<FlatteningIssueObservation>.Empty

@@ -837,6 +837,20 @@ internal static class MembersControlFlowMappingPlanner
         var assignableNames = replacement
             ? replacementAssignableNames
             : createAssignableNames;
+        if (leaf.MemberObservation is { IsThrowOnly: true, Rules.IsEmpty: false } thrown &&
+            (leaf.CreateConstructor is null ||
+             leaf.ConstructorObservation?.SelectedConstructor is { } selected &&
+             ConventionConstructorMappingPlanner.HasSetsRequiredMembersAttribute(selected)))
+        {
+            // The only initializers on this path satisfy required members.
+            // Reuse, a factory or an attributed constructor already supplies them.
+            leaf = leaf with
+            {
+                CreateMemberMappings = ImmutableArray<TypeMapperMemberMappingModel>.Empty,
+                MemberObservation = thrown with { Rules = ImmutableArray<MemberRuleObservation>.Empty }
+            };
+        }
+
         if ((create || replacement) && leaf.CreateConstructor is { } constructor)
         {
             post = KeepPendingMembers(post, constructor, leaf);
