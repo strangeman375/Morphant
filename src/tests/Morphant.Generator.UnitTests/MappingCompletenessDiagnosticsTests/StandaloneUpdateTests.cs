@@ -223,4 +223,57 @@ public partial class TestMapper : TypeMapper
         Assert.That(restored.CompilerWarningsAndErrors, Is.Empty);
         Assert.That(restored.EffectiveDiagnostics, Is.Empty);
     }
+
+    [Test]
+    public void Strict_counts_the_update_and_exception_expression_even_without_a_return()
+    {
+        // lang=c#
+        const string source =
+"""
+#nullable enable
+#pragma warning disable CS1591
+using Morphant;
+using DestinationMembers = Morphant.Generated.N_a1c9cee3b1dc92ef822276c414f2d6da.DestinationMembers;
+
+public sealed class Source
+{
+    public int Child => 1;
+    public string Message => "stop";
+}
+
+public sealed class Child { public int Id { get; set; } }
+public sealed class Destination
+{
+    public Destination(Child? child = null) => Child = child ?? new Child();
+    public Child Child { get; }
+}
+
+[MorphantMapper]
+public partial class TestMapper : TypeMapper
+{
+    protected override void Configure(MapperBuilder builder) =>
+        builder.Map<Source, Destination>()
+            .UnmappedMemberValidation(UnmappedMemberValidation.Strict)
+            .Construct(source => new())
+            .Members((source, previous) =>
+            {
+                var members = new DestinationMembers();
+                Update<Child>(source.Child, members.Child);
+                throw new System.InvalidOperationException(source.Message);
+            });
+}
+""";
+        var updated = MappingCompletenessDiagnosticsGeneratorTest.Run(source);
+        var skipped = MappingCompletenessDiagnosticsGeneratorTest.Run(
+            source.Replace("Update<Child>(source.Child, members.Child);", "_ = source.Child;"),
+            driver: updated.Driver);
+
+        Assert.That(updated.CompilerWarningsAndErrors, Is.Empty);
+        Assert.That(updated.EffectiveDiagnostics, Is.Empty);
+        Assert.That(skipped.CompilerWarningsAndErrors, Is.Empty);
+        var diagnostic = skipped.EffectiveDiagnostics.Single();
+        Assert.That(diagnostic.Id, Is.EqualTo("MORPH0048"));
+        Assert.That(MappingCompletenessDiagnosticsGeneratorTest.SourceText(diagnostic.AdditionalLocations.Single()),
+            Is.EqualTo("Child"));
+    }
 }
