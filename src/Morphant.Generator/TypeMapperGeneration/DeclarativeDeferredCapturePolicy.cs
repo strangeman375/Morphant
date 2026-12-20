@@ -45,20 +45,29 @@ internal static class DeclarativeDeferredCapturePolicy
                 continue;
             }
 
-            for (var ancestor = reference.Parent;
-                 ancestor is not null &&
-                 !ReferenceEquals(ancestor, operation);
-                 ancestor = ancestor.Parent)
+            if (IsDeferred(reference, scope))
             {
-                if (ancestor is IAnonymousFunctionOperation or
-                    ILocalFunctionOperation)
-                {
-                    return false;
-                }
+                return false;
             }
         }
 
         return true;
+    }
+
+    // Queries introduce anonymous functions without a lambda syntax node.
+    public static bool IsDeferred(IOperation? reference, SyntaxNode scope)
+    {
+        for (var ancestor = reference?.Parent;
+             ancestor is not null && !ReferenceEquals(ancestor.Syntax, scope);
+             ancestor = ancestor.Parent)
+        {
+            if (ancestor is IAnonymousFunctionOperation or ILocalFunctionOperation)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static bool IsProtectedParameter(

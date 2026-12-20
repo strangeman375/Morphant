@@ -316,7 +316,8 @@ internal static class CallbackDiagnosticAnalyzer
                     reference,
                     context.Expression.SemanticModel,
                     cancellationToken) &&
-                IsDeferred(reference, core))
+                DeclarativeDeferredCapturePolicy.IsDeferred(
+                    context.Expression.SemanticModel.GetOperation(reference, cancellationToken), core))
             .ToImmutableArray();
 
         if (references.IsEmpty)
@@ -372,7 +373,8 @@ internal static class CallbackDiagnosticAnalyzer
                     core,
                     context.Expression.SemanticModel,
                     cancellationToken) &&
-                IsDeferred(reference, core))
+                DeclarativeDeferredCapturePolicy.IsDeferred(
+                    context.Expression.SemanticModel.GetOperation(reference, cancellationToken), core))
             .ToImmutableArray();
 
         if (references.IsEmpty)
@@ -1162,22 +1164,6 @@ internal static class CallbackDiagnosticAnalyzer
                     parameter))
             .OrderBy(static identifier => identifier.SpanStart)
             .ToImmutableArray();
-    }
-
-    private static bool IsDeferred(SyntaxNode node, SyntaxNode root)
-    {
-        for (var current = node.Parent;
-             current is not null && !ReferenceEquals(current, root);
-             current = current.Parent)
-        {
-            if (current is AnonymousFunctionExpressionSyntax or
-                LocalFunctionStatementSyntax)
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     private static bool IsMappingOperationAccess(

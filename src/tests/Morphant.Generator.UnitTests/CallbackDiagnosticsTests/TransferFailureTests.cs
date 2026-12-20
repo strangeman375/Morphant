@@ -242,6 +242,65 @@ namespace TestCase
     }
 
     [Test]
+    public void Checks_implicit_query_lambdas_but_allows_the_eager_source_and_saved_values()
+    {
+        // lang=c#
+        const string source =
+"""
+#nullable enable
+#pragma warning disable CS1591
+
+using System.Linq;
+using Morphant;
+
+public sealed class Source { public int[] Values => new[] { 1, 2 }; }
+public sealed record APrevious(int Value);
+public sealed class BResult { public int Value { get; set; } }
+public sealed record CContext(int Value);
+public sealed class DSnapshot { public int Value { get; set; } }
+
+[MorphantMapper]
+public partial class TestMapper : TypeMapper
+{
+    protected override void Configure(MapperBuilder builder)
+    {
+        builder.Map<Source, APrevious>()
+            .Resolve((source, previous) => new(
+                (from i in source.Values where previous.HasValue select i).Sum()));
+        builder.Map<Source, BResult>()
+            .Members((source, previous, result) => new()
+            {
+                Value = (from i in source.Values select i + result.Value).Sum()
+            });
+        builder.Map<Source, CContext>()
+            .Construct((source, context) => new(
+                (from i in source.Values select i + (int)context.Operation).Sum()));
+        builder.Map<Source, DSnapshot>()
+            .Members((source, previous, result) =>
+            {
+                var saved = result.Value;
+                return new()
+                {
+                    Value = (from i in new[] { result.Value } select i + saved).Sum()
+                };
+            });
+    }
+}
+""";
+
+        var result = CallbackDiagnosticsGeneratorTest.Run(source);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.EffectiveDiagnostics.Select(diagnostic =>
+                    diagnostic.Id + ":" +
+                    CallbackDiagnosticsGeneratorTest.SourceText(diagnostic.Location)),
+                Is.EqualTo(new[] { "MORPH0030:previous", "MORPH0030:result", "MORPH0030:context" }));
+            Assert.That(result.CompilerWarningsAndErrors, Is.Empty);
+        });
+    }
+
+    [Test]
     public void Distinguishes_deferred_destination_and_context_inputs()
     {
         // lang=c#

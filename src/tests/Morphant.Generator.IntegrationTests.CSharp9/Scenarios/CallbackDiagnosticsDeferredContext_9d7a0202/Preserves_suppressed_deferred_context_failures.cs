@@ -4,6 +4,7 @@
 #pragma warning disable MORPH0030
 
 using System;
+using System.Linq;
 using Morphant;
 using Morphant.Context;
 
@@ -11,6 +12,16 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.CallbackDiagnost
 {
     public sealed class Source
     {
+    }
+
+    public sealed class InvalidQuery
+    {
+        public int Value { get; set; }
+    }
+
+    public sealed class ValidQuery
+    {
+        public int Value { get; set; } = 3;
     }
 
     public sealed class InvalidConstructDestination
@@ -66,6 +77,22 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.CallbackDiagnost
     {
         protected override void Configure(MapperBuilder builder)
         {
+            builder.Map<Source, InvalidQuery>()
+                .Members((source, previous, result) => new()
+                {
+                    Value = (from i in new[] { 1, 2 } select i + result.Value).Sum()
+                });
+
+            builder.Map<Source, ValidQuery>()
+                .Members((source, previous, result) =>
+                {
+                    var saved = result.Value;
+                    return new()
+                    {
+                        Value = (from i in new[] { result.Value } select i + saved).Sum()
+                    };
+                });
+
             builder.Map<Source, InvalidConstructDestination>()
                 .Construct((_, context) => new(
                     Value<Func<MappingOperation>>(
@@ -122,6 +149,10 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.CallbackDiagnost
             ExpectUnsupported<InvalidConstructDestination>(mapper, source);
             ExpectUnsupported<InvalidResolveDestination>(mapper, source);
             ExpectUnsupported<InvalidMembersDestination>(mapper, source);
+            ExpectUnsupported<InvalidQuery>(mapper, source);
+
+            if (((ITypeMapper<Source, ValidQuery>)mapper).Create(source).Value != 6)
+                throw new InvalidOperationException("The query lost its source or saved value.");
 
             AssertCreateOperation<ValidConstructDestination>(
                 mapper,
