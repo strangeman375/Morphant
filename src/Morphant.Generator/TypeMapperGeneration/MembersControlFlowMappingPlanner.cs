@@ -37,14 +37,13 @@ internal static class MembersControlFlowMappingPlanner
 
         var hasThrow = members.ThrowPlan is not null;
         var readsResult = members.ResultParameter is not null && AnyNode(members.Program.Root, ReadsResult);
-        var deferWholeBlock = !hasStandaloneUpdates && !hasThrow && readsResult;
         var hasResultDependentControlFlow = hasStandaloneUpdates || readsResult;
         bool NeedsResult(DeclarativeControlFlowSyntaxNode node) =>
             node is DeclarativeEvaluationSyntaxNode || ReadsResult(node);
 
-        // Reading the result on a throwing path must not force a separate
-        // return to defer its constructor arguments or init-only assignments.
-        var deferredLeaves = hasThrow && hasResultDependentControlFlow && !reuseFlatMapping
+        // Only returns reached after a result read or standalone Update must
+        // defer their values. Sibling branches can still supply constructor arguments.
+        var deferredLeaves = hasResultDependentControlFlow && !reuseFlatMapping
             ? BasicMembersMappingPlanner.EnumerateLeaves(members.Program.Root, NeedsResult).ToImmutableHashSet()
             : null;
 
@@ -100,7 +99,7 @@ internal static class MembersControlFlowMappingPlanner
 
         foreach (var leaf in members.Leaves)
         {
-            var flat = BuildFlat(leaf.Value, deferredLeaves?.Contains(leaf.Key) ?? hasResultDependentControlFlow);
+            var flat = BuildFlat(leaf.Value, deferredLeaves?.Contains(leaf.Key) == true);
             if (flat.Failure is { } failure) return mapping with { Failure = failure };
             flatMappings.Add(leaf.Key, flat);
         }
@@ -126,7 +125,7 @@ internal static class MembersControlFlowMappingPlanner
                     compilation,
                     mapperType,
                     resultPolicy,
-                    deferWholeBlock,
+                    requiresResult: false,
                     cancellationToken,
                     out var resultDependentControlFlow,
                     throwMapping: throwMapping))
@@ -136,18 +135,6 @@ internal static class MembersControlFlowMappingPlanner
                     ControlFlow = resultDependentControlFlow,
                     HelperMethodDeclarations = helperDeclarations.ToImmutable(),
                     Failure = null
-                };
-            }
-
-            // An implicit argument may be omitted on only one branch. In that case
-            // the guard must run before construction, unless it needs the result.
-            if (deferWholeBlock)
-            {
-                return mapping with
-                {
-                    Failure = BuildUnsupportedMembersFailure(
-                        mapping,
-                        members)
                 };
             }
         }
@@ -203,7 +190,7 @@ internal static class MembersControlFlowMappingPlanner
                 create ? MappingExecutionPathSet.NoPrevious : MappingExecutionPathSet.UpdateWithPrevious,
                 cancellationToken,
                 out root,
-                tryBuildSubtree: hasStandaloneUpdates || hasThrow ? node => BuildAfterConstruction(node, create) : null);
+                tryBuildSubtree: hasResultDependentControlFlow || hasThrow ? node => BuildAfterConstruction(node, create) : null);
 
         if (!TryBuildBranch(create: true, out var createRoot) ||
             !TryBuildBranch(create: false, out var updateRoot))
