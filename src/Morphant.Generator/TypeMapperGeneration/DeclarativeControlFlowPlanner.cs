@@ -1355,7 +1355,7 @@ internal static class DeclarativeControlFlowPlanner
         return true;
     }
 
-    private static bool HasCompleteBooleanCases(
+    internal static bool HasCompleteBooleanCases(
         SwitchStatementSyntax statement,
         SemanticModel semanticModel,
         CancellationToken cancellationToken)

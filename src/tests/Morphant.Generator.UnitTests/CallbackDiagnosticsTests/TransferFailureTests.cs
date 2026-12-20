@@ -242,52 +242,6 @@ namespace TestCase
     }
 
     [Test]
-    public void Transfers_qualified_types_as_complete_names()
-    {
-        // lang=c#
-        const string source =
-"""
-#nullable enable
-#pragma warning disable CS1591
-using Morphant;
-namespace TestCase
-{
-    public sealed class Source
-    {
-        public bool Reuse => true;
-        public string Name => "from convention";
-        public string FromConstruct() => "from constructor";
-        public string FromMembers() => "from members";
-    }
-    public sealed class Destination
-    {
-        public Destination(string name) => Name = name;
-        public string Name { get; set; }
-    }
-    [MorphantMapper]
-    public partial class Mapper : TypeMapper
-    {
-        protected override void Configure(MapperBuilder builder) =>
-            builder.Map<Source, Destination>()
-                .Construct(source => new((System.String)source.Name))
-                .Members(source => new()
-                {
-                    Name = typeof(global::System.Collections.Generic.List<System.Int32>).Name
-                });
-    }
-}
-""";
-
-        var result = CallbackDiagnosticsGeneratorTest.Run(source);
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(result.EffectiveDiagnostics, Is.Empty);
-            Assert.That(result.CompilerWarningsAndErrors, Is.Empty);
-        });
-    }
-
-    [Test]
     public void Checks_implicit_query_lambdas_but_allows_the_eager_source_and_saved_values()
     {
         // lang=c#

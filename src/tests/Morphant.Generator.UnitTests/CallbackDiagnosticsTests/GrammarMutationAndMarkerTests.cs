@@ -612,6 +612,59 @@ public partial class TestMapper : TypeMapper
         });
     }
 
+    [Test]
+    public void Requires_a_fallback_outside_the_two_boolean_cases()
+    {
+        // lang=c#
+        const string source =
+"""
+#nullable enable
+#pragma warning disable CS1591
+
+using Morphant;
+
+public sealed class Source { public int Value => 1; }
+public sealed record AConstruct(int Value);
+public sealed class BMembers { public int Value { get; set; } }
+public sealed class CContinuation { public int Value { get; set; } }
+
+[MorphantMapper]
+public partial class TestMapper : TypeMapper
+{
+    protected override void Configure(MapperBuilder builder)
+    {
+        builder.Map<Source, AConstruct>().Construct(s =>
+        {
+            switch (s.Value) { case var value: return new(value); }
+        });
+        builder.Map<Source, BMembers>().Members(s =>
+        {
+            switch (s.Value) { case int value: return new() { Value = value }; }
+        });
+        builder.Map<Source, CContinuation>().Members(s =>
+        {
+            if (s.Value > 0)
+            {
+                switch (s.Value) { case 1: return new() { Value = 2 }; }
+            }
+            return new();
+        });
+    }
+}
+""";
+
+        var result = CallbackDiagnosticsGeneratorTest.Run(source);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.EffectiveDiagnostics.Select(diagnostic =>
+                    diagnostic.Id + ":" +
+                    CallbackDiagnosticsGeneratorTest.SourceText(diagnostic.Location)),
+                Is.EqualTo(new[] { "MORPH0031:switch", "MORPH0031:switch" }));
+            Assert.That(result.CompilerWarningsAndErrors, Is.Empty);
+        });
+    }
+
     private static string Message(string syntax) =>
         "Members for mapping 'TestCase.Source -> TestCase.Destination' " +
         "contains unsupported syntax '" + syntax + "'.";

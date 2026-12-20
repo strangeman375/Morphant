@@ -1947,6 +1947,20 @@ internal static class CallbackDiagnosticAnalyzer
                     continue;
 
                 case SwitchStatementSyntax switchStatement:
+                    if (switchStatement.Sections.Count == 0 ||
+                        !HasSwitchContinuation(switchStatement, lambda) &&
+                        !switchStatement.Sections.SelectMany(section => section.Labels)
+                            .Any(label => label is DefaultSwitchLabelSyntax) &&
+                        !DeclarativeControlFlowPlanner.HasCompleteBooleanCases(
+                            switchStatement, semanticModel, cancellationToken))
+                    {
+                        yield return new UnsupportedSyntaxSite(
+                            switchStatement.Sections.Count == 0
+                                ? "empty switch statement"
+                                : "switch without a default or continuation",
+                            switchStatement.SwitchKeyword.GetLocation());
+                    }
+
                     foreach (var section in switchStatement.Sections)
                     {
                         foreach (var nested in EnumerateUnsupportedStatements(
@@ -2090,6 +2104,21 @@ internal static class CallbackDiagnosticAnalyzer
                     continue;
             }
         }
+    }
+
+    private static bool HasSwitchContinuation(
+        SwitchStatementSyntax statement,
+        LambdaExpressionSyntax lambda)
+    {
+        foreach (var node in statement.AncestorsAndSelf().TakeWhile(node => node != lambda))
+        {
+            if (node.Parent is SwitchSectionSyntax section)
+                return node != section.Statements.Last();
+            if (node.Parent is BlockSyntax block && node != block.Statements.Last())
+                return true;
+        }
+
+        return false;
     }
 
     internal static bool HasReadOnlyMutation(
