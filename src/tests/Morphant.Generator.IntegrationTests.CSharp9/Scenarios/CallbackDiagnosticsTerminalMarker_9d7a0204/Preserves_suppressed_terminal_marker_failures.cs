@@ -27,6 +27,10 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.CallbackDiagnost
         public ChildSource Child { get; init; } = new ChildSource();
     }
 
+    public sealed record IndirectSelection(int Value = 0);
+    public sealed record LocalSelection(int Value = 0);
+    public sealed record ComputedSelection(int Value = 0);
+
     public sealed class InvalidConstructDestination
     {
         public InvalidConstructDestination(ChildDestination child) =>
@@ -74,10 +78,24 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.CallbackDiagnost
     [MorphantMapper]
     public partial class TestMapper : TypeMapper
     {
+        private static bool ReadFlag() => throw new InvalidOperationException();
+        private static ByConventionMarker Select() => throw new InvalidOperationException();
+
         protected override void Configure(MapperBuilder builder)
         {
             builder.Map<ChildSource, ChildDestination>()
                 .Construct(source => new(source.Value));
+
+            builder.Map<Source, IndirectSelection>()
+                .Construct(source => new(ReadFlag() ? ByConvention() : ByConvention()));
+            builder.Map<Source, LocalSelection>()
+                .Resolve((source, previous) =>
+                {
+                    var marker = ByConvention();
+                    return new(marker);
+                });
+            builder.Map<Source, ComputedSelection>()
+                .Construct(source => new(Select()));
 
             builder.Map<Source, InvalidConstructDestination>()
                 .Construct(source => new(
@@ -128,6 +146,9 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.CallbackDiagnost
                 Child = new ChildSource { Value = 7 }
             };
 
+            ExpectUnsupported<IndirectSelection>(mapper, source);
+            ExpectUnsupported<LocalSelection>(mapper, source);
+            ExpectUnsupported<ComputedSelection>(mapper, source);
             ExpectUnsupported<InvalidConstructDestination>(mapper, source);
             ExpectUnsupported<InvalidResolveDestination>(mapper, source);
             ExpectUnsupported<InvalidMembersDestination>(mapper, source);

@@ -337,9 +337,8 @@ internal static class StructuredConstructMappingPlanner
                                     tuplePlanning.Observation),
                                 tuplePlanning.Observation);
                     }
-                    else if (ContainsMarker(
+                    else if (ContainsConventionMarker(
                             arguments,
-                            ByConventionMarkerMetadataName,
                             configuration.Expression.SemanticModel,
                             cancellationToken))
                     {
@@ -1190,9 +1189,8 @@ internal static class StructuredConstructMappingPlanner
                     tuplePlanning.Observation);
         }
 
-        if (ContainsMarker(
+        if (ContainsConventionMarker(
                 arguments,
-                ByConventionMarkerMetadataName,
                 semanticModel,
                 cancellationToken))
         {
@@ -1317,9 +1315,8 @@ internal static class StructuredConstructMappingPlanner
                 compilation,
                 cancellationToken);
         var strategyOrigin = arguments.FirstOrDefault(argument =>
-                IsMarker(
+                IsConventionMarker(
                     argument.Value,
-                    ByConventionMarkerMetadataName,
                     semanticModel,
                     cancellationToken))
             .Value;
@@ -1964,9 +1961,8 @@ internal static class StructuredConstructMappingPlanner
 
         foreach (var argument in arguments)
         {
-            if (IsMarker(
+            if (IsConventionMarker(
                     argument.Value,
-                    ByConventionMarkerMetadataName,
                     semanticModel,
                     cancellationToken))
             {
@@ -2095,47 +2091,31 @@ internal static class StructuredConstructMappingPlanner
             .ToImmutableArray();
     }
 
-    private static bool ContainsMarker(
+    private static bool ContainsConventionMarker(
         ImmutableArray<StructuredObjectArgument> arguments,
-        string markerMetadataName,
         SemanticModel semanticModel,
         CancellationToken cancellationToken)
     {
         return arguments.Any(argument =>
-            IsMarker(
+            IsConventionMarker(
                 argument.Value,
-                markerMetadataName,
                 semanticModel,
                 cancellationToken));
     }
 
-    private static bool IsMarker(
+    internal static bool IsConventionParameter(INamedTypeSymbol parameterType) =>
+        StringComparer.Ordinal.Equals(
+            SymbolNameHelper.GetFullMetadataName(parameterType.OriginalDefinition),
+            ByConventionMarkerMetadataName);
+
+    internal static bool IsConventionMarker(
         ExpressionSyntax expression,
-        string markerMetadataName,
         SemanticModel semanticModel,
-        CancellationToken cancellationToken)
-    {
-        expression = UnwrapParentheses(expression);
-        var type = semanticModel.GetTypeInfo(
-                expression,
-                cancellationToken)
-            .Type;
-
-        if (type is null &&
-            semanticModel.GetSymbolInfo(
-                    expression,
-                    cancellationToken)
-                .Symbol is IMethodSymbol method)
-        {
-            type = method.ReturnType;
-        }
-
-        return type is INamedTypeSymbol namedType &&
-               StringComparer.Ordinal.Equals(
-                   SymbolNameHelper.GetFullMetadataName(
-                       namedType.OriginalDefinition),
-                   markerMetadataName);
-    }
+        CancellationToken cancellationToken) =>
+        DeclarativeIntrinsic.UnwrapTransparentSyntax(expression) is InvocationExpressionSyntax invocation &&
+        DeclarativeIntrinsic.TryGetKind(
+            invocation, semanticModel, cancellationToken, out var kind, out _) &&
+        kind == DeclarativeIntrinsicKind.ByConvention;
 
     private static bool TryGetLambdaParameters(
         LambdaExpressionSyntax lambda,

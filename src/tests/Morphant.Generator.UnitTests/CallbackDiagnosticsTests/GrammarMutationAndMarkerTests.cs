@@ -499,6 +499,66 @@ namespace TestCase
         });
     }
 
+    [Test]
+    public void Reports_indirect_convention_selection_and_member_rule_producers()
+    {
+        // lang=c#
+        const string source =
+"""
+#nullable enable
+#pragma warning disable CS1591
+
+using Morphant;
+using Morphant.Markers;
+using Morphant.Generated.N_8a3b2a89462a8ae917424670f224f705;
+
+public sealed class Source { public bool Flag => true; public int Value => 1; }
+public sealed record ALocal(int Value);
+public sealed record BConditional(int Value);
+public sealed record CMethod(int Value);
+public sealed record DValid(int Value);
+public sealed class ERules { public int Value { get; set; } }
+
+[MorphantMapper]
+public partial class TestMapper : TypeMapper
+{
+    private static ByConventionMarker Select() => throw new System.Exception();
+
+    private static ERulesMembers MakeRules(Source s) => new() { Value = s.Value };
+
+    protected override void Configure(MapperBuilder builder)
+    {
+        builder.Map<Source, ALocal>()
+            .Construct(s => { var marker = ByConvention(); return new(marker); });
+        builder.Map<Source, BConditional>()
+            .Resolve((s, p) => new(s.Flag ? ByConvention() : ByConvention()));
+        builder.Map<Source, CMethod>()
+            .Construct(s => new(Select()));
+        builder.Map<Source, DValid>()
+            .Construct(s => s.Flag ? new((ByConvention())) : new(s.Value));
+        builder.Map<Source, ERules>().Members(s => MakeRules(s));
+    }
+}
+""";
+
+        var result = CallbackDiagnosticsGeneratorTest.Run(source);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.EffectiveDiagnostics.Select(diagnostic =>
+                    diagnostic.Id + ":" +
+                    CallbackDiagnosticsGeneratorTest.SourceText(diagnostic.Location)),
+                Is.EqualTo(new[]
+                {
+                    "MORPH0033:marker",
+                    "MORPH0033:s.Flag ? ByConvention() : ByConvention()",
+                    "MORPH0033:Select()",
+                    "MORPH0031:MakeRules(s)"
+                }));
+            Assert.That(result.CompilerWarningsAndErrors, Is.Empty);
+        });
+    }
+
     private static string Message(string syntax) =>
         "Members for mapping 'TestCase.Source -> TestCase.Destination' " +
         "contains unsupported syntax '" + syntax + "'.";

@@ -66,6 +66,30 @@ internal static class CallbackDiagnosticAnalyzer
 
                 candidates.AddRange(callbackCandidates);
 
+                if (callbackCandidates.IsEmpty && callback.Name == "Members" &&
+                    mapping.Failure is
+                    {
+                        Reason: MappingFailureReason.UnsupportedStructuredSyntax,
+                        OffendingNode: ExpressionSyntax expression
+                    } &&
+                    expression is not BaseObjectCreationExpressionSyntax &&
+                    callback.Expression.Syntax.SyntaxTree == expression.SyntaxTree &&
+                    callback.Expression.Syntax.Span.Contains(expression.Span) &&
+                    !HasSourceBindingError(callback.Expression.Syntax,
+                        callback.Expression.SemanticModel, cancellationToken))
+                {
+                    candidates.Add(CreateCandidate(
+                        callbackContext,
+                        CallbackDiagnosticDescriptors.UnsupportedStructuredSyntax,
+                        IdOrder: 31,
+                        expression.GetLocation(),
+                        additionalLocations: ImmutableArray<Location>.Empty,
+                        detail: "members-result",
+                        callback.Name,
+                        callbackContext.Contract,
+                        "indirect member rules"));
+                }
+
                 if (callbackCandidates.Any(static candidate =>
                         candidate.IdOrder == 30))
                 {
@@ -593,11 +617,18 @@ internal static class CallbackDiagnosticAnalyzer
             reason);
     }
 
-    private static void AddMarkerDiagnostics(
-        CallbackAnalysisContext context,
-        ExpressionSyntax core,
-        ImmutableArray<CallbackDiagnosticCandidate>.Builder candidates,
-        CancellationToken cancellationToken)
+    internal static bool HasInvalidMarker(
+        LambdaExpressionSyntax lambda,
+        SemanticModel semanticModel,
+        CancellationToken cancellationToken) =>
+        EnumerateInvalidMarkers(lambda, true, semanticModel, cancellationToken).Any();
+
+    private static IEnumerable<(DeclarativeIntrinsicKind Kind, Location Location)>
+        EnumerateInvalidMarkers(
+            ExpressionSyntax core,
+            bool structured,
+            SemanticModel semanticModel,
+            CancellationToken cancellationToken)
     {
         foreach (var name in core.DescendantNodesAndSelf()
                      .OfType<SimpleNameSyntax>())
@@ -607,36 +638,72 @@ internal static class CallbackDiagnosticAnalyzer
             if (!DeclarativeReachability.IsStaticallyReachable(
                     name,
                     core,
-                    context.Expression.SemanticModel,
+                    semanticModel,
                     cancellationToken) ||
                 IsInsideNameOf(
                     name,
-                    context.Expression.SemanticModel,
+                    semanticModel,
                     cancellationToken) ||
                 !DeclarativeIntrinsic.TryGetKind(
                     name,
-                    context.Expression.SemanticModel,
+                    semanticModel,
                     cancellationToken,
                     out var kind))
             {
                 continue;
             }
 
-            if (context.IsStructured &&
+            if (structured &&
                 IsSupportedStructuredMarkerUse(
                     name,
                     core,
-                    context.Expression.SemanticModel,
+                    semanticModel,
                     cancellationToken))
             {
                 continue;
             }
+            yield return (kind, name.Identifier.GetLocation());
+        }
 
+        if (!structured)
+        {
+            yield break;
+        }
+
+        // A marker-typed parameter selects the construction strategy. Its
+        // argument is never emitted, so it must be the intrinsic call itself.
+        foreach (var argument in core.DescendantNodes().OfType<ArgumentSyntax>())
+        {
+            if (argument.Parent?.Parent is not BaseObjectCreationExpressionSyntax ||
+                semanticModel.GetOperation(argument, cancellationToken) is not
+                    IArgumentOperation { Parameter.Type: INamedTypeSymbol parameterType } ||
+                !StructuredConstructMappingPlanner.IsConventionParameter(parameterType) ||
+                !DeclarativeReachability.IsStaticallyReachable(
+                    argument, core, semanticModel, cancellationToken) ||
+                StructuredConstructMappingPlanner.IsConventionMarker(
+                    argument.Expression, semanticModel, cancellationToken))
+            {
+                continue;
+            }
+
+            yield return (DeclarativeIntrinsicKind.ByConvention, argument.Expression.GetLocation());
+        }
+    }
+
+    private static void AddMarkerDiagnostics(
+        CallbackAnalysisContext context,
+        ExpressionSyntax core,
+        ImmutableArray<CallbackDiagnosticCandidate>.Builder candidates,
+        CancellationToken cancellationToken)
+    {
+        foreach (var (kind, location) in EnumerateInvalidMarkers(
+                     core, context.IsStructured, context.Expression.SemanticModel, cancellationToken))
+        {
             candidates.Add(CreateCandidate(
                 context,
                 CallbackDiagnosticDescriptors.InvalidCompileTimeMarkerUse,
                 IdOrder: 33,
-                name.Identifier.GetLocation(),
+                location,
                 additionalLocations: ImmutableArray<Location>.Empty,
                 detail: "marker:" + kind,
                 kind.ToString(),

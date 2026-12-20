@@ -46,7 +46,9 @@ internal static class DeclarativeControlFlowPlanner
                 ReadOnlyInputMutationMessage);
         }
 
-        if (CallbackDiagnosticAnalyzer.HasUnsupportedMutation(
+        if (CallbackDiagnosticAnalyzer.HasInvalidMarker(
+                lambda, semanticModel, cancellationToken) ||
+            CallbackDiagnosticAnalyzer.HasUnsupportedMutation(
                 lambda, semanticModel, cancellationToken) ||
             ContainsUnsupportedExpressionStatement(
                 lambda,
