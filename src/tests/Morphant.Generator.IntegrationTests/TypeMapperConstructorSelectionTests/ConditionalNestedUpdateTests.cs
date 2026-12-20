@@ -79,6 +79,46 @@ internal sealed class ConditionalNestedUpdateTests
 
     [TestCase(true)]
     [TestCase(false)]
+    public void Guarded_reuse_reads_the_switch_input_even_when_previous_is_missing(bool skip)
+    {
+        ITypeMapper<Source, Destination> mapper = new GuardedReuse();
+        var source = new Source { Reuse = true, Skip = skip };
+        var existing = new Destination("kept");
+        var created = mapper.Create(source);
+        var missing = mapper.Update(source, null);
+        var reused = mapper.Update(source, existing);
+        source.Reuse = false;
+        var replacement = mapper.Update(source, existing);
+
+        var reads = skip ? "select guard " : "select guard name ";
+        Assert.That(source.Reads, Is.EqualTo(reads + reads + reads + reads));
+        Assert.That(reused, Is.SameAs(existing));
+        Assert.That(existing.Name, Is.EqualTo(skip ? "kept" : " supplied "));
+        Assert.That(replacement, Is.Not.SameAs(existing));
+        foreach (var result in new[] { created, missing, replacement })
+        {
+            Assert.That(result.Name, Is.EqualTo(skip ? "initial" : "supplied"));
+            Assert.That(result.Writes, Is.Zero);
+        }
+    }
+
+    [Test]
+    public void Guarded_out_value_falls_through_to_construction_only_without_a_matching_destination()
+    {
+        ITypeMapper<Source, Destination> mapper = new GuardedOutValue();
+        var source = new Source { Reuse = true };
+        var existing = new Destination("kept");
+        Assert.That(mapper.Create(source).Name, Is.EqualTo("supplied"));
+        Assert.That(mapper.Update(source, null).Name, Is.EqualTo("supplied"));
+        Assert.That(mapper.Update(source, existing), Is.SameAs(existing));
+        Assert.That(existing.Name, Is.EqualTo(" supplied "));
+        source.Reuse = false;
+        Assert.That(mapper.Update(source, existing), Is.Not.SameAs(existing));
+        Assert.That(source.Reads, Is.EqualTo("select name select name select name select name "));
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
     public void A_sibling_update_does_not_move_a_constructor_value_to_the_setter(bool skip)
     {
         ITypeMapper<Source, Destination> mapper = new ValueBeforeSiblingUpdate();

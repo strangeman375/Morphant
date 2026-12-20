@@ -14,6 +14,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.ConditionalNeste
         public bool Blocked { get; set; }
         public string Reads { get; private set; } = "";
         public bool IsBlocked { get { Reads += "select "; return Blocked; } }
+        public string Selection { get { Reads += "select "; return Reuse ? "reuse" : "replace"; } }
         public bool SkipName { get { Reads += "guard "; return Skip; } }
         public string Name { get { Reads += "name "; return " supplied "; } }
         public string SecondLabel { get { Reads += "label "; return "second"; } }
@@ -107,6 +108,41 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.ConditionalNeste
                 {
                     if (source.SkipName) return new() { Name = Ignore() };
                     return new();
+                });
+    }
+
+    [MorphantMapper]
+    public partial class GuardedReuse : TypeMapper
+    {
+        protected override void Configure(MapperBuilder builder) =>
+            builder.Map<Source, Destination>()
+                .Resolve((source, previous) =>
+                {
+                    switch (source.Selection)
+                    {
+                        case "reuse" when previous.HasValue: return previous.Value;
+                        default: return new(ByConvention());
+                    }
+                })
+                .Members(source =>
+                {
+                    if (source.SkipName) return new() { Name = Ignore() };
+                    return new();
+                });
+    }
+
+    [MorphantMapper]
+    public partial class GuardedOutValue : TypeMapper
+    {
+        protected override void Configure(MapperBuilder builder) =>
+            builder.Map<Source, Destination>()
+                .Resolve((source, previous) =>
+                {
+                    switch (source.Selection)
+                    {
+                        case "reuse" when previous.TryGetValue(out var current): return current;
+                    }
+                    return new(ByConvention());
                 });
     }
 
