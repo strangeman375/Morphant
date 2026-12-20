@@ -169,9 +169,19 @@ internal static class MembersControlFlowMappingPlanner
             return (true, create ? flow.CreateRoot : flow.UpdateRoot);
         }
 
-        bool TryBuildBranch(bool create, out TypeMapperControlFlowNode root) =>
-            DeclarativeControlFlowLowerer.TryBuild(
-                create || resultPolicy == ResultPolicyKind.Resolve ? constructionProgram : members.Program,
+        TypeMapperControlFlowNode? BuildMembers(
+            bool create,
+            bool constructs,
+            Func<TypeMapperControlFlowNode, TypeMapperControlFlowNode> select)
+        {
+            (bool Handled, TypeMapperControlFlowNode? Root) BuildSubtree(DeclarativeControlFlowSyntaxNode node)
+            {
+                var (handled, subtree) = BuildAfterConstruction(node, create);
+                return (handled, subtree is null ? null : select(subtree));
+            }
+
+            return DeclarativeControlFlowLowerer.TryBuild(
+                constructs ? constructionProgram : members.Program,
                 members.SemanticModel,
                 compilation,
                 mapperType,
@@ -185,15 +195,64 @@ internal static class MembersControlFlowMappingPlanner
                 contextName: "context",
                 members.TransferScope,
                 mapping,
-                leaf => SelectRoot(flatMappings[leaf], create),
+                leaf => select(SelectRoot(flatMappings[leaf], create)),
                 buildCondition: null,
                 create ? MappingExecutionPathSet.NoPrevious : MappingExecutionPathSet.UpdateWithPrevious,
                 cancellationToken,
-                out root,
-                tryBuildSubtree: hasResultDependentControlFlow || hasThrow ? node => BuildAfterConstruction(node, create) : null);
+                out var root,
+                tryBuildSubtree: hasResultDependentControlFlow || hasThrow ? BuildSubtree : null)
+                ? root : null;
+        }
 
-        if (!TryBuildBranch(create: true, out var createRoot) ||
-            !TryBuildBranch(create: false, out var updateRoot))
+        TypeMapperControlFlowNode? BuildBranch(bool create)
+        {
+            if (resultPolicy is not (ResultPolicyKind.Construct or ResultPolicyKind.Resolve))
+                return BuildMembers(create, create, static root => root);
+
+            // Each Members return was planned against the same Construct/Resolve
+            // program. Keep its guards and locals outside Members, then use the
+            // corresponding constructor or reuse leaf for each member rule.
+            var selection = SelectRoot(representative, create);
+            return Visit(static root => root);
+
+            TypeMapperControlFlowNode? Visit(Func<TypeMapperControlFlowNode, TypeMapperControlFlowNode> select)
+            {
+                var node = select(selection);
+                if (node.ThrowExpression is not null) return node;
+                if (node.Leaf is { } leaf)
+                {
+                    var branch = BuildMembers(create, create || leaf.CreateConstructor is not null,
+                        root => select(root) with { Locals = ImmutableArray<TypeMapperLocalValueModel>.Empty });
+                    return branch is null || node.Locals.IsEmpty
+                        ? branch : branch with { Locals = node.Locals.AddRange(branch.Locals) };
+                }
+
+                if (node.EvaluationContinuation is not null)
+                    return Visit(root => select(root).EvaluationContinuation!) is { } next
+                        ? node with { EvaluationContinuation = next } : null;
+
+                if (node.Condition is not null)
+                    return Visit(root => select(root).WhenTrue!) is { } yes &&
+                           Visit(root => select(root).WhenFalse!) is { } no
+                        ? node with { WhenTrue = yes, WhenFalse = no } : null;
+
+                var sections = node.SwitchSections.ToBuilder();
+                for (var index = 0; index < sections.Count; index++)
+                {
+                    var branch = Visit(root => select(root).SwitchSections[index].Branch);
+                    if (branch is null) return null;
+                    sections[index] = sections[index] with { Branch = branch };
+                }
+                var continuation = node.SwitchContinuation;
+                if (continuation is not null &&
+                    (continuation = Visit(root => select(root).SwitchContinuation!)) is null)
+                    return null;
+                return node with { SwitchSections = sections.ToImmutable(), SwitchContinuation = continuation };
+            }
+        }
+
+        if (BuildBranch(create: true) is not { } createRoot ||
+            BuildBranch(create: false) is not { } updateRoot)
         {
             return mapping with
             {
