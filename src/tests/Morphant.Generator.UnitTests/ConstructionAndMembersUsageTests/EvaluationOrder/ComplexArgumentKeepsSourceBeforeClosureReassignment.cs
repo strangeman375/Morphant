@@ -125,6 +125,6 @@ namespace TestCase
 }
 """)
             ],
-            expectedSurfaces: ComplexArgumentKeepsSourceBeforeRefReassignmentSurfaces);
+            expectedSurfaces: ComplexArgumentSurfaces);
     }
 }

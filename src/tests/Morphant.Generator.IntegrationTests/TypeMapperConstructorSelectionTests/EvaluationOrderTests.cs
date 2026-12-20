@@ -26,10 +26,13 @@ internal sealed class EvaluationOrderTests
     public void User_calls_evaluate_the_receiver_before_arguments_with_or_without_written_locals(bool locals, bool preferred) =>
         CSharp9.Scenarios.UserExpressionEvaluation.Scenario.Verify(locals, preferred);
 
-    [TestCase(false)]
-    [TestCase(true)]
-    public void Complex_arguments_keep_the_source_before_ref_or_closure_reassignment(bool closure) =>
-        CSharp9.Scenarios.ComplexArgumentEvaluation.Scenario.VerifyReference(closure);
+    [Test]
+    public void Rejects_ref_source_only_when_construct_is_needed() =>
+        CSharp9.Scenarios.ComplexArgumentEvaluation.Scenario.VerifyRejectedRefArgument();
+
+    [Test]
+    public void Complex_arguments_keep_the_source_before_closure_reassignment() =>
+        CSharp9.Scenarios.ComplexArgumentEvaluation.Scenario.VerifyReference();
 
     [Test]
     public void Complex_arguments_keep_the_struct_before_a_mutating_method() =>

@@ -3,8 +3,7 @@ namespace Morphant.Generator.UnitTests.ConstructionAndMembersUsageTests.Evaluati
 internal sealed partial class EvaluationOrderTests
 {
     [Test]
-    [Description("The first argument captures the original source before a later argument replaces the callback parameter through ref.")]
-    public void ComplexArgumentKeepsSourceBeforeRefReassignment()
+    public void RejectsRefSourceInConstructorArgument()
     {
         // lang=c#
         const string source =
@@ -73,7 +72,7 @@ namespace TestCase
                 return default!;
             }
 
-            return __Create(source);
+            return __Create(global::Morphant.Context.MappingOperation.Create);
         }
 
         /// <inheritdoc/>
@@ -89,20 +88,20 @@ namespace TestCase
 
             if (destination is null)
             {
-                return __Create(source);
+                return __Create(global::Morphant.Context.MappingOperation.Update);
             }
 
             return __Update(destination);
         }
 
         private global::TestCase.Destination __Create(
-            global::TestCase.Source source)
+            global::Morphant.Context.MappingOperation operation)
         {
-            return new global::TestCase.Destination(
-                original: source,
-                value: global::TestCase.Mapper.ReplaceSourceForConstructorValueSelection(ref source)
-                    ? source.Value + 10
-                    : source.Value + 20);
+            throw new global::Morphant.Exceptions.MappingConfigurationException(
+                operation,
+                typeof(global::TestCase.Source),
+                typeof(global::TestCase.Destination),
+                "This Construct or Resolve expression is not supported.");
         }
 
         private global::TestCase.Destination __Update(
@@ -114,6 +113,10 @@ namespace TestCase
 }
 """)
             ],
-            expectedSurfaces: ComplexArgumentKeepsSourceBeforeRefReassignmentSurfaces);
+            expectedSurfaces: ComplexArgumentSurfaces,
+            expectedDiagnostics: """
+MORPH0031 Error: Construct for mapping 'TestCase.Source -> TestCase.Destination' contains unsupported syntax 'ref argument'.
+  at TestCase.cs(19,63-19,66)
+""");
     }
 }

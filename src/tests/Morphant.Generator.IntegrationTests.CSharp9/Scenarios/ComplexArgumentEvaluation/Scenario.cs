@@ -14,6 +14,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.ComplexArgumentE
         public int Value { get; }
     }
 
+#pragma warning disable MORPH0031
     [MorphantMapper]
     public partial class RefMapper : TypeMapper
     {
@@ -30,6 +31,8 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.ComplexArgumentE
             return true;
         }
     }
+
+#pragma warning restore MORPH0031
 
     [MorphantMapper]
     public partial class ClosureMapper : TypeMapper
@@ -81,9 +84,36 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.ComplexArgumentE
 
     public static class Scenario
     {
-        public static void VerifyReference(bool closure)
+        public static void VerifyRejectedRefArgument()
         {
-            ITypeMapper<Source, Destination> mapper = closure ? new ClosureMapper() : new RefMapper();
+            ITypeMapper<Source, Destination> mapper = new RefMapper();
+            var source = new Source { Value = 5 };
+            var destination = new Destination(source, 7);
+
+            ExpectFailure(() => mapper.Create(source));
+            ExpectFailure(() => mapper.Update(source, null));
+
+            if (!ReferenceEquals(destination, mapper.Update(source, destination)) || source.Value != 5)
+                throw new InvalidOperationException("Reusing the destination should skip Construct.");
+        }
+
+        private static void ExpectFailure(Action map)
+        {
+            try
+            {
+                map();
+            }
+            catch (global::Morphant.Exceptions.MappingConfigurationException)
+            {
+                return;
+            }
+
+            throw new InvalidOperationException("Construct accepted ref source.");
+        }
+
+        public static void VerifyReference()
+        {
+            ITypeMapper<Source, Destination> mapper = new ClosureMapper();
             var source = new Source { Value = 5 };
             var created = mapper.Create(source);
             var replaced = mapper.Update(source, null);

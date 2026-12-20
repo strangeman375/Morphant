@@ -2,7 +2,7 @@ namespace Morphant.Generator.UnitTests.ConstructionAndMembersUsageTests.Evaluati
 
 internal sealed partial class EvaluationOrderTests
 {
-    private static readonly (string HintName, string Source)[] ComplexArgumentKeepsSourceBeforeRefReassignmentSurfaces =
+    private static readonly (string HintName, string Source)[] ComplexArgumentSurfaces =
     [
             ("Morphant.Generated.Construction.Destination__78409e4ae9aaeef534a067d95eb70f27.g.cs",
             // lang=c#
