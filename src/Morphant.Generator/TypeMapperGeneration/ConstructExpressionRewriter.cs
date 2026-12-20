@@ -1558,6 +1558,18 @@ internal sealed class ConstructExpressionRewriter : CSharpSyntaxRewriter
             .WithSemicolonToken(statementBody is null ? node.SemicolonToken : default);
     }
 
+    // The right side of a qualified name must stay a SimpleNameSyntax.
+    // Qualifying a type or shortening System.Int32 to int replaces the whole name.
+    public override SyntaxNode? VisitQualifiedName(QualifiedNameSyntax node) =>
+        _semanticModel.GetTypeInfo(node).Type is not null
+            ? RewriteType(node)
+            : base.VisitQualifiedName(node);
+
+    public override SyntaxNode? VisitAliasQualifiedName(AliasQualifiedNameSyntax node) =>
+        _semanticModel.GetTypeInfo(node).Type is not null
+            ? RewriteType(node)
+            : base.VisitAliasQualifiedName(node);
+
     public override SyntaxNode? VisitIdentifierName(
         IdentifierNameSyntax node)
     {

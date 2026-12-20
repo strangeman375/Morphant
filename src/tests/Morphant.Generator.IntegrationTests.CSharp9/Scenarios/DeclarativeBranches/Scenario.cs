@@ -72,7 +72,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.DeclarativeBranc
                 .Construct(source =>
                 {
                     if (true)
-                        return new(7);
+                        return new((System.Int32)7);
                 })
                 .Members((source, previous, result) =>
                 {
@@ -90,7 +90,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.DeclarativeBranc
                                 return new() { Value = value };
                             return new() { Value = -2 };
                         case false:
-                            return new() { Value = int.TryParse(source.Text, out _) ? 1 : 0 };
+                            return new() { Value = int.TryParse(source.Text, out _) ? 1 : default(global::System.Int32) };
                     }
                 });
 
