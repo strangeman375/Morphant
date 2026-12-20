@@ -276,7 +276,7 @@ namespace TestCase
         {
             // lang=c#
             var source =
-$"""
+$$"""
 #nullable enable
 #pragma warning disable CS1591
 
