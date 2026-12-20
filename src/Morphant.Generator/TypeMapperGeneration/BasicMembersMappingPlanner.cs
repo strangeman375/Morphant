@@ -223,7 +223,8 @@ internal static class BasicMembersMappingPlanner
         }
 
         if (controlFlowResult is not DeclarativeControlFlowProgram
-            controlFlow)
+            controlFlow ||
+            controlFlow.SourceDiscards.Any(discard => !discard.IsAvailable(mapping.IncludedSourceScopes)))
         {
             return BasicMembersMappingResult.Unsupported(
                 BuildFailure(

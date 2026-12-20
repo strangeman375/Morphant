@@ -533,7 +533,8 @@ internal static class DeclarativeControlFlowPlanner
                 sourceParameter,
                 semanticModel,
                 cancellationToken,
-                out var member) ||
+                out var member,
+                out var receiverPath) ||
             semanticModel.GetSymbolInfo(
                     discardIdentifier,
                     cancellationToken)
@@ -547,7 +548,8 @@ internal static class DeclarativeControlFlowPlanner
         discard = new DeclarativeSourceDiscardSyntax(
             member,
             statement,
-            sourceParameter);
+            sourceParameter,
+            receiverPath);
         return true;
     }
 
@@ -556,8 +558,10 @@ internal static class DeclarativeControlFlowPlanner
         IParameterSymbol sourceParameter,
         SemanticModel semanticModel,
         CancellationToken cancellationToken,
-        out ISymbol member)
+        out ISymbol member,
+        out string? receiverPath)
     {
+        receiverPath = null;
         expression = UnwrapSourceDiscardExpression(expression);
 
         if (expression is not MemberAccessExpressionSyntax
@@ -581,6 +585,7 @@ internal static class DeclarativeControlFlowPlanner
         }
 
         member = selectedMember!;
+        Stack<string>? segments = null;
 
         while (true)
         {
@@ -588,6 +593,9 @@ internal static class DeclarativeControlFlowPlanner
 
             if (receiver is IdentifierNameSyntax identifier)
             {
+                if (segments is not null)
+                    receiverPath = string.Join("/", segments);
+
                 return SymbolEqualityComparer.Default.Equals(
                     semanticModel.GetSymbolInfo(
                             identifier,
@@ -600,12 +608,12 @@ internal static class DeclarativeControlFlowPlanner
                 {
                     Expression: var nextReceiver
                 } pathMember &&
-                IsReadableInstanceMember(
-                    semanticModel.GetSymbolInfo(
-                            pathMember,
-                            cancellationToken)
-                        .Symbol))
+                semanticModel.GetSymbolInfo(
+                    pathMember, cancellationToken).Symbol is { } segment &&
+                IsReadableInstanceMember(segment))
             {
+                segments ??= new Stack<string>();
+                segments.Push(ConventionSourceAccessModel.MemberIdentity(segment));
                 receiver = nextReceiver;
                 continue;
             }
@@ -3146,7 +3154,32 @@ internal sealed record DeclarativeControlFlowProgram(
 internal readonly record struct DeclarativeSourceDiscardSyntax(
     ISymbol Member,
     ExpressionStatementSyntax Statement,
-    IParameterSymbol SourceParameter);
+    IParameterSymbol SourceParameter,
+    string? ReceiverPath)
+{
+    public bool IsAvailable(ImmutableArray<IncludedSourceScope> scopes)
+    {
+        if (ReceiverPath is null)
+            return true;
+        if (scopes.IsDefaultOrEmpty)
+            return false;
+
+        var member = ConventionSourceAccessModel.MemberIdentity(Member);
+        var path = ReceiverPath + "/" + member;
+        foreach (var scope in scopes)
+        {
+            if (scope.PathIdentity == path ||
+                scope.PathIdentity == ReceiverPath &&
+                scope.Members.Any(candidate =>
+                    ConventionSourceAccessModel.MemberIdentity(candidate.Symbol) == member))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}
 
 internal readonly record struct DeclarativeRuntimeLocalSyntax(
     string PlaceholderName,

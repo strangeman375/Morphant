@@ -550,11 +550,64 @@ public partial class TestMapper : TypeMapper
                     CallbackDiagnosticsGeneratorTest.SourceText(diagnostic.Location)),
                 Is.EqualTo(new[]
                 {
+                    "MORPH0031:MakeRules(s)",
                     "MORPH0033:marker",
                     "MORPH0033:s.Flag ? ByConvention() : ByConvention()",
-                    "MORPH0033:Select()",
-                    "MORPH0031:MakeRules(s)"
+                    "MORPH0033:Select()"
                 }));
+            Assert.That(result.CompilerWarningsAndErrors, Is.Empty);
+        });
+    }
+
+    [TestCase(".Construct(s => { _ = s.Child.Score; return new(); })", true)]
+    [TestCase(".Resolve((s, p) => { _ = s.Child.Score; return new(); })", true)]
+    [TestCase(".Members(s => { _ = s.Child.Score; return new(); })", true)]
+    [TestCase(".IncludeMembers(s => s.Other).Members(s => { _ = s.Child.Score; return new(); })", true)]
+    [TestCase(".IncludeMembers(s => s.Child).Members(s => { _ = s.Child.Score; return new(); })", false)]
+    [TestCase(".IncludeMembers(s => s.Child.Next).Members(s => { _ = s.Child.Next; return new(); })", false)]
+    [TestCase(".Members(s => { _ = s.Child; return new(); })", false)]
+    public void Checks_the_exact_included_path_even_with_validation_disabled(
+        string chain,
+        bool rejected)
+    {
+        // lang=c#
+        var source =
+$$"""
+#nullable enable
+#pragma warning disable CS1591
+
+using Morphant;
+
+public sealed class Source
+{
+    public Child Child => new();
+    public Child Other => new();
+}
+
+public sealed class Child
+{
+    public int Score => 1;
+    public Child Next => new();
+}
+
+public sealed class Destination { public int Value { get; set; } }
+
+[MorphantMapper]
+public partial class TestMapper : TypeMapper
+{
+    protected override void Configure(MapperBuilder builder) =>
+        builder.Map<Source, Destination>(){{chain}};
+}
+""";
+
+        var result = CallbackDiagnosticsGeneratorTest.Run(source);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.EffectiveDiagnostics.Select(diagnostic =>
+                    diagnostic.Id + ":" +
+                    CallbackDiagnosticsGeneratorTest.SourceText(diagnostic.Location)),
+                Is.EqualTo(rejected ? new[] { "MORPH0031:_ = s.Child.Score" } : Array.Empty<string>()));
             Assert.That(result.CompilerWarningsAndErrors, Is.Empty);
         });
     }

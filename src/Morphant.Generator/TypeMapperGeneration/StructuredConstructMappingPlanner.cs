@@ -83,7 +83,8 @@ internal static class StructuredConstructMappingPlanner
                 resultParameter: null,
                 configuration.Expression.SemanticModel,
                 cancellationToken) is not
-            DeclarativeControlFlowProgram controlFlowProgram)
+            DeclarativeControlFlowProgram controlFlowProgram ||
+            controlFlowProgram.SourceDiscards.Any(discard => !discard.IsAvailable(mapping.IncludedSourceScopes)))
         {
             return StructuredConstructMappingResult.Unsupported(
                 BuildFailure(

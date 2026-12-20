@@ -23,6 +23,18 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.SourceDiscard_a1
         }
 
         public int ProbeReads { get; private set; }
+
+        public Child Child => throw new InvalidOperationException("The path was evaluated.");
+    }
+
+    public sealed class Child
+    {
+        public int Score => 1;
+    }
+
+    public sealed class NestedDestination
+    {
+        public int Value { get; set; }
     }
 
     public sealed class ConstructDestination
@@ -76,9 +88,11 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.SourceDiscard_a1
                 .Members(source => new() { Value = source.Value });
 
             builder.Map<Source, MembersDestination>()
+                .IncludeMembers(source => source.Child)
                 .Members(source =>
                 {
                     _ = source.Probe;
+                    _ = source.Child.Score;
                     return new() { Value = source.Value };
                 });
 
@@ -104,6 +118,13 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.SourceDiscard_a1
                         };
                 });
 
+            builder.Map<Source, NestedDestination>()
+                .Members(source =>
+                {
+                    _ = source.Child.Score;
+                    return new();
+                });
+
             builder.Map<Source, NonDiscardDestination>()
                 .Construct(source =>
                 {
@@ -125,7 +146,8 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.SourceDiscard_a1
             AssertReads<MembersDestination>(mapper, expectedReads: 0);
             AssertReads<RuntimeConstructDestination>(mapper, expectedReads: 1);
             AssertReads<RuntimeResolveDestination>(mapper, expectedReads: 1);
-            AssertNonDiscardIsRejected(mapper);
+            AssertRejected<NonDiscardDestination>(mapper);
+            AssertRejected<NestedDestination>(mapper);
         }
 
         private static void AssertReads<TDestination>(
@@ -145,11 +167,11 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.SourceDiscard_a1
             }
         }
 
-        private static void AssertNonDiscardIsRejected(TestMapper mapper)
+        private static void AssertRejected<TDestination>(TestMapper mapper)
         {
             try
             {
-                ((ITypeMapper<Source, NonDiscardDestination>)mapper)
+                ((ITypeMapper<Source, TDestination>)mapper)
                     .Create(
                         new Source { Value = 17 },
                         default(MappingContext));
@@ -160,8 +182,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.SourceDiscard_a1
             }
 
             throw new InvalidOperationException(
-                "A local named '_' must not be treated as a compile-time " +
-                "source discard.");
+                "An unsupported source discard was accepted.");
         }
     }
 }

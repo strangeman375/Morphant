@@ -62,6 +62,7 @@ internal static class CallbackDiagnosticAnalyzer
                 }
                 var callbackCandidates = AnalyzeCallback(
                     callbackContext,
+                    mapping.IncludedSourceScopes,
                     cancellationToken);
 
                 candidates.AddRange(callbackCandidates);
@@ -134,6 +135,7 @@ internal static class CallbackDiagnosticAnalyzer
     private static ImmutableArray<CallbackDiagnosticCandidate>
         AnalyzeCallback(
             CallbackAnalysisContext context,
+            ImmutableArray<IncludedSourceScope> includedScopes,
             CancellationToken cancellationToken)
     {
         var candidates = ImmutableArray.CreateBuilder<
@@ -190,6 +192,28 @@ internal static class CallbackDiagnosticAnalyzer
 
         if (context.IsStructured && core is LambdaExpressionSyntax lambda)
         {
+            if (lambda.Block is { } block)
+            {
+                foreach (var statement in block.Statements.OfType<ExpressionStatementSyntax>())
+                {
+                    if (DeclarativeControlFlowPlanner.TryBuildCompileTimeSourceDiscard(
+                            statement, context.Expression.SemanticModel, cancellationToken,
+                            out var discard) && !discard.IsAvailable(includedScopes))
+                    {
+                        candidates.Add(CreateCandidate(
+                            context,
+                            CallbackDiagnosticDescriptors.UnsupportedStructuredSyntax,
+                            IdOrder: 31,
+                            statement.Expression.GetLocation(),
+                            additionalLocations: ImmutableArray<Location>.Empty,
+                            detail: "discard:" + statement.SpanStart,
+                            context.Name,
+                            context.Contract,
+                            "source discard outside IncludeMembers"));
+                    }
+                }
+            }
+
             var readOnlyMutationSpans = AddReadOnlyInputDiagnostics(
                 context,
                 lambda,
