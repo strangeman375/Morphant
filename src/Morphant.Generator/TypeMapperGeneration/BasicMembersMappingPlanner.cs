@@ -1565,7 +1565,7 @@ internal static class BasicMembersMappingPlanner
                 "false");
     }
 
-    private static bool TryGetLambdaParameters(
+    internal static bool TryGetLambdaParameters(
         LambdaExpressionSyntax lambda,
         SemanticModel semanticModel,
         MembersConfigurationForm form,

@@ -926,8 +926,19 @@ internal static class PairConfigurationModelBuilder
 
             if (configuration.Expression.Syntax is not
                     LambdaExpressionSyntax lambda ||
+                !BasicMembersMappingPlanner.TryGetLambdaParameters(
+                    lambda,
+                    configuration.Expression.SemanticModel,
+                    configuration.Form,
+                    cancellationToken,
+                    out _,
+                    out var previousParameter,
+                    out var resultParameter,
+                    out _) ||
                 DeclarativeControlFlowPlanner.Build(
                     lambda,
+                    previousParameter,
+                    resultParameter,
                     configuration.Expression.SemanticModel,
                     cancellationToken) is not
                     DeclarativeControlFlowProgram program)
