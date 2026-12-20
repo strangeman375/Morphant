@@ -112,6 +112,24 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.ConditionalNeste
     }
 
     [MorphantMapper]
+    public partial class ConditionalArgumentAndMember : TypeMapper
+    {
+        protected override void Configure(MapperBuilder builder) =>
+            builder.Map<Source, Destination>()
+                .Resolve((source, previous) =>
+                {
+                    if (previous.HasValue && source.Reuse) return previous.Value;
+                    if (source.IsBlocked) return new(Ignore());
+                    return new(ByConvention());
+                })
+                .Members(source =>
+                {
+                    if (source.SkipName) return new() { Name = Ignore() };
+                    return new();
+                });
+    }
+
+    [MorphantMapper]
     public partial class GuardedReuse : TypeMapper
     {
         protected override void Configure(MapperBuilder builder) =>

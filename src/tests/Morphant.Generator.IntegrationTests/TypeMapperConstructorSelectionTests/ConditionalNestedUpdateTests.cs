@@ -77,6 +77,33 @@ internal sealed class ConditionalNestedUpdateTests
         Assert.That(existing.Name, Is.EqualTo(skip ? "kept" : " supplied "));
     }
 
+    [TestCase(true, true, "initial", 0)]
+    [TestCase(false, true, "initial", 0)]
+    [TestCase(true, false, " supplied ", 1)]
+    [TestCase(false, false, "supplied", 0)]
+    public void Only_the_ignored_member_makes_both_constructor_choices_identical(
+        bool omitArgument, bool ignoreMember, string expected, int writes)
+    {
+        ITypeMapper<Source, Destination> mapper = new ConditionalArgumentAndMember();
+        var source = new Source { Blocked = omitArgument, Skip = ignoreMember };
+        var existing = new Destination("kept");
+        var created = mapper.Create(source);
+        var replacement = mapper.Update(source, existing);
+        var reads = ignoreMember ? "select guard " : "select guard name ";
+        Assert.That(source.Reads, Is.EqualTo(reads + reads));
+        Assert.That(replacement, Is.Not.SameAs(existing));
+        foreach (var result in new[] { created, replacement })
+        {
+            Assert.That(result.Name, Is.EqualTo(expected));
+            Assert.That(result.Writes, Is.EqualTo(writes));
+        }
+
+        source = new Source { Reuse = true, Skip = ignoreMember };
+        Assert.That(mapper.Update(source, existing), Is.SameAs(existing));
+        Assert.That(existing.Name, Is.EqualTo(ignoreMember ? "kept" : " supplied "));
+        Assert.That(source.Reads, Is.EqualTo(ignoreMember ? "guard " : "guard name "));
+    }
+
     [TestCase(true)]
     [TestCase(false)]
     public void Guarded_reuse_reads_the_switch_input_even_when_previous_is_missing(bool skip)
