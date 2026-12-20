@@ -132,6 +132,9 @@ generated-source expectations. Follow the general principles in
   a reachable path covers its selected destination member, including a
   tuple element. Reading a member or returning an object from a factory
   does not establish coverage.
+- For source validation, count only reads reachable in an enabled operation.
+  Apply known execution facts to nested conditional expressions, including
+  constructor arguments and callbacks whose only exits are throws.
 - A selected constructor parameter's explicit `Ignore()` covers a uniquely
   matched member only if the member cannot itself be assigned `Ignore()`.
   This includes read-only targets of standalone nested Update. Mere omission
@@ -300,6 +303,10 @@ generated-source expectations. Follow the general principles in
   evaluate its skipped operand. Remove an unused binding together with its
   unreachable branch. Do not generalize this to arbitrary TryGetValue calls or
   custom logical operators.
+- In `Resolve`, exclude a `switch` label with a known false availability
+  guard only when removing the pattern and guard preserves all observable
+  evaluations. Evaluate the switch input even if no labels remain. Check a
+  shared section for unavailable `previous` whenever any label can reach it.
 
 ## Construction and member composition
 
@@ -322,6 +329,11 @@ generated-source expectations. Follow the general principles in
 - Automatic constructor arguments may share a member rule and its value.
   Explicit `Members.Auto()` remains a separate operation after an explicit
   constructor value; an unmentioned automatic member must not overwrite it.
+- Evaluate the locals and conditions that select a `Construct` or `Resolve`
+  branch before the `Members` conditions that determine its arguments.
+  A `result` read or standalone nested Update requires a destination only
+  on paths reaching it. Independent branches can still supply constructor
+  arguments and initializers.
 - Apply explicit init/required rules in the initializer. Reuse an associated
   evaluated value only for a necessary synthesized required initializer.
   `SetsRequiredMembers` never suppresses an explicit member rule.

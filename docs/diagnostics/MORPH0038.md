@@ -14,6 +14,12 @@ any local initializer that reads `previous.Value`. Alternatively, restrict the m
 to operations where a destination is guaranteed and use
 `NullDestinationHandling.Throw` for null Update destinations.
 
+In a `switch`, `case "reuse" when previous.HasValue` can safely return
+`previous.Value`. If the guard reads a property or calls a method before
+checking availability, Morphant may still report this diagnostic. Keep
+that evaluation in the guard and check `previous.HasValue` inside the
+case, preserving the original fallback when the check fails.
+
 See [Declarative mapping](../declarative-mapping.md).
 
 [All diagnostics](../diagnostics.md)

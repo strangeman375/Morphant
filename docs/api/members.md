@@ -50,6 +50,11 @@ builder.Map<Source, Destination>()
 Construction evaluates `FromConstruct` and member initialization evaluates
 `Normalize`. Identical expressions written in both places also run twice.
 
+If `Construct` or `Resolve` selects a branch, its conditions run before
+the conditions in `Members` that determine which arguments to pass.
+Reading `result` or updating a child in one branch of `Members` still
+allows a separate branch to supply a constructor argument.
+
 For an automatic argument, Morphant first looks for a matching member
 value available before construction. It passes that value once and skips
 the ordinary setter. If the member is ignored, the parameter rule decides

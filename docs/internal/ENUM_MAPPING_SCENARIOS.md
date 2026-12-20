@@ -812,7 +812,7 @@ builder.Map<DomainStatus?, ApiStatus?>()
 |---|---|
 | Create null | null; Members не выполняется |
 | Create Active | Active; callback видит non-null DomainStatus |
-| Update null, previous = Archived | null по default ReturnNull |
+| Update null, previous = Archived | Archived по умолчанию |
 | Update Cancelled, previous = null | Deleted; операция остаётся Update |
 
 Нужна точная nullable value-type пара; underlying регистрация её не заменяет.
@@ -825,7 +825,7 @@ builder.Map<DomainStatus?, ApiStatus?>()
 | Политика | Create null | Update null, previous = Archived |
 |---|---|---|
 | ReturnNull | null | null |
-| ReturnDestination | null | Archived |
+| ReturnDestination (по умолчанию) | null | Archived |
 | Throw | NullSourceException | NullSourceException |
 
 Для DomainStatus? → ApiStatus ReturnNull возвращает default = 0 даже без объявления нуля в
@@ -1903,7 +1903,7 @@ builder.Map<string?, Access?>()
 
 | Вход | Результат |
 |---|---|
-| null | null по source policy, Members не выполняется |
+| null | Create возвращает null, Update сохраняет previous. Members не выполняется. |
 | `""` | Non-null нулевая маска |
 | `"Read;stop;boom"` | null; boom не достигается |
 | `"Read;boom;stop"` | InvalidOperationException |
@@ -2895,7 +2895,7 @@ builder.Map<Tuple<DomainStatus, bool>?, ApiStatus?>()
 | Create, Tuple.Create(Cancelled, false) | Deleted |
 | Update, Tuple.Create(Legacy, true), previous = Pending | Archived |
 | Create null | null; ResolveUsing не вызывается |
-| Update null, previous = Archived | null по default ReturnNull |
+| Update null, previous = Archived | Archived по умолчанию |
 
 После null policy callback читает non-null System.Tuple; read-only элементы не требуют
 пересоздания.
@@ -2949,15 +2949,15 @@ builder.Map<DomainStatus?, NullableStatusCarrier?>()
 
 | Направление и вход | Результат |
 |---|---|
-| null объект → enum | null по source policy, callback пропущен |
+| null объект → enum | Create возвращает null, Update сохраняет previous. Callback пропущен. |
 | Объект с Status = null → enum | null из callback |
 | Объект с Status = Active → enum | Active |
-| null enum → объект | null, не объект с пустым Status |
+| null enum → объект | Create возвращает null, Update сохраняет исходный объект и его Status |
 | Unknown = 0 → объект | Non-null объект со Status = Unknown |
 | Active → объект | Объект со Status = Active |
 
-ReturnDestination сохранит previous для null объекта на Update; объект с Status = null вернёт
-null из callback без повторной policy.
+По умолчанию ReturnDestination применяется только к самому источнику.
+Если объект передан и Status = null, callback вернёт null и при Update.
 
 ### 130. Nullable ValueTuple → enum с сохранением previous
 
@@ -3862,15 +3862,16 @@ builder.Map<SourceAccess?, TargetAccess?>()
 
 | Source | Результат Create и Update | Вызовы Record по порядку |
 |---|---|---|
-| null | null по default source policy | Нет |
+| null | Create возвращает null, Update сохраняет previous | Нет |
 | None = 0 | Non-null 0 | None один раз |
 | Write | Non-null 0 | Write |
 | Write \| Delete | Non-null 0 | Write, Delete |
 | Read \| Write | View \| Edit = 48 | Read, Write |
 | `(SourceAccess)16` | Non-null 0 | 16 |
 
-Update с Unknown/null destination (policy Create) даёт те же результаты. Source coverage
-закрыт; Ignore не требует result и не очищает Edit от Read. Record сохраняется при всех
+При `source != null` результаты Update те же для Unknown и для null destination
+с политикой Create. Source coverage закрыт. Ignore не требует result и не очищает
+Edit от Read. Record сохраняется при всех
 Ignore. Замена Write на null/default nullable завершит операцию до Delete.
 
 ### 165. Унаследованный Ignore использует effective mode текущей пары
@@ -4161,7 +4162,7 @@ builder.Map<StatusCarrier?, ApiStatus?>()
 | Update / Cancelled / null | Deleted; Operation остаётся Update |
 | Update / Legacy / null | Pending через fallback |
 | Create / null | null, фабрика и Members пропущены |
-| Update / null / Archived | null по default ReturnNull; фабрика и Members пропущены |
+| Update / null / Archived | Archived по умолчанию. Фабрика и Members пропущены. |
 
 ResolveUsing вызывается один раз для non-null source даже при return old. Ignore вместо result
 сохраняет таблицу; без Using такое чтение/Ignore на Create диагностируется.
@@ -4524,7 +4525,7 @@ builder.Map<NullableInputRequest?, ApiStatus?>()
 
 Меняется только NullSourceHandling этой пары:
 
-| Вход / операция | Default ReturnNull | ReturnDestination | Throw |
+| Вход / операция | ReturnNull | ReturnDestination (по умолчанию) | Throw |
 |---|---|---|---|
 | Create, request = null | null | null | NullSourceException |
 | Update, request = null, previous = Archived | null | Archived | NullSourceException |

@@ -76,14 +76,25 @@ See [current limitations](docs/limitations.md) for features not yet included.
 - A conditional [`Ignore()`](docs/api/members.md#constructor-parameters)
   no longer skips a setter in a sibling branch when the constructor
   receives no matching argument.
+- `Construct` and `Resolve` select their branch before `Members` chooses
+  arguments for it. Reading `result` or updating a child in one branch
+  no longer prevents another branch from supplying constructor arguments
+  or initializing an `init` property.
 - `if` and `switch` statements using `previous.HasValue` in `Members` no
   longer trigger a false [`MORPH0030`](docs/diagnostics/MORPH0030.md) for
-  unreachable code. Runtime `when` guards also work in `Resolve`.
+  unreachable code.
+- `Resolve` supports runtime `when` guards. With no previous destination,
+  Morphant skips `case "reuse" when previous.HasValue` without reporting
+  [`MORPH0038`](docs/diagnostics/MORPH0038.md) for a return of `previous.Value`
+  in that case.
 - When a mapping combines `ConstructUsing` or `ResolveUsing` with a single
   `Members` callback, `MORPH0030` now points to the failing callback.
 - Ignoring a [named tuple argument](docs/tuple-mapping.md#construction)
   no longer hides `MORPH0047` or `MORPH0048` when no enabled operation
   reads the matching source member or maps the element.
+- [`MORPH0047`](docs/diagnostics/MORPH0047.md) now reports source members
+  read only in unreachable branches of conditional expressions, including
+  in constructor arguments and `Members` callbacks that always throw.
 - [`MORPH0048`](docs/diagnostics/MORPH0048.md) checks the same destination
   members for a struct and its nullable form. A reachable standalone
   `Update` now counts as mapping the selected read-only member or tuple

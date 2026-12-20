@@ -56,7 +56,7 @@ builder.Map<WireCode, StoredCode>()
 | MemberSelection.Auto / Explicit | Default Auto включает неявную конвенцию; Explicit отключает только её. Явный Auto доступен всегда |
 | UnmappedMemberValidation | Только object/tuple members, прежний default None; независима от enum coverage |
 | MappingMode | Default CreateAndUpdate; отключённая операция немедленно бросает |
-| NullSourceHandling / NullDestinationHandling | Defaults ReturnNull / Create; zero не является null |
+| NullSourceHandling / NullDestinationHandling | По умолчанию ReturnDestination / Create. Ноль считается переданным значением. |
 | ConstructorSelection | Scalar: общий default игнорируется, явная pair-настройка, включая Default, даёт MORPH0023 |
 | Flattening | Не меняет enum-имена; неверное effective value сохраняет обычную диагностику |
 | UnknownDerivedTypeHandling | Не относится к неизвестному enum-числу; scalar-пары не получают derived dispatch |
@@ -683,8 +683,8 @@ Enum пока opaque destination; допустимость пары не озн�
 | Интеграция | Изменение/граница |
 |---|---|
 | [DestinationCapabilityPolicy](../../src/Morphant.Generator/MappingPair/DestinationCapabilityPolicy.cs), [TypeMapperModelBuilder](../../src/Morphant.Generator/TypeMapperGeneration/TypeMapperModelBuilder.cs) | Scalar algorithm вместо object construction/member plan |
-| [MemberConfigurationEmitter](../../src/Morphant.Generator/MemberSurface/PairConfiguration/MemberConfigurationEmitter.cs) | Четыре delegates с scalar result/rule kind, без фиктивных writable enum fields |
-| [PairConfigurationEmitter](../../src/Morphant.Generator/ConstructionSurface/PairConfiguration/PairConfigurationEmitter.cs) | Композиция Using с Members при прежнем lifecycle |
+| [MemberConfigurationEmitter](https://github.com/strangeman375/Morphant/blob/b77d654d8d255bb89c04f9b9c69cbb1a56c7d7c5/src/Morphant.Generator/MemberSurface/PairConfiguration/MemberConfigurationEmitter.cs) | Четыре delegates с scalar result/rule kind, без фиктивных writable enum fields |
+| [PairConfigurationEmitter](https://github.com/strangeman375/Morphant/blob/b77d654d8d255bb89c04f9b9c69cbb1a56c7d7c5/src/Morphant.Generator/ConstructionSurface/PairConfiguration/PairConfigurationEmitter.cs) | Композиция Using с Members при прежнем lifecycle |
 | [MappingSettings](../../src/Morphant.Generator/Settings/MappingSettings.cs), [diagnostic pipeline](../../src/Morphant.Generator/Settings/MappingSettingsDiagnosticPipeline.cs) | Общий resolver/применимость; исходные [selection](../../src/tests/Morphant.Generator.IntegrationTests/TypeMapperMemberTests/MemberSelectionTests.cs) и [inheritance](../../src/tests/Morphant.Generator.IntegrationTests/TypeMapperInheritanceTests/SettingsCompositionTests.cs) tests |
 | [MemberTypeCompatibility](../../src/Morphant.Generator/TypeMapperGeneration/MemberTypeCompatibility.cs) | Прежний implicit-conversion контракт nested Auto |
 
