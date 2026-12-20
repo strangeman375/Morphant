@@ -148,8 +148,8 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.DeclarativeBranc
             }
 
             ITypeMapper<Source, WithRules> rules = mapper;
-            var first = rules.Create(new Source(true, ""), context);
-            var second = rules.Update(new Source(false, ""), new WithRules(), context);
+            var first = rules.Create(new Source(true, ""));
+            var second = rules.Update(new Source(false, ""), new WithRules());
             if (first.Child?.Value != 23 || first.Other?.Value != 23 || first.Value != 7 ||
                 second.Child?.Value != 23 || second.Other?.Value != 42 || second.Value != 7)
                 throw new InvalidOperationException("A local rule selected the wrong value.");
