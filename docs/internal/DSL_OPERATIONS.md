@@ -93,8 +93,13 @@
 - `source` уже прошёл обработку `null`. У `context` доступно только
   `context.Operation`. Нельзя сохранить сам контекст или передать его дальше.
 - `previous` описывает исходное назначение. Допустимы `HasValue`,
-  `TryGetValue(out var x)` и чтение доступного `Value`. В `Resolve` можно вернуть
-  это значение, успешную привязку `x` или их неизменённый локальный псевдоним.
+  `TryGetValue` и чтение доступного `Value`. В `Resolve` можно вернуть это
+  значение, переменную `x` после успешного `TryGetValue(out var x)` или
+  неизменённый локальный псевдоним одного из них. Допустима и заранее
+  объявленная переменная. В `if (previous.TryGetValue(out x)) return x;`
+  вызов всегда предшествует возврату `x`.
+  В `if (s.Flag || previous.TryGetValue(out x)) return x!;`
+  вызов может не выполниться, поэтому происхождение `x` не установлено.
   `Identity(previous.Value)`, фабрика и `new Destination(...)` не доказывают
   сохранение объекта. Для них нужен `ResolveUsing`.
 - `result` — уже выбранное назначение, в том числе замена. Нельзя изменять
@@ -116,7 +121,7 @@
 | Выбор ветки | `if`, `else if`, `else`, ранний возврат и общее продолжение. `switch` с метками, образцами, переменными образцов, `when`, несколькими метками секции, `default` или продолжением для несовпавшего значения. |
 | Выбор выражения | `?:` и выражение `switch` для значений, правил и результатов. Вычисляется выбранная ветка. У неполного выражения `switch` сохраняется исключение при отсутствии совпадения. |
 | Завершение | `return` с допустимым результатом или `throw` с исключением. Допустимо выражение `throw`. Блок может только бросать исключение. Возврат `null` или `default` вместо описания результата запрещён. |
-| Отметка пропуска источника | Только на верхнем уровне блока лямбды. `_ = source.Name;` для прямого члена, объекта из `IncludeMembers` или его члена по пути через `.`. Это [отметка для проверки полноты](../settings/unmapped-member-validation.md) без вызова геттеров. `_` должен обозначать отбрасывание. |
+| Отметка пропуска источника | Только на верхнем уровне блока лямбды. `_ = source.Name;` для прямого члена, объекта из `IncludeMembers` или его члена по пути через `.`. Это [отметка для проверки полноты](../settings/unmapped-member-validation.md) без вызова геттеров. `_` должен обозначать отбрасывание. Для `_ = s.Child.Score;` важен точный путь. Включение только `s.Other` того же типа не подходит даже при отключённой проверке полноты. |
 | Обновление на месте | Только отдельный [`Update` в Members](#вложенные-вызовы). |
 
 Самостоятельные вызовы произвольных методов, присваивания рабочим переменным,
@@ -195,7 +200,8 @@
 Отдельный `Update` читает цель один раз и при `null` пропускает даже
 вычисление источника. В противном случае выполняет вызов и отбрасывает
 возвращённое значение. Допускаются несколько вызовов по порядку, в том
-числе перед `throw`. См. [вложенный маппинг](../nested-mapping.md).
+числе перед `throw`. Локальный объект правил задаёт цель отдельного
+`Update`. Возвращать именно этот набор правил необязательно. См. [вложенный маппинг](../nested-mapping.md).
 
 ## Перенос выражения C#
 
@@ -220,6 +226,7 @@
   Аргумент `out` может отбрасывать значение (`out _`), объявлять переменную
   (`out var x`, `out int x`) или записывать в существующую локальную переменную
   этой лямбды. Запись в поле или параметр через `out` исключена.
+  Запрещены `ref source`, `ref source.Field` и `ref` в обычном правиле.
   Аргумент `ref` допускается только для локальной переменной в источнике
   самостоятельного `Update`, например `Update(s.Read(ref count), members.Child);`.
 - Нет требования анализировать тело вызванного метода, доказывать произвольные
@@ -255,86 +262,18 @@
 
 ## Сверка реализации
 
-Проверено 2026-12-20 на [ревизии `90a1e9e4`](https://github.com/strangeman375/Morphant/commit/90a1e9e43ff570ae2c6e743794cc5c09470d6674). Наблюдения
-не расширяют перечень и не задают план работ. Сверены публичные методы,
-разбор конфигурации, диагностики и сгенерированный код. Для спорных случаев
-проверено также выполнение Create. Все сочетания типов и ветвей не перебирались.
-
-### Что подтверждено
-
-| Область | Проверка |
+| Что проверяем | Где закреплено |
 |---|---|
-| Билдеры и методы пары | [Методы и перегрузки](../../src/Morphant.Generator/MappingPair/MappingExtensionEmitter.cs) и [композиция](../../src/Morphant.Generator/PairConfiguration/PairConfigurationModelBuilder.cs) соответствуют таблицам. Повтор выбора результата даёт `MORPH0019`, смешение с `Convert` — `MORPH0020`. |
-| Источники | [Выбор путей](../../src/Morphant.Generator/TypeMapperGeneration/IncludedSourceMemberSet.cs) принимает путь и анонимный объект. Вызов метода, блок и повтор пути дают `MORPH0049`. При регистрации `int → D` или `S → object` расширения `IncludeMembers` нет. |
-| Конструкции и члены | Проверены ветки, локальные правила, `with`, выбор перегрузок, исключения и [повторное использование](../../src/tests/Morphant.Generator.IntegrationTests/ResolveTryGetValueTests.cs). Возврат обычного объекта из `Construct` даёт `MORPH0062`. |
-| Вложенные вызовы | Подтверждены [восемь форм правил](../../src/tests/Morphant.Generator.UnitTests/NestedMappingDiagnosticsTests/MarkerFormsTests.cs) и [проверка цели](../../src/Morphant.Generator/TypeMapperGeneration/DeclarativeNestedMapExpression.cs). Отдельный `Update(s.Child, result.Child)` даёт `MORPH0046`. Присваивание возвращённого значения в правило работает. |
-| Обычный C# | Фабрики и `Convert` принимают делегаты и блоки с циклами и `try`. Захват неконстантной локальной переменной из `Configure` даёт `MORPH0030`, маркер в фабрике — `MORPH0033`. |
+| Условная регистрация сохраняет ошибку `MORPH0017` при добавлении вызовов пары | [Цепочки регистрации](../../src/tests/Morphant.Generator.UnitTests/MapperConfigurationTests/BuilderFlowTests.cs) |
+| Непустой селектор, точный путь пропуска и отсутствие вызова геттеров | [Селекторы](../../src/tests/Morphant.Generator.UnitTests/IncludeMembersTests/DiagnosticTests.cs), [выполнение пропусков](../../src/tests/Morphant.Generator.IntegrationTests/TypeMapperDeclarativeControlFlowTests/SourceDiscardTests.cs) |
+| Условия и правила, `out`, чтение `previous` и повторное использование | [Снимки генерации](../../src/tests/Morphant.Generator.UnitTests/ConstructionAndMembersUsageTests/StructuredResults/TerminalBooleanBranches.cs), [происхождение объекта](../../src/tests/Morphant.Generator.UnitTests/ConstructionDiagnosticsTests/StructuredResultTests.cs), [выполнение веток](../../src/tests/Morphant.Generator.IntegrationTests.CSharp9/Scenarios/DeclarativeBranches/Scenario.cs) |
+| Отдельное обновление и правила вложенного маппинга | [Формы правил](../../src/tests/Morphant.Generator.UnitTests/NestedMappingDiagnosticsTests/MarkerFormsTests.cs), [обновления](../../src/tests/Morphant.Generator.UnitTests/ConstructionAndMembersUsageTests/NestedUpdates/ConditionalIgnoreAfterUpdate.cs) |
+| Одинаковая проверка мутаций в обеих формах `Configure`, защита `previous` и `result`, прямое применение маркеров и наборов правил | [Разбор лямбд](../../src/tests/Morphant.Generator.UnitTests/CallbackDiagnosticsTests/GrammarMutationAndMarkerTests.cs), [поведение при подавлении ошибок](../../src/tests/Morphant.Generator.IntegrationTests/CallbackDiagnosticsTests.cs) |
+| Захват параметров в явных и неявных лямбдах LINQ | [Перенос выражений](../../src/tests/Morphant.Generator.UnitTests/CallbackDiagnosticsTests/TransferFailureTests.cs) |
 
-### Где теряется действие или меняется смысл
-
-1. **Условная регистрация.** При `if (enabled) builder.Map<S, D>();`
-   есть `MORPH0017`. Если дописать `.Members(s => new() { Value = 10 })`,
-   диагностика исчезает и получается безусловный маппинг по конвенции.
-   При `s.Value == 1` результат равен 1. Вынесенная из условия цепочка даёт 10.
-   То же исчезновение правила воспроизведено с `Construct` и `Convert`.
-   [BuilderFlowAnalyzer](../../src/Morphant.Generator/PairConfiguration/BuilderFlowAnalyzer.cs)
-   в `IsCompilerOwnedBuilderUse` пропускает цепочку, пока сгенерированное
-   расширение ещё не связывается. Повторная проверка не возвращает пропущенное нарушение.
-2. **Изменения состояния.** При `Configure(MapperBuilder builder) => ...` в блочной лямбде
-   `Members` выражение `return new() { Value = s.Child.Score++ };` даёт
-   `MORPH0031`. При блочном `Configure` или лямбде-выражении ошибки нет.
-   Во всех трёх случаях код содержит инкремент. Проверка
-   [CallbackDiagnosticAnalyzer](../../src/Morphant.Generator/TypeMapperGeneration/CallbackDiagnosticAnalyzer.cs)
-   пропускает лямбду без блока, а поиск инструкции-предка для мутации
-   выходит за пределы лямбды. От формы `Configure` зависит и реакция на
-   `ref i`, `out i`, `out _`. Объявление `out var x` проходит в обеих формах.
-3. **Защита после ошибки.** В `Members` запись
-   `var a = result; return new() { Value = ++a.Other };` даёт `MORPH0032`.
-   Если выполнить сгенерированный код в обход диагностики, он изменяет
-   `Other`. Для прямого `++result.Other` на том же месте есть заглушка.
-   Обнаружение псевдонима в диагностике и проверка при генерации расходятся.
-4. **Выбор по конвенции.** В
-   `new(s.Flag ? ByConvention() : ByConvention())` геттер `Flag` не вызывается.
-   Аналогично пропадает вызов метода с результатом `ByConventionMarker`.
-   [Проверка IsMarker](../../src/Morphant.Generator/TypeMapperGeneration/StructuredConstructMappingPlanner.cs)
-   опирается на тип выражения. В поддержанной записи с выбором между
-   двумя `new(ByConvention())` условие вычисляется.
-
-### Где есть заглушка без диагностики Morphant
-
-В этих примерах C# допускает запись, а вызов сгенерированного метода
-заканчивается `MappingConfigurationException`. Для формы вне перечня
-достаточно диагностировать ограничение. Из примера не следует обязанность
-поддержать ещё одну конструкцию языка.
-
-- **Завершение блока.** Единственный `if (true)` с возвратом без продолжения
-  и оператор `switch` по `bool` только с `case true` и `case false` приводят
-  к заглушке в трёх декларативных лямбдах. С `else`, `default` или общим
-  возвратом соответствующие примеры работают. Для выражения `switch`
-  с обеими ветками проблемы нет.
-- **Недостижимая инструкция.** При `if (false) { Observe(s.Value); }`
-  перед допустимым возвратом диагностика исключает ветку, а
-  [разбор блока](../../src/Morphant.Generator/TypeMapperGeneration/DeclarativeControlFlowPlanner.cs)
-  отвергает его целиком. Воспроизведено и на исходнике
-  [Keeps_dead_slices_parenthesized_discards_and_terminal_locals_valid](../../src/tests/Morphant.Generator.UnitTests/CallbackDiagnosticsTests/GrammarMutationAndMarkerTests.cs).
-  Проверка только списка диагностик не выявляет заглушку.
-- **Описание через посредника.** В `Construct` и `Resolve` с
-  `var b = ByConvention(); return new(b);` возникает заглушка. То же
-  происходит в `Members(s => MakeRules(s))`, если метод возвращает
-  сгенерированный тип правил. Для обычного значения члена вызов метода допустим.
-- **Захват в запросе.** Для `s.List.Select(i => i + result.Value).Sum()`
-  выдаётся `MORPH0030`, для `(from i in s.List select i + result.Value).Sum()`
-  диагностики нет. [Проверка переноса](../../src/Morphant.Generator/TypeMapperGeneration/DeclarativeDeferredCapturePolicy.cs)
-  видит неявную лямбду через операции Roslyn, а проверка диагностики ищет
-  явный синтаксис. Заранее сохранённое значение работает в обеих формах.
-
-### Что дополнительно принимает генератор
-
-- `IncludeMembers(s => new { })` проходит без единого выбранного пути.
-- Отметка `_ = s.Child.Score;` без `IncludeMembers(s => s.Child)`
-  удаляется без чтения. У источника `S` предупреждение о пропуске `Child`
-  сохраняется. С включённым путём снимается предупреждение о `Score`.
-- Для самостоятельного `Update` проверяется тип объекта правил, через
-  который выбран член. При `Update(s.Child, m.Child); return new();` вызов
-  сохраняется, хотя возвращён другой набор. На пути с `throw` возврата может
-  не быть.
+Нарушение синтаксиса или попытка изменить защищённый вход диагностируется
+на месте нарушения (`MORPH0031` или `MORPH0032`). Если `ref` запрещён,
+его последствие для происхождения объекта повторно не диагностируется.
+Для допустимого вызова с `out` проверка происхождения остаётся в силе.
+Если `Resolve` возвращает объект, который мог прийти из другого источника,
+выдаётся [MORPH0062](../diagnostics/MORPH0062.md).

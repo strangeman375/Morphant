@@ -3,14 +3,13 @@
 ## Cause
 
 An `IncludeMembers` selection is not an inline property or field path rooted
-in the mapping source. The diagnostic is also reported for an unreadable path,
-a selected type with no readable members, or the same included path configured
-twice.
+in the mapping source. The diagnostic is also reported for an empty anonymous
+object, an unreadable path, a selected type with no readable members, or the
+same included path configured twice.
 
 ## Fix
 
-Pass one unique inline path, or an anonymous object containing several unique
-paths:
+Pass one unique inline path or a nonempty anonymous object of unique paths.
 
 ```csharp
 .IncludeMembers(source => source.Customer)

@@ -19,6 +19,9 @@ See [current limitations](docs/limitations.md) for features not yet included.
 
 ### Changed
 
+- [Declarative lambdas](docs/declarative-mapping.md#lambda-rules) reject
+  `ref source` and other mutations in value rules consistently. Pass the
+  source by value or use `Convert` if the algorithm needs mutation.
 - [Null source handling](docs/settings/null-handling.md) now defaults to
   `ReturnDestination`. Update preserves the supplied destination, including
   an existing child passed to a nested Update. Create still returns the
@@ -66,6 +69,14 @@ See [current limitations](docs/limitations.md) for features not yet included.
 
 ### Fixed
 
+- Conditional registrations now report [`MORPH0017`](docs/diagnostics/MORPH0017.md)
+  even when followed by generated configuration methods. Empty `IncludeMembers`
+  selectors and discards of unrelated nested paths are diagnosed.
+- Declarative mappings support complete boolean switches, constant branches
+  and `out` arguments targeting a local or a discard. Local rule selectors
+  work with `result`. Unsupported captures in LINQ queries, indirect
+  `ByConvention()` arguments and methods returning member rules now report
+  diagnostics.
 - [`Members` can throw](docs/api/members.md#throwing-an-exception) even
   when no branch returns member rules. Nested updates run in order before
   the exception, including when other branches omit constructor arguments.

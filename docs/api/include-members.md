@@ -19,7 +19,7 @@ compile. It cannot be combined with [`Convert`](convert.md).
 
 | Parameter | Description |
 |---|---|
-| `selector` | Inline property or field path rooted in `source`, or an anonymous object containing several paths |
+| `selector` | Inline property or field path rooted in `source`, or a nonempty anonymous object of such paths |
 
 The selector receives the same source as [`Members`](members.md): a non-null
 reference even after `Map<Source?, Destination>()`, and the value of a

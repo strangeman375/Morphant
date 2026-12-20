@@ -67,6 +67,10 @@ The discard must appear as a statement on its own in the lambda body. It can
 refer to a direct source member, one nested member exposed by
 `IncludeMembers`, or an included source object to acknowledge its complete
 set of readable members. The getters on that path are not invoked.
+For example, `_ = source.Customer.LegacyCode;` requires the matching
+`IncludeMembers(source => source.Customer)` path. An unrelated path to the
+same type does not qualify. Invalid discards produce
+[`MORPH0031`](../diagnostics/MORPH0031.md) even when validation is `None`.
 
 For `Convert`, see [setting applicability](README.md#applicability).
 

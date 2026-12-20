@@ -24,6 +24,11 @@ file-local symbols. The end of the diagnostic identifies the unavailable
 reference or incompatible expression. For nullable values, provide a value
 that satisfies the receiving parameter or member, for example with `??`.
 
+In `Construct`, `Resolve` and `Members`, nested lambdas and LINQ query
+clauses such as `select` cannot capture `previous`, `result` or `context`
+directly. Read the needed value into a local first, for example
+`var offset = result.Offset;`, then use `offset` in the query.
+
 For an unsupported collection initializer, move the complete object creation
 into an ordinary accessible mapper or static method and call it from the
 callback. Move an enclosing async operation as a whole so its context-dependent

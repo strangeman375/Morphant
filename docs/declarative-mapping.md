@@ -108,19 +108,32 @@ must always use the returned result.
 
 ## Lambda rules
 
-Code passed to `Construct`, `Resolve` and `Members` follows these rules:
+Pass an inline lambda to `Construct`, `Resolve` or `Members`. Use a single
+expression or a block with initialized locals, conditions, `return` and
+`throw`. A local can hold a value or a set of member rules.
 
-- pass an inline lambda;
-- use expressions, initialized locals, complete `if`/`switch` branches,
-  returns and throws;
-- do not mutate `previous` or `result`;
-- do not capture local variables declared inside `Configure`.
+- Use `if`, `?:` or `switch` for alternative rules. Each path through a block
+  must return or throw. A `switch` statement over `bool` with unguarded
+  `case true` and `case false` needs no `default`.
+- Use C# expressions and ordinary methods for individual values. For example,
+  `int.TryParse(source.Code, out var code)` can introduce a local. You can
+  also use `out _` or pass an existing local declared in this lambda.
+- Leave `previous`, `result` and their members unchanged. Assignments,
+  increments and `ref` arguments, including `ref source`, are invalid in
+  value rules. For a read-only child, use a
+  [standalone Update](nested-mapping.md#read-only-members).
+- Use constants or accessible methods and members from outside the lambda.
+  [Capture restrictions](diagnostics/MORPH0030.md) also apply to LINQ queries.
 
-Only the selected branch and applicable rules are evaluated. Separately
-written expressions remain separate evaluations; use a local to share a value.
-See [constructor and member composition](api/members.md#constructor-parameters)
-for automatic arguments and evaluation order. Use [`Convert`](api/convert.md)
-when loops, mutation, `try`, or another ordinary C# algorithm would be clearer.
+Only the selected branch and applicable rules are evaluated. Each written
+call runs separately. Use a local to share a value. See
+[constructor and member composition](api/members.md#constructor-parameters)
+for automatic arguments and evaluation order.
+
+If only destination selection needs custom logic, use `ConstructUsing` or
+`ResolveUsing` and keep `Members` for the remaining rules. Use
+[`Convert`](api/convert.md) for a complete algorithm, such as updating a
+collection by matching keys in a loop or handling errors across the mapping.
 
 See [Nested mapping](nested-mapping.md) for `Map`, `Create` and `Update` rules,
 and [Constructor selection](settings/constructor-selection.md) for convention

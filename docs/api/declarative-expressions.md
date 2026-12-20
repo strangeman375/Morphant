@@ -15,8 +15,10 @@ describe a mapping rule; they are not runtime methods for application code.
 | `Value<T>(value)` | Use `value` with the exact target type `T` |
 
 Use the generic forms when target typing would otherwise be ambiguous.
-`ByConvention()` is for `Construct` and `Resolve`; the other helpers can be
-used for constructor arguments or destination members where applicable.
+In `Construct` and `Resolve`, pass `ByConvention()` directly to `new`.
+For a conditional choice, select the whole construction, for example
+`s.UseDefaults ? new(ByConvention()) : new(s.Id)`. A stored marker or a
+method returning the marker cannot select a constructor.
 The `new(ByConvention(), ...)` overload is available when there are supported
 constructor parameters to override. Use `new()` for parameterless construction.
 
