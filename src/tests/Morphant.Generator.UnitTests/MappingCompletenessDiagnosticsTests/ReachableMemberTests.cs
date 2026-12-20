@@ -38,7 +38,47 @@ internal sealed class ReachableMemberTests
         Assert.That(both.TypeMapperSource, Is.EqualTo(clean.TypeMapperSource));
     }
 
-    private static string MembersSource(string body, string mode) =>
+    [TestCase("return new() { Name = previous.HasValue ? source.Name : \"default\" };")]
+    [TestCase("var label = !previous.HasValue ? \"default\" : source.Name; return new() { Name = label };")]
+    [TestCase("if (previous.HasValue) throw new System.Exception(source.Name); throw new System.Exception();")]
+    [TestCase("switch (previous.HasValue) { case true: throw new System.Exception(source.Name); default: throw new System.Exception(); }")]
+    [TestCase("throw new System.Exception(previous.HasValue ? source.Name : \"default\");")]
+    public void Reads_only_with_a_previous_value_count_only_when_reuse_is_possible(string body)
+    {
+        var source = MembersSource(body, "Create", "Source");
+        var disabled = MappingCompletenessDiagnosticsGeneratorTest.Run(MembersSource(body, "Create", "None"));
+        var create = MappingCompletenessDiagnosticsGeneratorTest.Run(source, driver: disabled.Driver);
+        var both = MappingCompletenessDiagnosticsGeneratorTest.Run(
+            MembersSource(body, "CreateAndUpdate", "Source"), driver: create.Driver);
+        var restored = MappingCompletenessDiagnosticsGeneratorTest.Run(source, driver: both.Driver);
+        var clean = MappingCompletenessDiagnosticsGeneratorTest.Run(source);
+
+        foreach (var run in new[] { disabled, create, both, restored, clean })
+            Assert.That(run.CompilerWarningsAndErrors, Is.Empty);
+        Assert.That(disabled.EffectiveDiagnostics, Is.Empty);
+        Assert.That(both.EffectiveDiagnostics, Is.Empty);
+        foreach (var run in new[] { create, restored, clean })
+        {
+            var warning = run.EffectiveDiagnostics.Single();
+            Assert.That(warning.Id, Is.EqualTo("MORPH0047"));
+            Assert.That(MappingCompletenessDiagnosticsGeneratorTest.SourceText(warning.Location), Is.EqualTo("Source"));
+            Assert.That(MappingCompletenessDiagnosticsGeneratorTest.SourceText(warning.AdditionalLocations.Single()),
+                Is.EqualTo("Name"));
+            Assert.That(run.TypeMapperSource, Is.EqualTo(disabled.TypeMapperSource));
+        }
+    }
+
+    [Test]
+    public void A_read_in_the_evaluated_part_of_a_known_conditional_still_counts()
+    {
+        const string body = "return new() { Name = (source.Name == \"stop\" && previous.HasValue) ? \"a\" : \"b\" };";
+        var result = MappingCompletenessDiagnosticsGeneratorTest.Run(MembersSource(body, "Create"));
+
+        Assert.That(result.CompilerWarningsAndErrors, Is.Empty);
+        Assert.That(result.EffectiveDiagnostics, Is.Empty);
+    }
+
+    private static string MembersSource(string body, string mode, string validation = "Strict") =>
         // lang=c#
 $$"""
 #nullable enable
@@ -53,7 +93,7 @@ public partial class TestMapper : TypeMapper
 {
     protected override void Configure(MapperBuilder builder) =>
         builder.Map<Source, Destination>(MappingMode.{{mode}})
-            .UnmappedMemberValidation(UnmappedMemberValidation.Strict)
+            .UnmappedMemberValidation(UnmappedMemberValidation.{{validation}})
             .MemberSelection(MemberSelection.Explicit)
             .Members((source, previous) => { {{body}} });
 }
