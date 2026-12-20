@@ -23,6 +23,8 @@ internal sealed class StructuredResultTests
     [TestCase("Resolve", "return new DerivedDestination(source.Id);", "new DerivedDestination(source.Id)")]
     [TestCase("Resolve", "return new Destination(source.Id) { Id = 3 };", "new Destination(source.Id) { Id = 3 }")]
     [TestCase("Resolve", "return previous.HasValue ? previous.Value : new(source.Id);", "new(source.Id)")]
+    [TestCase("Resolve", "Destination? d = source.Cached; if (source.Id > 0 || previous.TryGetValue(out d)) return d!; return new(source.Id);", "d!")]
+    [TestCase("Resolve", "Destination? d = source.Cached; if (previous.TryGetValue(out d) && source.TryGetValue(out d)) return d; return new(source.Id);", "d")]
     public void Rejects_arbitrary_destinations_with_actionable_diagnostic(
         string method, string body, string offendingExpression)
     {
@@ -59,6 +61,10 @@ internal sealed class StructuredResultTests
     [TestCase("if (previous.HasValue) { switch (source.Id) { case 1: return previous.Value; default: return new(source.Id); } } return new(source.Id);")]
     [TestCase("var option = previous; if (option.HasValue) return option.Value; return new(source.Id);")]
     [TestCase("var option = previous; if (option.TryGetValue(out var existing)) return existing; return new(source.Id);")]
+    [TestCase("Destination? current = null; if (previous.TryGetValue(out current)) return current; return new(source.Id);")]
+    [TestCase("Destination? current = null; if (!previous.TryGetValue(out current)) return new(source.Id); return current;")]
+    [TestCase("Destination? current = null; if (previous.TryGetValue(out current) && current.Id == source.Id) return current; return new(source.Id);")]
+    [TestCase("Destination? current = null; var found = previous.TryGetValue(out current); if (found) return current!; return new(source.Id);")]
     public void Accepts_only_available_previous_values_and_unchanged_aliases(string body)
     {
         var result = Run("Resolve", body);

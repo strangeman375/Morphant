@@ -106,6 +106,15 @@ internal static class KnownPreviousGuard
         if (argument is not IdentifierNameSyntax || symbol is not (ILocalSymbol or IParameterSymbol))
             return null;
 
+        // An existing local can also be observed through a delegate created
+        // before the check. Keep its assignment if it escapes the local flow.
+        if (symbol is ILocalSymbol &&
+            !DeclarativeControlFlowLowerer.UsesIdentifier(continuation, argument.ToString()) &&
+            sourceArgument.FirstAncestorOrSelf<LambdaExpressionSyntax>()?.Body is BlockSyntax block &&
+            semanticModel.AnalyzeDataFlow(block) is { Succeeded: true } flow &&
+            !flow.Captured.Contains(symbol, SymbolEqualityComparer.Default))
+            return continuation;
+
         return new TypeMapperControlFlowNode(
             ImmutableArray<TypeMapperLocalValueModel>.Empty, Condition: null,
             WhenTrue: null, WhenFalse: null, Leaf: null, ThrowExpression: null,

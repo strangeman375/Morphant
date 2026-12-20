@@ -133,9 +133,18 @@ internal static class StructuredPreviousValuePolicy
 
         while (semanticModel.GetSymbolInfo(current, cancellationToken).Symbol
                    is ILocalSymbol local &&
-               visited.Add(local) &&
-               IsUnchanged(local, current, semanticModel, cancellationToken))
+               visited.Add(local))
         {
+            if (!IsUnchanged(local, current, semanticModel, cancellationToken))
+            {
+                if (!HasPreviousBinding(local, current, previous, semanticModel, cancellationToken))
+                    break;
+
+                origin = current;
+                aliases = resolvedAliases.ToImmutable().Reverse().ToImmutableArray();
+                return true;
+            }
+
             var declaration = local.DeclaringSyntaxReferences
                 .FirstOrDefault()?.GetSyntax(cancellationToken);
 
@@ -224,11 +233,67 @@ internal static class StructuredPreviousValuePolicy
         SymbolEqualityComparer.Default.Equals(method.ContainingType, previous.Type) &&
         IsOption(access.Expression, previous, semanticModel, cancellationToken);
 
+    private static bool HasPreviousBinding(
+        ILocalSymbol local,
+        ExpressionSyntax use,
+        IParameterSymbol previous,
+        SemanticModel semanticModel,
+        CancellationToken cancellationToken)
+    {
+        // A predeclared variable may still contain its initial value. Only a
+        // check that must have executed before this use establishes its origin.
+        foreach (var statement in use.Ancestors().OfType<StatementSyntax>())
+        {
+            if (statement is IfStatementSyntax guard &&
+                guard.Condition.Span.End <= use.SpanStart && Binds(guard.Condition))
+                return true;
+
+            if (statement.Parent is not BlockSyntax block)
+                continue;
+
+            foreach (var earlier in block.Statements)
+            {
+                if (earlier == statement) break;
+                if (earlier is IfStatementSyntax branch && Binds(branch.Condition) ||
+                    earlier is LocalDeclarationStatementSyntax declaration &&
+                    declaration.Declaration.Variables.Any(variable =>
+                        variable.Initializer is { } initializer && Binds(initializer.Value)))
+                    return true;
+            }
+        }
+
+        return false;
+
+        bool Binds(ExpressionSyntax expression)
+        {
+            expression = Unwrap(expression);
+            if (expression is PrefixUnaryExpressionSyntax prefix &&
+                prefix.IsKind(SyntaxKind.LogicalNotExpression) &&
+                KnownPreviousGuard.IsBuiltInLogic(prefix, semanticModel, cancellationToken))
+                return Binds(prefix.Operand);
+            if (expression is BinaryExpressionSyntax binary &&
+                (binary.IsKind(SyntaxKind.LogicalAndExpression) ||
+                 binary.IsKind(SyntaxKind.LogicalOrExpression)) &&
+                KnownPreviousGuard.IsBuiltInLogic(binary, semanticModel, cancellationToken))
+                return Binds(binary.Left);
+
+            if (expression is not InvocationExpressionSyntax invocation ||
+                !IsTryGetValue(invocation, previous, semanticModel, cancellationToken))
+                return false;
+
+            var argument = invocation.ArgumentList.Arguments[0];
+            return SymbolEqualityComparer.Default.Equals(
+                    semanticModel.GetSymbolInfo(argument.Expression, cancellationToken).Symbol, local) &&
+                IsUnchanged(local, use, semanticModel, cancellationToken, argument);
+        }
+    }
+
     private static bool IsUnchanged(
         ILocalSymbol local,
         ExpressionSyntax use,
         SemanticModel semanticModel,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        ArgumentSyntax? binding = null)
     {
         var lambda = use.Ancestors().OfType<LambdaExpressionSyntax>().FirstOrDefault();
         if (lambda is null)
@@ -250,7 +315,7 @@ internal static class StructuredPreviousValuePolicy
             {
                 if (ancestor is AssignmentExpressionSyntax assignment &&
                         assignment.Left.Span.Contains(identifier.Span) ||
-                    ancestor is ArgumentSyntax argument &&
+                    ancestor is ArgumentSyntax argument && argument != binding &&
                         (argument.RefKindKeyword.IsKind(SyntaxKind.RefKeyword) ||
                          argument.RefKindKeyword.IsKind(SyntaxKind.OutKeyword)) ||
                     ancestor is RefExpressionSyntax ||

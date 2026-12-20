@@ -32,6 +32,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.DeclarativeBranc
     }
 
     public sealed record Other(int Value);
+    public sealed record Existing(int Value);
     public sealed record ChildSource(int Value);
     public sealed record ChildDestination(int Value);
 
@@ -93,6 +94,15 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.DeclarativeBranc
                     }
                 });
 
+            builder.Map<Source, Existing>()
+                .Resolve((source, previous) =>
+                {
+                    Existing? current = null;
+                    if (previous.TryGetValue(out current) && current.Value > 0)
+                        return current;
+                    return new(5);
+                });
+
             builder.Map<Source, Other>()
                 .Resolve((source, previous) =>
                 {
@@ -143,6 +153,14 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.DeclarativeBranc
             if (first.Child?.Value != 23 || first.Other?.Value != 23 || first.Value != 7 ||
                 second.Child?.Value != 23 || second.Other?.Value != 42 || second.Value != 7)
                 throw new InvalidOperationException("A local rule selected the wrong value.");
+
+            ITypeMapper<Source, Existing> existing = mapper;
+            var saved = new Existing(21);
+            var input = new Source(false, "");
+            if (existing.Create(input, context).Value != 5 ||
+                !ReferenceEquals(saved, existing.Update(input, saved, context)) ||
+                existing.Update(input, new Existing(-1), context).Value != 5)
+                throw new InvalidOperationException("Resolve lost the existing out binding.");
 
             var previous = new Other(20);
             if (resolve.Create(new Source(true, ""), context).Value != 4 ||

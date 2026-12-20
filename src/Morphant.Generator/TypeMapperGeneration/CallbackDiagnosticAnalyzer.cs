@@ -2121,6 +2121,14 @@ internal static class CallbackDiagnosticAnalyzer
         {
             cancellationToken.ThrowIfCancellationRequested();
 
+            // Rebinding a local does not write through its former value.
+            if (mutation.Node is ArgumentSyntax argument &&
+                argument.RefKindKeyword.IsKind(SyntaxKind.OutKeyword) &&
+                semanticModel.GetSymbolInfo(mutation.Target, cancellationToken).Symbol is ILocalSymbol)
+            {
+                continue;
+            }
+
             if (DeclarativeReachability.IsStaticallyReachable(
                     mutation.Node, lambda, semanticModel, cancellationToken) &&
                 TryGetDestinationRoot(

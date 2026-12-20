@@ -893,7 +893,12 @@ internal static class DeclarativeControlFlowLowerer
             // Keep source constants that were already unused and their original diagnostics.
             callbackFlow ??= semanticModel.AnalyzeDataFlow(block);
             return callbackFlow is { Succeeded: true } &&
-                callbackFlow.ReadInside.Contains(variable.Symbol, SymbolEqualityComparer.Default);
+                (callbackFlow.ReadInside.Contains(variable.Symbol, SymbolEqualityComparer.Default) ||
+                 block.DescendantNodes().OfType<ArgumentSyntax>().Any(argument =>
+                     argument.RefKindKeyword.IsKind(SyntaxKind.OutKeyword) &&
+                     SymbolEqualityComparer.Default.Equals(
+                         semanticModel.GetSymbolInfo(argument.Expression, cancellationToken).Symbol,
+                         variable.Symbol)));
         }
 
         var requiredLocals = CollectRequiredLocals(
