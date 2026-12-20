@@ -215,6 +215,8 @@ internal static class MembersControlFlowMappingPlanner
             // Each Members return was planned against the same Construct/Resolve
             // program. Keep its guards and locals outside Members, then use the
             // corresponding constructor or reuse leaf for each member rule.
+            var selections = flatMappings.Values.Select(flat => SelectRoot(flat, create));
+            if (throwMapping is { } terminal) selections = selections.Append(SelectRoot(terminal, create));
             var selection = SelectRoot(representative, create);
             return Visit(static root => root);
 
@@ -231,13 +233,28 @@ internal static class MembersControlFlowMappingPlanner
                 }
 
                 if (node.EvaluationContinuation is not null)
-                    return Visit(root => select(root).EvaluationContinuation!) is { } next
-                        ? node with { EvaluationContinuation = next } : null;
+                {
+                    // A conditional can collapse to one evaluation for just one
+                    // member plan. Keep the decision if any other plan needs it.
+                    var decision = selections.Select(select).FirstOrDefault(candidate => candidate.Condition is not null);
+                    if (decision is null)
+                        return Visit(root => select(root).EvaluationContinuation!) is { } next
+                            ? node with { EvaluationContinuation = next } : null;
+                    node = decision;
+                }
 
                 if (node.Condition is not null)
-                    return Visit(root => select(root).WhenTrue!) is { } yes &&
-                           Visit(root => select(root).WhenFalse!) is { } no
+                {
+                    TypeMapperControlFlowNode Choose(TypeMapperControlFlowNode root, bool whenTrue)
+                    {
+                        var current = select(root);
+                        return current.EvaluationContinuation ?? (whenTrue ? current.WhenTrue! : current.WhenFalse!);
+                    }
+
+                    return Visit(root => Choose(root, true)) is { } yes &&
+                           Visit(root => Choose(root, false)) is { } no
                         ? node with { WhenTrue = yes, WhenFalse = no } : null;
+                }
 
                 var sections = node.SwitchSections.ToBuilder();
                 for (var index = 0; index < sections.Count; index++)
