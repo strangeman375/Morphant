@@ -71,6 +71,8 @@ internal static class DeclarativeControlFlowPlanner
         else if (lambda.Block is { } block &&
                  TryCollectSupportedLocalDeclarations(
                      block.Statements,
+                     semanticModel,
+                     cancellationToken,
                      out localDeclarations))
         {
             statementBlock = true;
@@ -96,6 +98,8 @@ internal static class DeclarativeControlFlowPlanner
                     .Type
                 : EnumerateReturnExpressions(
                         lambda.Block!.Statements)
+                    .Where(expression => DeclarativeReachability.IsStaticallyReachable(
+                        expression, lambda, semanticModel, cancellationToken))
                     .Select(expression =>
                         semanticModel.GetTypeInfo(
                                 expression,
@@ -159,7 +163,6 @@ internal static class DeclarativeControlFlowPlanner
 
             if (!declaration.UsingKeyword.IsKind(
                     SyntaxKind.None) ||
-                declaration.Declaration.Type is RefTypeSyntax ||
                 declaration.Declaration.Variables.Count == 0)
             {
                 return new UnsupportedDeclarativeControlFlow(
@@ -343,6 +346,8 @@ internal static class DeclarativeControlFlowPlanner
             statementBlock
                 ? EnumerateStatementExpressions(
                     lambda.Block!.Statements)
+                    .Where(expression => DeclarativeReachability.IsStaticallyReachable(
+                        expression, lambda, semanticModel, cancellationToken))
                 : localInitializers.Values.Append(
                     resultExpression!);
         var sourceDiscards = lambda.Block is null
@@ -460,6 +465,12 @@ internal static class DeclarativeControlFlowPlanner
                      .OfType<ExpressionStatementSyntax>())
         {
             cancellationToken.ThrowIfCancellationRequested();
+
+            if (!DeclarativeReachability.IsStaticallyReachable(
+                    statement, lambda, semanticModel, cancellationToken))
+            {
+                continue;
+            }
 
             if (!DeclarativeNestedMapExpression
                     .IsNestedUpdateStatement(
@@ -709,6 +720,8 @@ internal static class DeclarativeControlFlowPlanner
 
     private static bool TryCollectSupportedLocalDeclarations(
         SyntaxList<StatementSyntax> statements,
+        SemanticModel semanticModel,
+        CancellationToken cancellationToken,
         out ImmutableArray<LocalDeclarationStatementSyntax>
             localDeclarations)
     {
@@ -719,8 +732,7 @@ internal static class DeclarativeControlFlowPlanner
         foreach (var statement in statements)
         {
             if (!TryCollectSupportedLocalDeclarations(
-                    statement,
-                    result))
+                    statement, semanticModel, cancellationToken, result))
             {
                 localDeclarations = default;
                 return false;
@@ -733,6 +745,8 @@ internal static class DeclarativeControlFlowPlanner
 
     private static bool TryCollectSupportedLocalDeclarations(
         StatementSyntax statement,
+        SemanticModel semanticModel,
+        CancellationToken cancellationToken,
         ImmutableArray<LocalDeclarationStatementSyntax>.Builder
             localDeclarations)
     {
@@ -755,8 +769,7 @@ internal static class DeclarativeControlFlowPlanner
                          block.Statements)
                 {
                     if (!TryCollectSupportedLocalDeclarations(
-                            nestedStatement,
-                            localDeclarations))
+                            nestedStatement, semanticModel, cancellationToken, localDeclarations))
                     {
                         return false;
                     }
@@ -765,13 +778,15 @@ internal static class DeclarativeControlFlowPlanner
                 return true;
 
             case IfStatementSyntax ifStatement:
-                return TryCollectSupportedLocalDeclarations(
-                           ifStatement.Statement,
-                           localDeclarations) &&
-                       (ifStatement.Else is null ||
+                var condition = DeclarativeReachability.GetBooleanConstant(
+                    ifStatement.Condition, semanticModel, cancellationToken);
+
+                return (condition == false ||
                         TryCollectSupportedLocalDeclarations(
-                            ifStatement.Else.Statement,
-                            localDeclarations));
+                            ifStatement.Statement, semanticModel, cancellationToken, localDeclarations)) &&
+                       (condition == true || ifStatement.Else is null ||
+                        TryCollectSupportedLocalDeclarations(
+                            ifStatement.Else.Statement, semanticModel, cancellationToken, localDeclarations));
 
             case SwitchStatementSyntax switchStatement:
                 foreach (var section in
@@ -781,8 +796,7 @@ internal static class DeclarativeControlFlowPlanner
                              section.Statements)
                     {
                         if (!TryCollectSupportedLocalDeclarations(
-                                nestedStatement,
-                                localDeclarations))
+                                nestedStatement, semanticModel, cancellationToken, localDeclarations))
                         {
                             return false;
                         }
@@ -1098,6 +1112,22 @@ internal static class DeclarativeControlFlowPlanner
                     break;
 
                 case IfStatementSyntax ifStatement:
+                    if (DeclarativeReachability.GetBooleanConstant(
+                            ifStatement.Condition, semanticModel, cancellationToken) is { } condition)
+                    {
+                        var selected = condition ? ifStatement.Statement : ifStatement.Else?.Statement;
+                        if (selected is not null &&
+                            !TryBuildEmbeddedStatement(
+                                selected, root, declarativeResultType, localInitializers,
+                                dslLocals, dslConditionPlaceholders, declarationRuntimeLocalPlaceholders,
+                                semanticModel, cancellationToken, out root))
+                        {
+                            return false;
+                        }
+
+                        break;
+                    }
+
                     if (!TryBuildEmbeddedStatement(
                             ifStatement.Statement,
                             root,
@@ -1297,8 +1327,10 @@ internal static class DeclarativeControlFlowPlanner
                     branch));
         }
 
+        var exhaustive = hasDefault || HasCompleteBooleanCases(
+            switchStatement, semanticModel, cancellationToken);
         if (sections.Count == 0 ||
-            !hasDefault && continuation is null)
+            !exhaustive && continuation is null)
         {
             root = null;
             return false;
@@ -1307,10 +1339,37 @@ internal static class DeclarativeControlFlowPlanner
         root = new DeclarativeSwitchSyntaxNode(
             switchStatement.Expression,
             sections.ToImmutable(),
-            hasDefault
-                ? null
-                : continuation);
+            exhaustive ? null : continuation);
         return true;
+    }
+
+    private static bool HasCompleteBooleanCases(
+        SwitchStatementSyntax statement,
+        SemanticModel semanticModel,
+        CancellationToken cancellationToken)
+    {
+        if (semanticModel.GetTypeInfo(statement.Expression, cancellationToken).Type?.SpecialType !=
+            SpecialType.System_Boolean)
+        {
+            return false;
+        }
+
+        var hasTrue = false;
+        var hasFalse = false;
+        foreach (var section in statement.Sections)
+        {
+            foreach (var label in section.Labels.OfType<CaseSwitchLabelSyntax>())
+            {
+                if (DeclarativeReachability.GetBooleanConstant(
+                        label.Value, semanticModel, cancellationToken) is { } value)
+                {
+                    hasTrue |= value;
+                    hasFalse |= !value;
+                }
+            }
+        }
+
+        return hasTrue && hasFalse;
     }
 
     private static bool TryBuildSwitchLabel(

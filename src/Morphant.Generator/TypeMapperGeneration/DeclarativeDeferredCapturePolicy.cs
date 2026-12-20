@@ -38,7 +38,9 @@ internal static class DeclarativeDeferredCapturePolicy
                     reference.Parameter,
                     previousParameter,
                     resultParameter,
-                    contextParameter))
+                    contextParameter) ||
+                !DeclarativeReachability.IsStaticallyReachable(
+                    reference.Syntax, scope, semanticModel, cancellationToken))
             {
                 continue;
             }

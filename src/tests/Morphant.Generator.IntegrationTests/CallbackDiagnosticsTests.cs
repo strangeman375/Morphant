@@ -31,6 +31,13 @@ internal sealed class CallbackDiagnosticsTests
     }
 
     [Test]
+    public void Executes_terminal_branches_and_local_out_arguments()
+    {
+        global::Morphant.Generator.IntegrationTests.CSharp9.Scenarios
+            .DeclarativeBranches.Scenario.Verify();
+    }
+
+    [Test]
     public async Task Editorconfig_overrides_all_callback_diagnostics()
     {
         using var workspace = new ConsumerBuildWorkspace();

@@ -35,7 +35,9 @@ internal static class DeclarativeContextUsagePolicy
 
             if (!SymbolEqualityComparer.Default.Equals(
                     reference.Parameter,
-                    contextParameter))
+                    contextParameter) ||
+                !DeclarativeReachability.IsStaticallyReachable(
+                    reference.Syntax, scope, semanticModel, cancellationToken))
             {
                 continue;
             }

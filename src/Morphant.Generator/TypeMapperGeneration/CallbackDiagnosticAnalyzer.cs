@@ -196,7 +196,7 @@ internal static class CallbackDiagnosticAnalyzer
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            if (!IsStaticallyReachable(
+            if (!DeclarativeReachability.IsStaticallyReachable(
                     name,
                     core,
                     context.Expression.SemanticModel,
@@ -307,7 +307,7 @@ internal static class CallbackDiagnosticAnalyzer
                 context.Expression.SemanticModel,
                 cancellationToken)
             .Where(reference =>
-                IsStaticallyReachable(
+                DeclarativeReachability.IsStaticallyReachable(
                     reference,
                     core,
                     context.Expression.SemanticModel,
@@ -367,7 +367,7 @@ internal static class CallbackDiagnosticAnalyzer
                 context.Expression.SemanticModel,
                 cancellationToken)
             .Where(reference =>
-                IsStaticallyReachable(
+                DeclarativeReachability.IsStaticallyReachable(
                     reference,
                     core,
                     context.Expression.SemanticModel,
@@ -419,7 +419,7 @@ internal static class CallbackDiagnosticAnalyzer
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            if (!IsStaticallyReachable(
+            if (!DeclarativeReachability.IsStaticallyReachable(
                     name,
                     core,
                     context.Expression.SemanticModel,
@@ -479,7 +479,7 @@ internal static class CallbackDiagnosticAnalyzer
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            if (!IsStaticallyReachable(
+            if (!DeclarativeReachability.IsStaticallyReachable(
                     name,
                     core,
                     context.Expression.SemanticModel,
@@ -515,7 +515,7 @@ internal static class CallbackDiagnosticAnalyzer
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            if (!IsStaticallyReachable(
+            if (!DeclarativeReachability.IsStaticallyReachable(
                     query,
                     core,
                     context.Expression.SemanticModel,
@@ -544,7 +544,7 @@ internal static class CallbackDiagnosticAnalyzer
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            if (!IsStaticallyReachable(
+            if (!DeclarativeReachability.IsStaticallyReachable(
                     statement,
                     core,
                     context.Expression.SemanticModel,
@@ -602,7 +602,7 @@ internal static class CallbackDiagnosticAnalyzer
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            if (!IsStaticallyReachable(
+            if (!DeclarativeReachability.IsStaticallyReachable(
                     name,
                     core,
                     context.Expression.SemanticModel,
@@ -664,7 +664,7 @@ internal static class CallbackDiagnosticAnalyzer
                      context.Expression.SemanticModel,
                      cancellationToken))
         {
-            if (!IsStaticallyReachable(
+            if (!DeclarativeReachability.IsStaticallyReachable(
                     reference,
                     core,
                     context.Expression.SemanticModel,
@@ -1038,91 +1038,6 @@ internal static class CallbackDiagnosticAnalyzer
                 diagnostic.Severity == DiagnosticSeverity.Error);
     }
 
-    private static bool IsStaticallyReachable(
-        SyntaxNode node,
-        SyntaxNode root,
-        SemanticModel semanticModel,
-        CancellationToken cancellationToken)
-    {
-        for (var current = node;
-             current.Parent is { } parent &&
-             !ReferenceEquals(current, root);
-             current = parent)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-
-            switch (parent)
-            {
-                case IfStatementSyntax ifStatement:
-                    var ifCondition = GetBooleanConstant(
-                        ifStatement.Condition,
-                        semanticModel,
-                        cancellationToken);
-
-                    if ((ifCondition == false &&
-                         ReferenceEquals(current, ifStatement.Statement)) ||
-                        (ifCondition == true &&
-                         ReferenceEquals(current, ifStatement.Else)))
-                    {
-                        return false;
-                    }
-
-                    break;
-
-                case ConditionalExpressionSyntax conditional:
-                    var conditionalCondition = GetBooleanConstant(
-                        conditional.Condition,
-                        semanticModel,
-                        cancellationToken);
-
-                    if ((conditionalCondition == false &&
-                         ReferenceEquals(current, conditional.WhenTrue)) ||
-                        (conditionalCondition == true &&
-                         ReferenceEquals(current, conditional.WhenFalse)))
-                    {
-                        return false;
-                    }
-
-                    break;
-
-                case BinaryExpressionSyntax binary
-                    when ReferenceEquals(current, binary.Right):
-                    var left = GetBooleanConstant(
-                        binary.Left,
-                        semanticModel,
-                        cancellationToken);
-
-                    if ((binary.IsKind(
-                             SyntaxKind.LogicalAndExpression) &&
-                         left == false) ||
-                        (binary.IsKind(
-                             SyntaxKind.LogicalOrExpression) &&
-                         left == true))
-                    {
-                        return false;
-                    }
-
-                    break;
-            }
-        }
-
-        return true;
-    }
-
-    private static bool? GetBooleanConstant(
-        ExpressionSyntax expression,
-        SemanticModel semanticModel,
-        CancellationToken cancellationToken)
-    {
-        var value = semanticModel.GetConstantValue(
-            expression,
-            cancellationToken);
-
-        return value.HasValue && value.Value is bool boolean
-            ? boolean
-            : null;
-    }
-
     private static bool IsUnavailableConfigurationSymbol(
         ISymbol? symbol,
         SyntaxNode callback)
@@ -1418,7 +1333,7 @@ internal static class CallbackDiagnosticAnalyzer
             var references = callbackRoot.DescendantNodes()
                 .OfType<IdentifierNameSyntax>()
                 .Where(reference =>
-                    IsStaticallyReachable(
+                    DeclarativeReachability.IsStaticallyReachable(
                         reference,
                         callbackRoot,
                         semanticModel,
@@ -1459,7 +1374,7 @@ internal static class CallbackDiagnosticAnalyzer
         var references = callbackRoot.DescendantNodes()
             .OfType<IdentifierNameSyntax>()
             .Where(reference =>
-                IsStaticallyReachable(
+                DeclarativeReachability.IsStaticallyReachable(
                     reference,
                     callbackRoot,
                     semanticModel,
@@ -1920,7 +1835,7 @@ internal static class CallbackDiagnosticAnalyzer
                     continue;
 
                 case IfStatementSyntax ifStatement:
-                    var constantCondition = GetBooleanConstant(
+                    var constantCondition = DeclarativeReachability.GetBooleanConstant(
                         ifStatement.Condition,
                         semanticModel,
                         cancellationToken);
@@ -2129,7 +2044,7 @@ internal static class CallbackDiagnosticAnalyzer
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            if (IsStaticallyReachable(
+            if (DeclarativeReachability.IsStaticallyReachable(
                     mutation.Node, lambda, semanticModel, cancellationToken) &&
                 TryGetDestinationRoot(
                     mutation.Target, aliases, previous, result,
@@ -2161,7 +2076,7 @@ internal static class CallbackDiagnosticAnalyzer
 
             if (readOnlyMutationSpans.Contains(
                     TextSpanKey.Create(mutation.Node)) ||
-                !IsStaticallyReachable(
+                !DeclarativeReachability.IsStaticallyReachable(
                     mutation.Node,
                     lambda,
                     semanticModel,
