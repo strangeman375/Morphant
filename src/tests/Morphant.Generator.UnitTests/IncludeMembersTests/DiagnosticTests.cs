@@ -3,12 +3,13 @@ namespace Morphant.Generator.UnitTests.IncludeMembersTests;
 [TestFixture]
 internal sealed class DiagnosticTests
 {
-    [Test]
-    public void Rejects_a_selector_that_is_not_a_member_path()
+    [TestCase("Select(source)")]
+    [TestCase("new { }")]
+    public void Rejects_a_selector_without_a_member_path(string selector)
     {
         // lang=c#
-        const string source =
-"""
+        var source =
+$$"""
 #nullable enable
 #pragma warning disable CS1591
 
@@ -36,7 +37,7 @@ namespace TestCase
     {
         protected override void Configure(MapperBuilder builder) =>
             builder.Map<Source, Destination>()
-                .IncludeMembers(source => Select(source));
+                .IncludeMembers(source => {{selector}});
 
         private static Details Select(Source source) => source.Details;
     }
@@ -51,7 +52,7 @@ namespace TestCase
             Assert.That(diagnostic.Id, Is.EqualTo("MORPH0049"));
             Assert.That(
                 IncludeMembersGeneratorTest.SourceText(diagnostic.Location),
-                Is.EqualTo("source => Select(source)"));
+                Is.EqualTo("source => " + selector));
             Assert.That(
                 diagnostic.GetMessage(),
                 Is.EqualTo(

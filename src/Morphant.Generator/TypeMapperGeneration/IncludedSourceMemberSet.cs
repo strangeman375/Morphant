@@ -219,6 +219,7 @@ internal static class IncludedSourceMemberSet
                 LambdaExpressionSyntax lambda ||
             lambda.AsyncKeyword.RawKind != 0 ||
             lambda.ExpressionBody is not { } expressionBody ||
+            UnwrapParentheses(expressionBody) is AnonymousObjectCreationExpressionSyntax { Initializers.Count: 0 } ||
             GetSingleParameter(lambda) is not { } parameterSyntax ||
             configuration.Expression.SemanticModel.GetDeclaredSymbol(
                 parameterSyntax,

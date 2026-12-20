@@ -243,6 +243,42 @@ public partial class TestMapper : TypeMapper
         });
     }
 
+    [TestCase(".Members(s => new() { Value = 10 })")]
+    [TestCase(".Construct(s => new())")]
+    [TestCase(".Resolve((s, p) => new())")]
+    [TestCase(".ConstructUsing(s => new Destination()).Members(s => new())")]
+    [TestCase(".ResolveUsing((s, p) => new Destination())")]
+    [TestCase(".Convert(s => new Destination())")]
+    [TestCase(".IncludeMembers(s => s.Details)")]
+    public void Generated_methods_do_not_hide_conditional_registrations(string chain)
+    {
+        var result = MapperConfigurationGeneratorTest.Run(
+$$"""
+#nullable enable
+#pragma warning disable CS1591
+using Morphant;
+public sealed class Source { public Details Details { get; } = new(); }
+public sealed class Details { public int Value { get; set; } }
+public sealed class Destination { public int Value { get; set; } }
+[MorphantMapper]
+public partial class TestMapper : TypeMapper
+{
+    protected override void Configure(MapperBuilder builder)
+    {
+        if (System.Environment.TickCount > 0)
+            builder.Map<Source, Destination>(){{chain}};
+    }
+}
+""");
+        var diagnostic = result.Diagnostics.Single();
+        Assert.Multiple(() =>
+        {
+            Assert.That(diagnostic.Id, Is.EqualTo("MORPH0017"));
+            Assert.That(MapperConfigurationGeneratorTest.SourceText(diagnostic.Location), Is.EqualTo("Map"));
+            Assert.That(result.CompilerWarningsAndErrors, Is.Empty);
+        });
+    }
+
     [Test]
     public void Reports_conditional_and_early_transfer_at_Map()
     {

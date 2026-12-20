@@ -12,7 +12,7 @@ using Morphant.Exceptions;
 namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.ConfigurationRootFlow_4c0f0017
 {
     public sealed class VisibleSource { }
-    public sealed class VisibleDestination { }
+    public sealed class VisibleDestination { public int Value { get; set; } }
     public sealed class HiddenSource { }
     public sealed class HiddenDestination { }
 
@@ -31,8 +31,25 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.ConfigurationRoo
         }
     }
 
+    [MorphantMapper]
+    public partial class ConditionalMapper : TypeMapper
+    {
+        protected override void Configure(MapperBuilder builder)
+        {
+            if (Environment.TickCount > 0)
+                builder.Map<VisibleSource, VisibleDestination>().Members(s => new() { Value = 10 });
+        }
+    }
+
     public static class Scenario
     {
+        public static void VerifyConditionalRegistration()
+        {
+            ITypeMapper<VisibleSource, VisibleDestination> mapper = new ConditionalMapper();
+            ExpectConfigurationFailure(() => mapper.Create(new VisibleSource(), default));
+            ExpectConfigurationFailure(() => mapper.Update(new VisibleSource(), new VisibleDestination(), default));
+        }
+
         public static void Verify()
         {
             var mapper = new TestMapper();

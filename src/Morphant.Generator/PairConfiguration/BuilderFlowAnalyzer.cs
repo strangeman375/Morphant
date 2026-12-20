@@ -572,6 +572,7 @@ internal static class BuilderFlowAnalyzer
                 IsCompilerOwnedBuilderUse(
                     identifier,
                     semanticModel,
+                    knownSymbols,
                     cancellationToken) ||
                 validNodes.Any(node => node.SyntaxTree == identifier.SyntaxTree &&
                     node.Span.Contains(identifier.Span)) ||
@@ -706,6 +707,7 @@ internal static class BuilderFlowAnalyzer
     private static bool IsCompilerOwnedBuilderUse(
         IdentifierNameSyntax identifier,
         SemanticModel semanticModel,
+        KnownSymbols knownSymbols,
         CancellationToken cancellationToken)
     {
         foreach (var invocation in identifier.Ancestors()
@@ -714,6 +716,11 @@ internal static class BuilderFlowAnalyzer
             var symbolInfo = semanticModel.GetSymbolInfo(
                 invocation,
                 cancellationToken);
+
+            // Once Map binds, the registration must be unconditional. Its
+            // generated extensions may still be unresolved in this compilation.
+            if (IsMapperBuilderMapMethod(symbolInfo.Symbol as IMethodSymbol, knownSymbols))
+                return false;
 
             if (symbolInfo.Symbol is not null)
             {

@@ -31,6 +31,13 @@ internal sealed class ConfigurationDiagnosticsTests
     }
 
     [Test]
+    public void Conditional_registration_with_Members_never_runs_by_convention()
+    {
+        global::Morphant.Generator.IntegrationTests.CSharp9.Scenarios
+            .ConfigurationRootFlow_4c0f0017.Scenario.VerifyConditionalRegistration();
+    }
+
+    [Test]
     public void Recovers_one_pair_and_executes_an_independent_pair()
     {
         global::Morphant.Generator.IntegrationTests.CSharp9.Scenarios.ConfigurationPairFlow_4c0f0018.Scenario.Verify();
