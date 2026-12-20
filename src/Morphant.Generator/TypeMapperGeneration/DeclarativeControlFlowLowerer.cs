@@ -213,7 +213,8 @@ internal static class DeclarativeControlFlowLowerer
         Func<ExpressionSyntax, bool?>? evaluateStoredCondition = null,
         Func<DeclarativeControlFlowSyntaxNode, (bool Handled, TypeMapperControlFlowNode? Root)>?
             tryBuildSubtree = null,
-        MemberPlanningObservation? throwMemberObservation = null)
+        MemberPlanningObservation? throwMemberObservation = null,
+        Func<DeclarativeSwitchLabelSyntax, bool>? skipSwitchLabel = null)
     {
         var nestedMapUsages =
             new DeclarativeNestedMapUsageRegistry(paths);
@@ -790,6 +791,7 @@ internal static class DeclarativeControlFlowLowerer
 
                 foreach (var label in section.Labels)
                 {
+                    if (skipSwitchLabel?.Invoke(label) == true) continue;
                     var rewrittenLabel = RewriteLabel(label);
 
                     if (rewrittenLabel is null)
@@ -800,6 +802,7 @@ internal static class DeclarativeControlFlowLowerer
                     labels.Add(rewrittenLabel);
                 }
 
+                if (labels.Count == 0) continue;
                 var branch = BuildNode(section.Branch);
 
                 if (branch is null)
@@ -840,7 +843,7 @@ internal static class DeclarativeControlFlowLowerer
                 SwitchDependency:
                     governingExpression.Value.DependencyExpression);
 
-            return switchNode.RequiresFallback
+            result = switchNode.RequiresFallback
                 ? MaterializeSwitchFallback(
                     result,
                     mapperType,
@@ -849,6 +852,18 @@ internal static class DeclarativeControlFlowLowerer
                         local.CanReuseForSwitchFallback &&
                         local.PlaceholderName == result.SwitchExpression))
                 : result;
+
+            // Even when every case is excluded, the switch input still runs.
+            if (result.SwitchSections.IsEmpty && result.SwitchContinuation is { } fallback)
+            {
+                return result with
+                {
+                    SwitchSections = ImmutableArray.Create(new TypeMapperSwitchSectionModel(
+                        ImmutableArray.Create("default:"), fallback)),
+                    SwitchContinuation = null
+                };
+            }
+            return result;
         }
 
         var lowered = BuildNode(memberFacts?.Prune(program.Root) ?? program.Root);

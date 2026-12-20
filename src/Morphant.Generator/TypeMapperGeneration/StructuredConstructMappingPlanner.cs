@@ -105,6 +105,24 @@ internal static class StructuredConstructMappingPlanner
                         ? MappingExecutionPathSet.UpdateWithPrevious
                         : MappingExecutionPathSet.NoPrevious);
             var replacement = previousAvailable == true;
+            bool CanSkipLabel(DeclarativeSwitchLabelSyntax label)
+            {
+                // Removing a label must not skip a property pattern, a getter
+                // in the guard, or an assignment to an existing out variable.
+                if (previousParameter is null || previousAvailable is null ||
+                    label.WhenCondition is not { } guard ||
+                    label.Pattern is not (ConstantPatternSyntax or DiscardPatternSyntax or
+                        TypePatternSyntax or DeclarationPatternSyntax or VarPatternSyntax))
+                    return false;
+
+                var model = configuration.Expression.SemanticModel;
+                return TryEvaluateKnownCondition(guard, previousParameter, previousAvailable,
+                           model, cancellationToken, out var matches) && !matches &&
+                       guard.DescendantNodesAndSelf().OfType<ArgumentSyntax>().All(argument =>
+                           !argument.RefKindKeyword.IsKind(SyntaxKind.OutKeyword) ||
+                           argument.Expression is DeclarationExpressionSyntax);
+            }
+
             var constructorMembers =
                 memberMappings.BuildConstructorInitializationPlan(replacement);
             PreviousExpressionSubstitution? previousSubstitution =
@@ -527,7 +545,8 @@ internal static class StructuredConstructMappingPlanner
                             previousParameter,
                             previousAvailable,
                             configuration.Expression.SemanticModel,
-                            cancellationToken))
+                            cancellationToken),
+                    skipSwitchLabel: CanSkipLabel)
                 ? DeclarativeControlFlowLowerer.PreserveLocalNames(
                     lowered)
                 : null;
