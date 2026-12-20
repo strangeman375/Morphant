@@ -71,6 +71,9 @@ generated-source expectations. Follow the general principles in
 
 ## DSL extensions and registrations
 
+See [supported DSL operations](DSL_OPERATIONS.md) for the forms allowed in
+each callback and the boundary between mapping rules and C# expressions.
+
 - `TypeMapper.Configure` takes the public `Morphant.MapperBuilder`.
   Its `Map<TSource, TDestination>` selects a
   `MappingBuilder<TSource, TDestination>`. Both builders return their own
