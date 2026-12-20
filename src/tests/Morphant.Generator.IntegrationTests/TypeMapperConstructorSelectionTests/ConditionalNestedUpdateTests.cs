@@ -36,6 +36,49 @@ internal sealed class ConditionalNestedUpdateTests
 
     [TestCase(true)]
     [TestCase(false)]
+    public void Throwing_selection_never_evaluates_the_member_guard(bool resolve)
+    {
+        ITypeMapper<Source, Destination> mapper = resolve
+            ? new ResolveBeforeOmission() : new ConstructBeforeOmission();
+        var source = new Source { Blocked = true };
+        Assert.Throws<ArgumentException>(() => mapper.Create(source));
+        Assert.Throws<ArgumentException>(() => mapper.Update(source, null));
+        Assert.That(source.Reads, Is.EqualTo("select select "));
+
+        var existing = new Destination("kept");
+        source = new Source { Blocked = true, Skip = true };
+        if (resolve)
+            Assert.Throws<ArgumentException>(() => mapper.Update(source, existing));
+        else
+            Assert.That(mapper.Update(source, existing), Is.SameAs(existing));
+        Assert.That(source.Reads, Is.EqualTo(resolve ? "select " : "guard "));
+        Assert.That(existing.Name, Is.EqualTo("kept"));
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void Selection_runs_once_before_the_member_guard_on_creation_replacement_and_reuse(bool skip)
+    {
+        ITypeMapper<Source, Destination> construct = new ConstructBeforeOmission();
+        ITypeMapper<Source, Destination> resolve = new ResolveBeforeOmission();
+        var source = new Source { Skip = skip };
+        var existing = new Destination("kept");
+        var created = construct.Create(source);
+        var replacement = resolve.Update(source, existing);
+        var reads = skip ? "select guard " : "select guard name ";
+        Assert.That(source.Reads, Is.EqualTo(reads + reads));
+        Assert.That(created.Name, Is.EqualTo(skip ? "initial" : "supplied"));
+        Assert.That(replacement.Name, Is.EqualTo(created.Name));
+        Assert.That(replacement, Is.Not.SameAs(existing));
+
+        source = new Source { Skip = skip, Reuse = true };
+        Assert.That(resolve.Update(source, existing), Is.SameAs(existing));
+        Assert.That(source.Reads, Is.EqualTo(reads));
+        Assert.That(existing.Name, Is.EqualTo(skip ? "kept" : " supplied "));
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
     public void A_sibling_update_does_not_move_a_constructor_value_to_the_setter(bool skip)
     {
         ITypeMapper<Source, Destination> mapper = new ValueBeforeSiblingUpdate();

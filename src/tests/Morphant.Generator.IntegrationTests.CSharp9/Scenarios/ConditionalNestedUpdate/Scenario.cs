@@ -11,7 +11,9 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.ConditionalNeste
         private int _calls;
         public bool Skip { get; set; }
         public bool Reuse { get; set; }
+        public bool Blocked { get; set; }
         public string Reads { get; private set; } = "";
+        public bool IsBlocked { get { Reads += "select "; return Blocked; } }
         public bool SkipName { get { Reads += "guard "; return Skip; } }
         public string Name { get { Reads += "name "; return " supplied "; } }
         public string SecondLabel { get { Reads += "label "; return "second"; } }
@@ -70,6 +72,42 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.ConditionalNeste
                     return members;
                 });
         }
+    }
+
+    [MorphantMapper]
+    public partial class ConstructBeforeOmission : TypeMapper
+    {
+        protected override void Configure(MapperBuilder builder) =>
+            builder.Map<Source, Destination>()
+                .Construct(source =>
+                {
+                    var blocked = source.IsBlocked;
+                    if (blocked) throw new System.ArgumentException("blocked");
+                    return new(ByConvention());
+                })
+                .Members(source =>
+                {
+                    if (source.SkipName) return new() { Name = Ignore() };
+                    return new();
+                });
+    }
+
+    [MorphantMapper]
+    public partial class ResolveBeforeOmission : TypeMapper
+    {
+        protected override void Configure(MapperBuilder builder) =>
+            builder.Map<Source, Destination>()
+                .Resolve((source, previous) =>
+                {
+                    if (source.IsBlocked) throw new System.ArgumentException("blocked");
+                    if (previous.HasValue && source.Reuse) return previous.Value;
+                    return new(ByConvention());
+                })
+                .Members(source =>
+                {
+                    if (source.SkipName) return new() { Name = Ignore() };
+                    return new();
+                });
     }
 
     [MorphantMapper]
