@@ -16,7 +16,7 @@ inside `TypeMapper.Configure`. For application-side `IMapper.Map`, see
 | [`ResolveUsing`](resolve-using.md) | Any valid mapping pair | Choose reuse or replacement in ordinary C# |
 | [`Members`](members.md) | The destination has at least one supported member | Configure selected destination members |
 | [`Convert`](convert.md) | Any valid mapping pair | Own the complete mapping algorithm |
-| [`IncludeMembers`](include-members.md) | Any valid mapping pair | Add selected nested source objects to convention lookup |
+| [`IncludeMembers`](include-members.md) | The source supports path selection and the destination has constructor or member conventions | Add selected nested source objects to convention lookup |
 | [`IncludeBase`](include-base.md) | A compatible mapping is available | Reuse settings and declarative rules |
 | [`ForDerived`](for-derived.md) | The source and destination are assignable to the base pair | Route an explicit runtime source branch |
 
