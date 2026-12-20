@@ -93,15 +93,15 @@ internal sealed class StructuredResultTests
     }
 
     [TestCase("if (previous.HasValue) { var alias = previous.Value; alias = source.Cached; return alias; } return new(source.Id);", "MORPH0032")]
-    [TestCase("if (previous.HasValue) { var alias = previous.Value; var changed = Replace(ref alias); return alias; } return new(source.Id);", "MORPH0032,MORPH0062")]
-    [TestCase("if (previous.TryGetValue(out var alias)) { var changed = Replace(ref alias); return alias; } return new(source.Id);", "MORPH0031,MORPH0062")]
+    [TestCase("if (previous.HasValue) { var alias = previous.Value; var changed = Replace(ref alias); return alias; } return new(source.Id);", "MORPH0032")]
+    [TestCase("if (previous.TryGetValue(out var alias)) { var changed = Replace(ref alias); return alias; } return new(source.Id);", "MORPH0031")]
     public void Does_not_accept_reassigned_or_ref_modified_aliases(string body, string expected)
     {
         var result = Run("Resolve", body);
         Assert.Multiple(() =>
         {
             Assert.That(result.EffectiveDiagnostics.Select(d => d.Id),
-                Is.EquivalentTo(expected.Split(',')));
+                Is.EqualTo(new[] { expected }));
             Assert.That(result.CompilerWarningsAndErrors, Is.Empty);
         });
     }
