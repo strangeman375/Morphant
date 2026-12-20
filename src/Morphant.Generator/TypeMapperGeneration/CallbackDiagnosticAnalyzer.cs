@@ -698,35 +698,15 @@ internal static class CallbackDiagnosticAnalyzer
         CancellationToken cancellationToken)
     {
         var roles = GetLambdaParameters(context, lambda, cancellationToken);
-        var aliases = BuildDestinationAliases(
-            lambda,
-            roles.Previous,
-            roles.Result,
-            context.Expression.SemanticModel,
-            cancellationToken);
         var mutationSpans = ImmutableHashSet.CreateBuilder<TextSpanKey>();
 
-        foreach (var mutation in EnumerateMutations(lambda))
+        foreach (var (mutation, inputName) in EnumerateReadOnlyMutations(
+                     lambda,
+                     roles.Previous,
+                     roles.Result,
+                     context.Expression.SemanticModel,
+                     cancellationToken))
         {
-            cancellationToken.ThrowIfCancellationRequested();
-
-            if (!IsStaticallyReachable(
-                    mutation.Node,
-                    lambda,
-                    context.Expression.SemanticModel,
-                    cancellationToken) ||
-                !TryGetDestinationRoot(
-                    mutation.Target,
-                    aliases,
-                    roles.Previous,
-                    roles.Result,
-                    context.Expression.SemanticModel,
-                    cancellationToken,
-                    out var inputName))
-            {
-                continue;
-            }
-
             mutationSpans.Add(TextSpanKey.Create(mutation.Node));
             candidates.Add(CreateCandidate(
                 context,
@@ -749,13 +729,8 @@ internal static class CallbackDiagnosticAnalyzer
         ImmutableArray<CallbackDiagnosticCandidate>.Builder candidates,
         CancellationToken cancellationToken)
     {
-        if (lambda.Block is null)
-        {
-            return;
-        }
-
         foreach (var unsupported in EnumerateUnsupportedStatements(
-                     lambda.Block.Statements,
+                     lambda.Block?.Statements ?? default,
                      lambda,
                      readOnlyMutationSpans,
                      context.Expression.SemanticModel,
@@ -2125,6 +2100,54 @@ internal static class CallbackDiagnosticAnalyzer
         }
     }
 
+    internal static bool HasReadOnlyMutation(
+        LambdaExpressionSyntax lambda,
+        IParameterSymbol? previous,
+        IParameterSymbol? result,
+        SemanticModel semanticModel,
+        CancellationToken cancellationToken) =>
+        EnumerateReadOnlyMutations(
+            lambda, previous, result, semanticModel, cancellationToken).Any();
+
+    private static IEnumerable<(MutationSite Mutation, string InputName)>
+        EnumerateReadOnlyMutations(
+            LambdaExpressionSyntax lambda,
+            IParameterSymbol? previous,
+            IParameterSymbol? result,
+            SemanticModel semanticModel,
+            CancellationToken cancellationToken)
+    {
+        if (previous is null && result is null)
+        {
+            yield break;
+        }
+
+        var aliases = BuildDestinationAliases(
+            lambda, previous, result, semanticModel, cancellationToken);
+
+        foreach (var mutation in EnumerateMutations(lambda))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            if (IsStaticallyReachable(
+                    mutation.Node, lambda, semanticModel, cancellationToken) &&
+                TryGetDestinationRoot(
+                    mutation.Target, aliases, previous, result,
+                    semanticModel, cancellationToken, out var inputName))
+            {
+                yield return (mutation, inputName);
+            }
+        }
+    }
+
+    internal static bool HasUnsupportedMutation(
+        LambdaExpressionSyntax lambda,
+        SemanticModel semanticModel,
+        CancellationToken cancellationToken) =>
+        EnumerateUnsupportedStructuredMutations(
+            lambda, ImmutableHashSet<TextSpanKey>.Empty,
+            semanticModel, cancellationToken).Any();
+
     private static IEnumerable<UnsupportedSyntaxSite>
         EnumerateUnsupportedStructuredMutations(
             LambdaExpressionSyntax lambda,
@@ -2143,18 +2166,32 @@ internal static class CallbackDiagnosticAnalyzer
                     lambda,
                     semanticModel,
                     cancellationToken) ||
-                mutation.Node.AncestorsAndSelf()
-                    .OfType<ExpressionStatementSyntax>()
-                    .Any() ||
-                HasUnsupportedOuterStatement(mutation.Node) ||
+                HasUnsupportedOuterStatement(mutation.Node, lambda) ||
                 mutation.Node is AssignmentExpressionSyntax
                 {
                     Parent: InitializerExpressionSyntax
-                } ||
-                mutation.Node is ArgumentSyntax
-                {
-                    Expression: DeclarationExpressionSyntax
                 })
+            {
+                continue;
+            }
+
+            // The outer Configure statement is never part of this callback.
+            var statement = mutation.Node.Ancestors()
+                .TakeWhile(node => !ReferenceEquals(node, lambda))
+                .OfType<ExpressionStatementSyntax>()
+                .FirstOrDefault();
+
+            if (statement is not null &&
+                !DeclarativeNestedMapExpression.IsNestedUpdateStatement(
+                    statement.Expression, semanticModel, cancellationToken))
+            {
+                // A discard or an unsupported statement owns its whole expression.
+                continue;
+            }
+
+            if (mutation.Node is ArgumentSyntax argument &&
+                IsSupportedByReferenceArgument(
+                    argument, lambda, statement, semanticModel, cancellationToken))
             {
                 continue;
             }
@@ -2165,9 +2202,38 @@ internal static class CallbackDiagnosticAnalyzer
         }
     }
 
-    private static bool HasUnsupportedOuterStatement(SyntaxNode node)
+    private static bool IsSupportedByReferenceArgument(
+        ArgumentSyntax argument,
+        LambdaExpressionSyntax lambda,
+        ExpressionStatementSyntax? update,
+        SemanticModel semanticModel,
+        CancellationToken cancellationToken)
     {
-        return node.Ancestors().OfType<StatementSyntax>().Any(statement =>
+        var isOut = argument.RefKindKeyword.IsKind(SyntaxKind.OutKeyword);
+        if (isOut && argument.Expression is DeclarationExpressionSyntax)
+        {
+            return true;
+        }
+
+        var target = semanticModel.GetSymbolInfo(
+            argument.Expression, cancellationToken).Symbol;
+        if (isOut && target is IDiscardSymbol)
+        {
+            return true;
+        }
+
+        return target is ILocalSymbol local &&
+            IsDeclaredWithin(local, lambda) &&
+            (isOut || update?.Expression is InvocationExpressionSyntax invocation &&
+                invocation.ArgumentList.Arguments[0].Span.Contains(argument.Span));
+    }
+
+    private static bool HasUnsupportedOuterStatement(
+        SyntaxNode node,
+        LambdaExpressionSyntax lambda)
+    {
+        return node.Ancestors().TakeWhile(parent => !ReferenceEquals(parent, lambda))
+            .OfType<StatementSyntax>().Any(statement =>
             statement is
                 ForStatementSyntax or
                 ForEachStatementSyntax or

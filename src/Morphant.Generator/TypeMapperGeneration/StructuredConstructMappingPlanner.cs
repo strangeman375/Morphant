@@ -79,6 +79,8 @@ internal static class StructuredConstructMappingPlanner
 
         if (DeclarativeControlFlowPlanner.Build(
                 lambda,
+                previousParameter,
+                resultParameter: null,
                 configuration.Expression.SemanticModel,
                 cancellationToken) is not
             DeclarativeControlFlowProgram controlFlowProgram)

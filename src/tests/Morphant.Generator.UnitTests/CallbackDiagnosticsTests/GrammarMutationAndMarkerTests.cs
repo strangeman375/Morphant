@@ -256,6 +256,61 @@ namespace TestCase
         });
     }
 
+    [TestCase("source => new() { Value = source.Value++ }", "++")]
+    [TestCase("source => { return new() { Value = --source.Value }; }", "--")]
+    [TestCase("source => new() { Value = source.Value = 7 }", "=")]
+    [TestCase("source => { var i = 0; return new() { Value = Read(ref i) }; }", "ref")]
+    [TestCase("source => new() { Value = Try(out source.Value) ? 1 : 0 }", "out")]
+    [TestCase("source => new() { Value = Try(out _) ? 1 : 0 }", null)]
+    [TestCase("source => { var i = 0; if (Try(out i)) return new() { Value = i }; return new(); }", null)]
+    [TestCase("source => { if (Try(out int i)) return new() { Value = i }; return new(); }", null)]
+    public void Checks_mutations_within_the_callback_in_both_configure_forms(
+        string callback,
+        string? token)
+    {
+        foreach (var registration in new[]
+                 {
+                     "=> builder.Map<Source, Destination>().Members(" + callback + ");",
+                     "{ builder.Map<Source, Destination>().Members(" + callback + "); }"
+                 })
+        {
+            // lang=c#
+            var source =
+$"""
+#nullable enable
+#pragma warning disable CS1591
+
+using Morphant;
+
+public sealed class Source { public int Value; }
+public sealed class Destination { public int Value { get; set; } }
+
+[MorphantMapper]
+public partial class TestMapper : TypeMapper
+{
+    private static int Read(ref int i) => i++;
+    private static bool Try(out int i) { i = 42; return true; }
+
+    protected override void Configure(MapperBuilder builder)
+        {{registration}}
+}
+""";
+
+            var result = CallbackDiagnosticsGeneratorTest.Run(source);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(
+                    result.EffectiveDiagnostics.Select(diagnostic =>
+                        diagnostic.Id + ":" +
+                        CallbackDiagnosticsGeneratorTest.SourceText(diagnostic.Location)),
+                    Is.EqualTo(token is null ? Array.Empty<string>() : new[] { "MORPH0031:" + token }),
+                    registration);
+                Assert.That(result.CompilerWarningsAndErrors, Is.Empty, registration);
+            });
+        }
+    }
+
     [Test]
     public void Traces_mutation_through_previous_result_aliases_and_ref()
     {

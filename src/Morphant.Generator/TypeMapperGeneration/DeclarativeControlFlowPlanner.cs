@@ -30,11 +30,15 @@ internal static class DeclarativeControlFlowPlanner
 
     public static DeclarativeControlFlowBuildResult? Build(
         LambdaExpressionSyntax lambda,
+        IParameterSymbol? previousParameter,
+        IParameterSymbol? resultParameter,
         SemanticModel semanticModel,
         CancellationToken cancellationToken)
     {
-        if (ContainsReadOnlyInputMutation(
+        if (CallbackDiagnosticAnalyzer.HasReadOnlyMutation(
                 lambda,
+                previousParameter,
+                resultParameter,
                 semanticModel,
                 cancellationToken))
         {
@@ -42,7 +46,9 @@ internal static class DeclarativeControlFlowPlanner
                 ReadOnlyInputMutationMessage);
         }
 
-        if (ContainsUnsupportedExpressionStatement(
+        if (CallbackDiagnosticAnalyzer.HasUnsupportedMutation(
+                lambda, semanticModel, cancellationToken) ||
+            ContainsUnsupportedExpressionStatement(
                 lambda,
                 semanticModel,
                 cancellationToken))
@@ -153,6 +159,7 @@ internal static class DeclarativeControlFlowPlanner
 
             if (!declaration.UsingKeyword.IsKind(
                     SyntaxKind.None) ||
+                declaration.Declaration.Type is RefTypeSyntax ||
                 declaration.Declaration.Variables.Count == 0)
             {
                 return new UnsupportedDeclarativeControlFlow(
@@ -438,63 +445,6 @@ internal static class DeclarativeControlFlowPlanner
             sourceDiscards);
     }
 
-    private static bool ContainsReadOnlyInputMutation(
-        LambdaExpressionSyntax lambda,
-        SemanticModel semanticModel,
-        CancellationToken cancellationToken)
-    {
-        var parameters = lambda switch
-        {
-            ParenthesizedLambdaExpressionSyntax parenthesized =>
-                parenthesized.ParameterList.Parameters,
-            SimpleLambdaExpressionSyntax simple =>
-                SyntaxFactory.SingletonSeparatedList(simple.Parameter),
-            _ => default
-        };
-
-        if (parameters.Count < 2)
-        {
-            return false;
-        }
-
-        var readOnlyParameters = new HashSet<ISymbol>(
-            parameters.Skip(1)
-                .Select(parameter => semanticModel.GetDeclaredSymbol(
-                    parameter,
-                    cancellationToken))
-                .OfType<ISymbol>(),
-            SymbolEqualityComparer.Default);
-
-        foreach (var identifier in lambda.DescendantNodes()
-                     .OfType<IdentifierNameSyntax>())
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-
-            var symbol = semanticModel.GetSymbolInfo(
-                    identifier,
-                    cancellationToken)
-                .Symbol;
-
-            if (symbol is null ||
-                !readOnlyParameters.Contains(symbol))
-            {
-                continue;
-            }
-
-            foreach (var ancestor in identifier.Ancestors()
-                         .TakeWhile(node =>
-                             !ReferenceEquals(node, lambda)))
-            {
-                if (IsMutationOf(ancestor, identifier))
-                {
-                    return true;
-                }
-            }
-        }
-
-        return false;
-    }
-
     private static bool ContainsUnsupportedExpressionStatement(
         LambdaExpressionSyntax lambda,
         SemanticModel semanticModel,
@@ -684,40 +634,6 @@ internal static class DeclarativeControlFlowPlanner
             IsImplicitlyDeclared: false,
             IsFixedSizeBuffer: false
         };
-
-    private static bool IsMutationOf(
-        SyntaxNode ancestor,
-        IdentifierNameSyntax identifier)
-    {
-        return ancestor switch
-        {
-            AssignmentExpressionSyntax assignment =>
-                assignment.Left.Span.Contains(identifier.Span),
-            PrefixUnaryExpressionSyntax prefix =>
-                prefix.Operand.Span.Contains(identifier.Span) &&
-                prefix.IsKind(
-                    SyntaxKind.PreIncrementExpression) ||
-                prefix.Operand.Span.Contains(identifier.Span) &&
-                prefix.IsKind(
-                    SyntaxKind.PreDecrementExpression),
-            PostfixUnaryExpressionSyntax postfix =>
-                postfix.Operand.Span.Contains(identifier.Span) &&
-                postfix.IsKind(
-                    SyntaxKind.PostIncrementExpression) ||
-                postfix.Operand.Span.Contains(identifier.Span) &&
-                postfix.IsKind(
-                    SyntaxKind.PostDecrementExpression),
-            ArgumentSyntax argument =>
-                argument.Expression.Span.Contains(identifier.Span) &&
-                (argument.RefKindKeyword.IsKind(
-                     SyntaxKind.RefKeyword) ||
-                 argument.RefKindKeyword.IsKind(
-                     SyntaxKind.OutKeyword)),
-            RefExpressionSyntax reference =>
-                reference.Expression.Span.Contains(identifier.Span),
-            _ => false
-        };
-    }
 
     private static bool CanReuseForSwitchFallback(
         ILocalSymbol local,

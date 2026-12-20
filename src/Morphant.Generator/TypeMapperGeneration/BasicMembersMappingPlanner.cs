@@ -206,6 +206,8 @@ internal static class BasicMembersMappingPlanner
 
         var controlFlowResult = DeclarativeControlFlowPlanner.Build(
             lambda,
+            previousParameter,
+            resultParameter,
             configured.Expression.SemanticModel,
             cancellationToken);
 
