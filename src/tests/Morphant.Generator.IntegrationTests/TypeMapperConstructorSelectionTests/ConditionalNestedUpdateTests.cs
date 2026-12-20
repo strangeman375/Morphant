@@ -36,6 +36,51 @@ internal sealed class ConditionalNestedUpdateTests
 
     [TestCase(true)]
     [TestCase(false)]
+    public void A_sibling_update_does_not_move_a_constructor_value_to_the_setter(bool skip)
+    {
+        ITypeMapper<Source, Destination> mapper = new ValueBeforeSiblingUpdate();
+        var source = new Source { Skip = skip };
+        var created = mapper.Create(source);
+
+        Assert.That(source.Reads, Is.EqualTo(skip ? "guard " : "guard name child(other) "));
+        Assert.That(created.Name, Is.EqualTo(skip ? "chosen" : "supplied"));
+        Assert.That(created.Writes, Is.Zero);
+        Assert.That(created.Child!.Writes, Is.EqualTo(skip ? 0 : 1));
+
+        var existing = new Destination("kept");
+        Assert.That(mapper.Update(source, existing), Is.SameAs(existing));
+        Assert.That(existing.Name, Is.EqualTo(skip ? " chosen " : " supplied "));
+        Assert.That(existing.Writes, Is.EqualTo(1));
+        Assert.That(existing.Child!.Writes, Is.EqualTo(skip ? 0 : 1));
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void A_later_result_local_does_not_decide_an_earlier_omission(bool skip)
+    {
+        ITypeMapper<Source, Destination> mapper = new IgnoreBeforeResultLocal();
+        var original = new Destination("kept");
+        var source = new Source { Skip = skip };
+        var created = mapper.Create(source);
+        var fromNull = mapper.Update(source, null);
+        var replacement = mapper.Update(source, original);
+        var reads = skip ? "guard " : "guard name ";
+        Assert.That(source.Reads, Is.EqualTo(reads + reads + reads));
+        Assert.That(replacement, Is.Not.SameAs(original));
+        foreach (var result in new[] { created, fromNull, replacement })
+        {
+            Assert.That(result.Name, Is.EqualTo(skip ? "initial" : "supplied!"));
+            Assert.That(result.Writes, Is.EqualTo(skip ? 0 : 1));
+        }
+
+        source = new Source { Skip = skip, Reuse = true };
+        Assert.That(mapper.Update(source, original), Is.SameAs(original));
+        Assert.That(original.Name, Is.EqualTo(skip ? "kept" : "kept!"));
+        Assert.That(source.Reads, Is.EqualTo("guard "));
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
     public void Stored_switch_input_is_read_once_and_both_updates_run_in_order(bool skip)
     {
         ITypeMapper<Source, Destination> mapper = new StoredGuard();

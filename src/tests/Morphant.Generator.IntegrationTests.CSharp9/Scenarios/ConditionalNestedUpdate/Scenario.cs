@@ -73,6 +73,41 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.ConditionalNeste
     }
 
     [MorphantMapper]
+    public partial class ValueBeforeSiblingUpdate : TypeMapper
+    {
+        protected override void Configure(MapperBuilder builder)
+        {
+            builder.Map<int, Child>().Members(id => new() { Id = id });
+            builder.Map<Source, Destination>()
+                .Members(source =>
+                {
+                    if (source.SkipName) return new() { Name = " chosen " };
+                    var members = new DestinationMembers();
+                    Update<Child>(source.ReadChild("other"), members.Child);
+                    return members;
+                });
+        }
+    }
+
+    [MorphantMapper]
+    public partial class IgnoreBeforeResultLocal : TypeMapper
+    {
+        protected override void Configure(MapperBuilder builder) =>
+            builder.Map<Source, Destination>()
+                .Resolve((source, previous) =>
+                {
+                    if (previous.HasValue && source.Reuse) return previous.Value;
+                    return new(ByConvention());
+                })
+                .Members((source, previous, result) =>
+                {
+                    if (source.SkipName) return new() { Name = Ignore() };
+                    var label = result.Name;
+                    return new() { Name = label + "!" };
+                });
+    }
+
+    [MorphantMapper]
     public partial class StoredGuard : TypeMapper
     {
         protected override void Configure(MapperBuilder builder)
