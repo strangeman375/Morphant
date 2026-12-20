@@ -27,6 +27,11 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.CallbackDiagnost
         public ChildSource Child { get; init; } = new ChildSource();
     }
 
+    public sealed class IndirectMember
+    {
+        public int Value { get; set; }
+    }
+
     public sealed record IndirectSelection(int Value = 0);
     public sealed record LocalSelection(int Value = 0);
     public sealed record ComputedSelection(int Value = 0);
@@ -78,6 +83,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.CallbackDiagnost
     [MorphantMapper]
     public partial class TestMapper : TypeMapper
     {
+        private static IgnoreMarker Rule() => throw new InvalidOperationException();
         private static bool ReadFlag() => throw new InvalidOperationException();
         private static ByConventionMarker Select() => throw new InvalidOperationException();
 
@@ -86,6 +92,8 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.CallbackDiagnost
             builder.Map<ChildSource, ChildDestination>()
                 .Construct(source => new(source.Value));
 
+            builder.Map<Source, IndirectMember>()
+                .Members(source => new() { Value = Rule() });
             builder.Map<Source, IndirectSelection>()
                 .Construct(source => new(ReadFlag() ? ByConvention() : ByConvention()));
             builder.Map<Source, LocalSelection>()
@@ -146,6 +154,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.CallbackDiagnost
                 Child = new ChildSource { Value = 7 }
             };
 
+            ExpectUnsupported<IndirectMember>(mapper, source);
             ExpectUnsupported<IndirectSelection>(mapper, source);
             ExpectUnsupported<LocalSelection>(mapper, source);
             ExpectUnsupported<ComputedSelection>(mapper, source);

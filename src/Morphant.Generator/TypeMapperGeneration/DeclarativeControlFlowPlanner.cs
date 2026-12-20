@@ -2681,7 +2681,7 @@ internal static class DeclarativeControlFlowPlanner
                    TypeMapperMetadataName);
     }
 
-    private static bool IsMemberMarkerType(
+    internal static bool IsMemberMarkerType(
         ITypeSymbol? type)
     {
         for (var current = type as INamedTypeSymbol;

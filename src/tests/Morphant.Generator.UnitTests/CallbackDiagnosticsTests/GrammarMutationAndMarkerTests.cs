@@ -665,6 +665,46 @@ public partial class TestMapper : TypeMapper
         });
     }
 
+    [TestCase("Select()", "IgnoreMarker Select() => throw new System.Exception()")]
+    [TestCase("Select()", "ValueMarker<int> Select() => throw new System.Exception()")]
+    [TestCase("Select()", "Member<int> Select() => throw new System.Exception()")]
+    [TestCase("Rule", "AutoMarker Rule => throw new System.Exception()")]
+    [TestCase("default(AutoMarker)!", "int Unused => 1")]
+    public void Rejects_member_rules_obtained_from_runtime_producers(string rule, string helper)
+    {
+        // lang=c#
+        var source =
+$$"""
+#nullable enable
+#pragma warning disable CS1591
+
+using Morphant;
+using Morphant.Markers;
+using Morphant.Members;
+
+public sealed class Source { public int Value => 1; }
+public sealed class Destination { public int Value { get; set; } }
+
+[MorphantMapper]
+public partial class TestMapper : TypeMapper
+{
+    private static {{helper}};
+
+    protected override void Configure(MapperBuilder builder) =>
+        builder.Map<Source, Destination>().Members(s => new() { Value = {{rule}} });
+}
+""";
+
+        var result = CallbackDiagnosticsGeneratorTest.Run(source);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.EffectiveDiagnostics.Select(diagnostic => diagnostic.Id),
+                Is.EqualTo(new[] { "MORPH0033" }));
+            Assert.That(result.CompilerWarningsAndErrors, Is.Empty);
+        });
+    }
+
     private static string Message(string syntax) =>
         "Members for mapping 'TestCase.Source -> TestCase.Destination' " +
         "contains unsupported syntax '" + syntax + "'.";

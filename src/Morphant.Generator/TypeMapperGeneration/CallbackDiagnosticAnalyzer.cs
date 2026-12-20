@@ -647,7 +647,7 @@ internal static class CallbackDiagnosticAnalyzer
         CancellationToken cancellationToken) =>
         EnumerateInvalidMarkers(lambda, true, semanticModel, cancellationToken).Any();
 
-    private static IEnumerable<(DeclarativeIntrinsicKind Kind, Location Location)>
+    private static IEnumerable<(string Kind, Location Location)>
         EnumerateInvalidMarkers(
             ExpressionSyntax core,
             bool structured,
@@ -686,7 +686,8 @@ internal static class CallbackDiagnosticAnalyzer
             {
                 continue;
             }
-            yield return (kind, name.Identifier.GetLocation());
+
+            yield return (kind.ToString(), name.Identifier.GetLocation());
         }
 
         if (!structured)
@@ -699,8 +700,8 @@ internal static class CallbackDiagnosticAnalyzer
         foreach (var argument in core.DescendantNodes().OfType<ArgumentSyntax>())
         {
             if (argument.Parent?.Parent is not BaseObjectCreationExpressionSyntax ||
-                semanticModel.GetOperation(argument, cancellationToken) is not
-                    IArgumentOperation { Parameter.Type: INamedTypeSymbol parameterType } ||
+                semanticModel.GetTypeInfo(argument.Expression, cancellationToken).ConvertedType
+                    is not INamedTypeSymbol parameterType ||
                 !StructuredConstructMappingPlanner.IsConventionParameter(parameterType) ||
                 !DeclarativeReachability.IsStaticallyReachable(
                     argument, core, semanticModel, cancellationToken) ||
@@ -710,7 +711,44 @@ internal static class CallbackDiagnosticAnalyzer
                 continue;
             }
 
-            yield return (DeclarativeIntrinsicKind.ByConvention, argument.Expression.GetLocation());
+            yield return ("ByConvention", argument.Expression.GetLocation());
+        }
+
+        if (semanticModel.GetOperation(core, cancellationToken) is not { } callback)
+            yield break;
+
+        // A helper can compute a value, but cannot supply a compile-time rule.
+        foreach (var producer in callback.DescendantsAndSelf())
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (producer.IsImplicit ||
+                producer is not (IInvocationOperation or IPropertyReferenceOperation or
+                    IFieldReferenceOperation or IDefaultValueOperation) ||
+                producer.Type is not INamedTypeSymbol type ||
+                producer.Syntax is not ExpressionSyntax expression ||
+                !DeclarativeReachability.IsStaticallyReachable(
+                    expression, core, semanticModel, cancellationToken))
+            {
+                continue;
+            }
+
+            var metadataName = SymbolNameHelper.GetFullMetadataName(type.OriginalDefinition);
+            if (metadataName != MetadataNames.GenericValueMarker &&
+                !(metadataName == MetadataNames.Member &&
+                    producer is IInvocationOperation or IDefaultValueOperation) &&
+                !DeclarativeControlFlowPlanner.IsMemberMarkerType(type))
+            {
+                continue;
+            }
+
+            if (expression is InvocationExpressionSyntax invocation &&
+                DeclarativeIntrinsic.TryGetKind(
+                    invocation, semanticModel, cancellationToken, out _, out _))
+            {
+                continue;
+            }
+
+            yield return (type.Name, expression.GetLocation());
         }
     }
 
@@ -730,7 +768,7 @@ internal static class CallbackDiagnosticAnalyzer
                 location,
                 additionalLocations: ImmutableArray<Location>.Empty,
                 detail: "marker:" + kind,
-                kind.ToString(),
+                kind,
                 context.Name,
                 context.Contract));
         }
