@@ -111,7 +111,10 @@ internal static class MembersControlFlowMappingPlanner
             if (throwMapping.Value.Failure is { } failure) return mapping with { Failure = failure };
         }
 
-        var representative = flatMappings.Count > 0 ? flatMappings.Values.First() : throwMapping ?? mapping;
+        // A bare throw has no mapping leaf. Keep the callback's expression
+        // coverage without planning an unused destination.
+        var representative = flatMappings.Count > 0 ? flatMappings.Values.First() :
+            throwMapping ?? mapping with { MemberObservation = members.ThrowPlan?.Observation };
 
         // Explicit result selection precedes Members. Otherwise a branch that
         // throws without touching the result needs no implicit construction.

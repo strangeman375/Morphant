@@ -256,8 +256,7 @@ internal static class BasicMembersMappingPlanner
             previousParameter, mapping.KnownExecutionPath is { } knownPath
                 ? knownPath == MappingExecutionPathSet.UpdateWithPrevious : null,
             contextParameter, mapping.KnownExecutionPath, runtimeLocalInitializers, cancellationToken);
-        var coverage = mapping.EffectiveSettings.UnmappedMemberValidation is not UnmappedMemberValidationValue.None &&
-            controlFlow.Root is not DeclarativeLeafSyntaxNode
+        var coverage = mapping.EffectiveSettings.UnmappedMemberValidation is not UnmappedMemberValidationValue.None
                 ? DeclarativeControlFlowCoverage.Analyze(controlFlow, configured.Expression.SemanticModel,
                     previousParameter, contextParameter, runtimeLocalInitializers, cancellationToken)
                 : null;

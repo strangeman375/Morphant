@@ -130,6 +130,7 @@ internal static class MappingCompletenessObservationBuilder
             .ToImmutableArray();
         var unreachableRuleOrigins = new HashSet<SyntaxNode>();
         var expressions = memberObservations.Select(static plan => plan.Coverage?.Expressions)
+            .Append(mapping.MemberObservation?.Coverage?.Expressions)
             .Concat(mappingSlices.Select(static slice => slice.ConstructionCoverage?.Expressions));
         foreach (var paths in expressions.Distinct())
         {

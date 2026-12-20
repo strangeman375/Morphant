@@ -48,13 +48,18 @@ internal sealed class DeclarativeControlFlowCoverage
         {
             coverage._expressions.TryGetValue(expression, out var current);
             coverage._expressions[expression] = current | paths;
-            switch (expression)
+            VisitOperands(expression, paths, facts);
+        }
+
+        void VisitOperands(SyntaxNode node, MappingExecutionPathSet paths, DeclarativeExecutionFacts facts)
+        {
+            switch (node)
             {
-                case ParenthesizedExpressionSyntax parentheses:
-                    Observe(parentheses.Expression, paths, facts);
-                    break;
-                case PrefixUnaryExpressionSyntax unary when unary.IsKind(SyntaxKind.LogicalNotExpression):
-                    Observe(unary.Operand, paths, facts);
+                case ConditionalExpressionSyntax conditional:
+                    Observe(conditional.Condition, paths, facts);
+                    var known = facts.TryBoolean(conditional.Condition, out var selected);
+                    Observe(conditional.WhenTrue, known && !selected ? MappingExecutionPathSet.None : paths, facts);
+                    Observe(conditional.WhenFalse, known && selected ? MappingExecutionPathSet.None : paths, facts);
                     break;
                 case BinaryExpressionSyntax binary when
                     binary.Kind() is SyntaxKind.LogicalAndExpression or SyntaxKind.LogicalOrExpression &&
@@ -64,6 +69,11 @@ internal sealed class DeclarativeControlFlowCoverage
                     var skip = facts.TryBoolean(binary.Left, out var left) &&
                         left == binary.IsKind(SyntaxKind.LogicalOrExpression);
                     Observe(binary.Right, skip ? MappingExecutionPathSet.None : paths, facts);
+                    break;
+                default:
+                    // A conditional may be nested inside a call, a cast or a
+                    // throw expression. Only its operands can narrow the paths.
+                    foreach (var child in node.ChildNodes()) VisitOperands(child, paths, facts);
                     break;
             }
         }
