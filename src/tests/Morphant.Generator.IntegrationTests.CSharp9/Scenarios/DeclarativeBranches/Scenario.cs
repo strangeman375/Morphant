@@ -1,10 +1,11 @@
 // Compiled integration scenario: CallbackDiagnosticsTests::Executes_terminal_branches_and_local_out_arguments
 #nullable enable
-#pragma warning disable CS1591, CS0162
+#pragma warning disable CS1591, CS0162, CS0429
 
 using System;
 using Morphant;
 using Morphant.Context;
+using Morphant.Markers;
 
 namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.DeclarativeBranches
 {
@@ -31,13 +32,40 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.DeclarativeBranc
     }
 
     public sealed record Other(int Value);
+    public sealed record ChildSource(int Value);
+    public sealed record ChildDestination(int Value);
+
+    public sealed class WithRules
+    {
+        public ChildDestination? Child { get; set; }
+        public ChildDestination? Other { get; set; }
+        public int Value { get; set; }
+    }
 
     [MorphantMapper]
     public partial class TestMapper : TypeMapper
     {
+        private static int Consume(ValueMarker<int> marker) =>
+            throw new InvalidOperationException("The unreachable branch ran.");
+
         protected override void Configure(MapperBuilder builder)
         {
             var unavailable = Environment.TickCount;
+
+            builder.Map<ChildSource, ChildDestination>();
+            builder.Map<Source, WithRules>()
+                .Members((source, previous, result) =>
+                {
+                    var child = Create<ChildDestination>(new ChildSource(23));
+                    var selected = true ? child : Create<ChildDestination>(new ChildSource(0));
+                    var other = source.Flag ? child : Create<ChildDestination>(new ChildSource(42));
+                    return new()
+                    {
+                        Child = selected,
+                        Other = other,
+                        Value = false ? Consume(Value<int>(0)) : 7
+                    };
+                });
 
             builder.Map<Source, Destination>()
                 .Construct(source =>
@@ -108,6 +136,13 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.DeclarativeBranc
                     updated.Seed != 9 || updated.Value != expected || update.Reads != 1)
                     throw new InvalidOperationException("Unexpected Update branch or value.");
             }
+
+            ITypeMapper<Source, WithRules> rules = mapper;
+            var first = rules.Create(new Source(true, ""), context);
+            var second = rules.Update(new Source(false, ""), new WithRules(), context);
+            if (first.Child?.Value != 23 || first.Other?.Value != 23 || first.Value != 7 ||
+                second.Child?.Value != 23 || second.Other?.Value != 42 || second.Value != 7)
+                throw new InvalidOperationException("A local rule selected the wrong value.");
 
             var previous = new Other(20);
             if (resolve.Create(new Source(true, ""), context).Value != 4 ||

@@ -207,7 +207,9 @@ internal static class DeclarativeControlFlowPlanner
                         UnwrapParentheses(initializer);
                     var selector = unwrappedInitializer switch
                     {
-                        ConditionalExpressionSyntax conditional =>
+                        ConditionalExpressionSyntax conditional
+                            when DeclarativeReachability.GetBooleanConstant(
+                                conditional.Condition, semanticModel, cancellationToken) is null =>
                             conditional.Condition,
                         SwitchExpressionSyntax switchExpression =>
                             switchExpression.GoverningExpression,
@@ -1576,6 +1578,15 @@ internal static class DeclarativeControlFlowPlanner
 
         if (expression is ConditionalExpressionSyntax conditionalExpression)
         {
+            if (DeclarativeReachability.GetBooleanConstant(
+                    conditionalExpression.Condition, semanticModel, cancellationToken) is { } choice)
+            {
+                return ResolveDeclarativeExpression(
+                    choice ? conditionalExpression.WhenTrue : conditionalExpression.WhenFalse,
+                    declarativeResultType, localInitializers, dslLocals, dslConditionPlaceholders,
+                    semanticModel, cancellationToken, resolvingLocals);
+            }
+
             var whenTrue = ResolveDeclarativeExpression(
                 conditionalExpression.WhenTrue,
                 declarativeResultType,
@@ -2446,6 +2457,18 @@ internal static class DeclarativeControlFlowPlanner
         if (unwrapped is
             ConditionalExpressionSyntax conditionalExpression)
         {
+            if (DeclarativeReachability.GetBooleanConstant(
+                    conditionalExpression.Condition, semanticModel, cancellationToken) is { } choice &&
+                (forceConditional || DeclarativeIntrinsic.Contains(
+                    choice ? conditionalExpression.WhenFalse : conditionalExpression.WhenTrue,
+                    semanticModel, cancellationToken)))
+            {
+                return ResolveMemberValue(
+                    choice ? conditionalExpression.WhenTrue : conditionalExpression.WhenFalse,
+                    localInitializers, dslLocals, dslConditionPlaceholders,
+                    semanticModel, cancellationToken, resolvingLocals, forceConditional);
+            }
+
             var whenTrue = ResolveMemberValue(
                 conditionalExpression.WhenTrue,
                 localInitializers,

@@ -367,7 +367,7 @@ internal static class BasicMembersMappingPlanner
 
             if (resultParameter is not null &&
                 FindResultDependentPathOrigin(
-                    controlFlow.Root,
+                    controlFlow,
                     leaf,
                     resultParameter,
                     configured.Expression.SemanticModel,
@@ -1954,13 +1954,24 @@ internal static class BasicMembersMappingPlanner
     }
 
     private static SyntaxNode? FindResultDependentPathOrigin(
-        DeclarativeControlFlowSyntaxNode root,
+        DeclarativeControlFlowProgram program,
         DeclarativeLeafSyntaxNode target,
         IParameterSymbol resultParameter,
         SemanticModel semanticModel,
         IReadOnlyDictionary<ISymbol, ExpressionSyntax> localInitializers,
         CancellationToken cancellationToken)
     {
+        // DSL locals refer to a selector by its generated name. Query Roslyn
+        // about the original expression, which still belongs to the source tree.
+        ExpressionSyntax OriginalSelector(ExpressionSyntax expression) =>
+            expression is IdentifierNameSyntax identifier &&
+            expression.SyntaxTree != semanticModel.SyntaxTree &&
+            program.RuntimeLocals.FirstOrDefault(local =>
+                local.IsDslSelector && local.PlaceholderName == identifier.Identifier.ValueText)
+                is { Initializer: { } initializer }
+                ? initializer
+                : expression;
+
         bool TryFind(
             DeclarativeControlFlowSyntaxNode node,
             SyntaxNode? inheritedDependency,
@@ -1990,7 +2001,7 @@ internal static class BasicMembersMappingPlanner
                 {
                     var conditionDependency = inheritedDependency ??
                         FindResultDependencyOrigin(
-                            conditional.Condition,
+                            OriginalSelector(conditional.Condition),
                             resultParameter,
                             semanticModel,
                             localInitializers,
@@ -2010,7 +2021,7 @@ internal static class BasicMembersMappingPlanner
                 {
                     var switchDependency = inheritedDependency ??
                         FindResultDependencyOrigin(
-                            switchNode.GoverningExpression,
+                            OriginalSelector(switchNode.GoverningExpression),
                             resultParameter,
                             semanticModel,
                             localInitializers,
@@ -2069,7 +2080,7 @@ internal static class BasicMembersMappingPlanner
             }
         }
 
-        return TryFind(root, inheritedDependency: null, out var dependency)
+        return TryFind(program.Root, inheritedDependency: null, out var dependency)
             ? dependency
             : null;
     }
