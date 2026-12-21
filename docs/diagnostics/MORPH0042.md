@@ -24,6 +24,12 @@ the destination in time. The diagnostic points to the ignored member and
 the earlier Update. Reusing an existing destination needs no constructor
 and can still run the statements in their original order.
 
+Two rules can also depend on the same local. For example, in
+`new() { Ok = int.TryParse(s.Text, out n), Value = n }`, a constructor
+that takes `value` from the second rule would read `n` before parsing.
+The diagnostic points to both rules whenever construction would reverse
+an `out` write and a read. Reusing the destination preserves their order.
+
 ## Fix
 
 Initialize creation-only members inside the runtime factory and remove their
@@ -41,6 +47,12 @@ before the call. If both branches need the call, read the condition into
 a local `bool` before Update and test that variable afterward. The call
 must leave the flag unchanged. An explicit constructor argument also works
 when the argument should be supplied on both branches.
+
+For the parsing example, move the call before the return in `Members`.
+Use `var ok = int.TryParse(s.Text, out n);` with the existing local, or
+`out var n` to declare it in the call. Then use
+`return new() { Ok = ok, Value = n };`. Both rules now have their values
+before construction.
 
 See [factory result rules](../api/construct-using.md#factory-result) for the
 member operations allowed after a runtime callback.

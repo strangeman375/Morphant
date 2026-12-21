@@ -73,10 +73,13 @@ See [current limitations](docs/limitations.md) for features not yet included.
   even when followed by generated configuration methods. Empty `IncludeMembers`
   selectors and discards of unrelated nested paths are diagnosed.
 - Declarative mappings support `out` arguments targeting a local or a discard.
-  Conditions and member validation account for reassigned locals. `Resolve`
-  recognizes a successful `previous.TryGetValue` on the selected branch even
-  when the variable was declared earlier. Casts of `null` and `default` in
-  local initializers no longer cause `MORPH0057`.
+  Conditions and member validation account for reassigned locals.
+  [MORPH0042](docs/diagnostics/MORPH0042.md) flags constructor arguments
+  that would reverse a read and an `out` write to the same local in separate
+  member rules. Move the shared calculation before `return` in `Members`.
+  `Resolve` recognizes a successful `previous.TryGetValue` on the selected
+  branch even when the variable was declared earlier. Casts of `null` and
+  `default` in local initializers no longer cause `MORPH0057`.
 - Declarative mappings support complete boolean switches and constant branches.
   Local rule selectors work with `result`. Unsupported captures in LINQ queries, indirect
   `ByConvention()` arguments and methods returning member rules now report

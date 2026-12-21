@@ -87,6 +87,11 @@ An explicit member value or `Auto()` still applies after an explicit
 constructor argument. Ignoring just the argument leaves member mapping
 independent. Reuse skips construction and preserves ignored members.
 
+If one rule writes to a local through `out` and another reads it, using
+a rule as a constructor argument must preserve their order. Otherwise
+Morphant reports [MORPH0042](../diagnostics/MORPH0042.md) for the affected
+operations. Move the shared calculation before the `return` in `Members`.
+
 See [nested operation selection](../nested-mapping.md#how-map-chooses-an-operation)
 when a constructor or factory supplies a child used by a nested mapping.
 
