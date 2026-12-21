@@ -71,6 +71,17 @@ internal sealed class ConstructorOutDependencyTests
         Assert.That(result.EffectiveDiagnostics, Is.Empty);
     }
 
+    [TestCase("var")]
+    [TestCase("int")]
+    public void Keeps_the_out_declaration_with_a_call_before_the_initializer(string type)
+    {
+        var source = Consumer(Ordinary, "", "Ok = ok, Value = parsed")
+            .Replace("int n = 0;", $"var ok = int.TryParse(s.Text, out {type} parsed);");
+        var result = MemberDiagnosticsGeneratorTest.Run(source);
+        Assert.That(result.CompilerWarningsAndErrors, Is.Empty);
+        Assert.That(result.EffectiveDiagnostics, Is.Empty);
+    }
+
     [TestCase("", "Ok = c.Operation == MappingOperation.Create && int.TryParse(s.Text, out n), Value = n",
         "Create")]
     [TestCase("", "Ok = int.TryParse(s.Text, out n), Value = c.Operation == MappingOperation.Update ? n : 7",

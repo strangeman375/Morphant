@@ -275,9 +275,10 @@ internal static class DeclarativeDependencyExpressionBuilder
                      .OfType<ExpressionSyntax>())
         {
             cancellationToken.ThrowIfCancellationRequested();
-            // Initializers occupy a required syntax slot. Their implicit Add
-            // operations are not independently replaceable value expressions.
-            if (expression is InitializerExpressionSyntax) continue;
+            // Neither an initializer nor an out declaration is a standalone
+            // value. Keep the declaration in its argument so a later rename
+            // sees the declared identifier together with the invocation.
+            if (expression is InitializerExpressionSyntax or DeclarationExpressionSyntax) continue;
             var operation = semanticModel.GetOperation(
                 expression,
                 cancellationToken);
