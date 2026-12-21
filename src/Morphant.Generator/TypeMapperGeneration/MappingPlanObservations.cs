@@ -276,7 +276,8 @@ internal sealed record MemberRuleObservation(
     SyntaxNode? ResultDependencyOrigin = null,
     INamedTypeSymbol? SourceMapper = null,
     ITypeSymbol? TargetType = null,
-    ImmutableArray<ISymbol> SourcePathMembers = default);
+    ImmutableArray<ISymbol> SourcePathMembers = default,
+    ImmutableArray<MemberOutDependency> OutDependencies = default);
 
 internal sealed record MemberPlanningObservation(
     ImmutableArray<ISymbol> SupportedSourceMembers,

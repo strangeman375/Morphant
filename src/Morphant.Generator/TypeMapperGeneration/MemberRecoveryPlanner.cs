@@ -263,6 +263,16 @@ internal static class MemberRecoveryPlanner
             return true;
         }
 
+        if (!existingDestination && mapping.CreateConstructor is { } constructor &&
+            MemberOutDependency.FindConflicts(plan.Observation, constructor).FirstOrDefault() is
+                { Rule: { } rule, Local: { } local })
+        {
+            failure = BuildFailure(
+                mapping, rule.SourceMapper, MappingFailureReason.MemberLifecycleInvalid,
+                MemberLifecycleMessage, rule.OriginNode!, paths) with { OffendingSymbol = local };
+            return true;
+        }
+
         if (!existingDestination &&
             mapping.CreateTupleReconstruction is null &&
             BclTupleShapePolicy.TryCreate(
@@ -412,6 +422,7 @@ internal static class MemberRecoveryPlanner
     {
         return plan.Failure is not null ||
                plan.Observation.Rules.Any(static rule =>
+                !rule.OutDependencies.IsDefaultOrEmpty ||
                    rule.InvalidReason != MemberRuleInvalidReason.None ||
                    rule.InvalidReason == MemberRuleInvalidReason.None &&
                    rule.Origin is not

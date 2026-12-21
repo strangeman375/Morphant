@@ -911,6 +911,7 @@ internal static class BasicMembersMappingPlanner
                 ? member with { WarningOrigin = origin }
                 : member).ToImmutableArray();
 
+        MemberOutDependency.Collect(observedRules, semanticModel, cancellationToken);
         var immutableCreate = WithWarningOrigins(create);
         var invalidMembers = observedRules
             .Where(static rule =>

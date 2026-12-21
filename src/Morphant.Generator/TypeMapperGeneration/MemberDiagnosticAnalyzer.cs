@@ -260,7 +260,9 @@ internal static class MemberDiagnosticAnalyzer
 
         var pathFailure = existingDestination
             ? mapping.UpdateFailure
-            : mapping.CreateFailure;
+            : paths == MappingExecutionPathSet.UpdateWithPrevious
+                ? mapping.UpdateFailure ?? mapping.CreateFailure
+                : mapping.CreateFailure;
 
         if (pathFailure is { } failure &&
             IsPriorFailure(mapping, failure))
@@ -564,6 +566,25 @@ internal static class MemberDiagnosticAnalyzer
 
         if (failure.Reason == MappingFailureReason.MemberLifecycleInvalid)
         {
+            if (failure.OffendingSymbol is ILocalSymbol && mapping.CreateConstructor is { } selected)
+            {
+                foreach (var (rule, earlier, local) in MemberOutDependency.FindConflicts(observation, selected))
+                {
+                    var primary = (rule.DesignatorNode ?? rule.OriginNode!).GetLocation();
+                    var additional = ImmutableArray.CreateBuilder<Location>();
+                    AddDistinct(additional, (earlier.DesignatorNode ?? earlier.OriginNode!).GetLocation(), primary);
+                    AddImportLocation(additional, context.Pair, rule, primary, cancellationToken);
+                    result.Add(CreateCandidate(
+                        MemberDiagnosticKind.UnavailableLifecycle, context, mapping,
+                        rule.SourceMapper, rule.DestinationMember, primary, additional.ToImmutable(),
+                        "out-order:" + local.Name + ":" + earlier.DestinationMember.Name,
+                        $"using this rule as a constructor argument reverses the read and 'out' write " +
+                        $"of local '{local.Name}' across this rule and '{earlier.DestinationMember.Name}'",
+                        paths, rule.OriginNode));
+                }
+                return;
+            }
+
             AddResultDependentLifecycleCandidates(
                 context,
                 mapping,
