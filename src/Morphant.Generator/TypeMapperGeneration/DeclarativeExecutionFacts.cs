@@ -183,10 +183,12 @@ internal sealed class DeclarativeExecutionFacts(
             localInitializers is not null && localInitializers.TryGetValue(symbol, out var initializer) &&
             !semanticModel.GetConstantValue(initializer, cancellationToken).HasValue && visiting.Add(symbol))
         {
-            // Follow aliases of operation facts. A constant initializer does not make an ordinary local a constant.
+            // An out or ref argument can replace the original operation fact.
+            // Check the declaring lambda even if the read is inside a nested delegate.
             var known = TryConstant(initializer, visiting, out value);
             visiting.Remove(symbol);
-            return known;
+            return known && StructuredPreviousValuePolicy.IsUnchanged(
+                symbol, initializer, semanticModel, cancellationToken);
         }
         if (forCoverage && previousParameter is not null && hasPrevious is { } present &&
             expression is InvocationExpressionSyntax invocation && invocation.SyntaxTree == semanticModel.SyntaxTree &&

@@ -288,7 +288,7 @@ internal static class StructuredPreviousValuePolicy
         }
     }
 
-    private static bool IsUnchanged(
+    public static bool IsUnchanged(
         ILocalSymbol local,
         ExpressionSyntax use,
         SemanticModel semanticModel,

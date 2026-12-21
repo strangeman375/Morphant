@@ -9,6 +9,8 @@ internal sealed class ReachableMemberTests
     [TestCase("if (source.Name == \"skip\") return new(); return new() { Name = Ignore() };")]
     [TestCase("if (source.Name == \"skip\") return new() { Name = Ignore() }; return new();")]
     [TestCase("if (source.Name == \"skip\" && previous.HasValue) return new(); return new() { Name = Auto() };")]
+    [TestCase("var enabled = previous.HasValue; var parsed = bool.TryParse(\"true\", out enabled); if (enabled) return new() { Name = source.Name }; return new();")]
+    [TestCase("var enabled = previous.HasValue; var parsed = bool.TryParse(\"true\", out enabled); var selected = enabled; return new() { Name = selected ? source.Name : \"default\" };")]
     public void All_reachable_rules_count_including_branches_with_identical_runtime_actions(string body)
     {
         var result = MappingCompletenessDiagnosticsGeneratorTest.Run(MembersSource(body, "Create"));

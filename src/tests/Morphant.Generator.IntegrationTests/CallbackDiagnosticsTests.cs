@@ -38,6 +38,13 @@ internal sealed class CallbackDiagnosticsTests
     }
 
     [Test]
+    public void Reads_the_out_value_after_reassigning_previous_and_operation_flags()
+    {
+        global::Morphant.Generator.IntegrationTests.CSharp9.Scenarios
+            .DeclarativeBranches.Scenario.VerifyReassignedLocals();
+    }
+
+    [Test]
     public async Task Editorconfig_overrides_all_callback_diagnostics()
     {
         using var workspace = new ConsumerBuildWorkspace();

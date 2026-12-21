@@ -36,6 +36,12 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.DeclarativeBranc
     public sealed record ChildSource(int Value);
     public sealed record ChildDestination(int Value);
 
+    public sealed class Parsed
+    {
+        public int Flag { get; set; }
+        public int Operation { get; set; }
+    }
+
     public sealed class WithRules
     {
         public ChildDestination? Child { get; set; }
@@ -54,6 +60,21 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.DeclarativeBranc
             var unavailable = Environment.TickCount;
 
             builder.Map<ChildSource, ChildDestination>();
+            builder.Map<Source, Parsed>()
+                .Members((source, previous, result, context) =>
+                {
+                    var enabled = previous.HasValue;
+                    var parsed = bool.TryParse(source.Text, out enabled);
+                    var selected = enabled;
+                    var operation = context.Operation;
+                    var recognized = Enum.TryParse(source.Text, out operation);
+                    return new()
+                    {
+                        Flag = parsed ? (selected ? 10 : 22) : -1,
+                        Operation = recognized ? (operation == MappingOperation.Create ? 1 : 2) : -1
+                    };
+                });
+
             builder.Map<Source, WithRules>()
                 .Members((source, previous, result) =>
                 {
@@ -121,6 +142,26 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.DeclarativeBranc
 
     public static class Scenario
     {
+        public static void VerifyReassignedLocals()
+        {
+            ITypeMapper<Source, Parsed> mapper = new TestMapper();
+            foreach (var (text, flag, operation) in new[]
+                     {
+                         ("true", 10, -1), ("false", 22, -1),
+                         ("Create", -1, 1), ("Update", -1, 2)
+                     })
+            {
+                var input = new Source(false, text);
+                var created = mapper.Create(input);
+                var destination = new Parsed();
+                var updated = mapper.Update(input, destination);
+                if (!ReferenceEquals(destination, updated) ||
+                    created.Flag != flag || updated.Flag != flag ||
+                    created.Operation != operation || updated.Operation != operation)
+                    throw new InvalidOperationException($"Mapping ignored the out value for '{text}'.");
+            }
+        }
+
         public static void Verify()
         {
             var mapper = new TestMapper();
