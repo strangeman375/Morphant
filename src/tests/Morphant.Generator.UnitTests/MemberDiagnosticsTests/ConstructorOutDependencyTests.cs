@@ -8,6 +8,7 @@ internal sealed class ConstructorOutDependencyTests
     private const string Ordinary = "int value";
 
     [TestCase(Ordinary, "", ParseFirst, "Value", "Ok")]
+    [TestCase(Ordinary, "", "Ok = int.TryParse(s.Text, out ((n))), Value = n", "Value", "Ok")]
     [TestCase(Ordinary, ".Construct(s => new(Auto()))", ParseFirst, "Value", "Ok")]
     [TestCase(Ordinary, ".Construct(s => new(ByConvention()))", ParseFirst, "Value", "Ok")]
     [TestCase("int value, bool ok", "", ParseFirst, "Value", "Ok")]
@@ -62,11 +63,22 @@ internal sealed class ConstructorOutDependencyTests
     }
 
     [TestCase("Ok = p.HasValue && int.TryParse(s.Text, out n), Value = n")]
+    [TestCase("Ok = p.HasValue && int.TryParse(s.Text, out (n)), Value = n")]
     [TestCase("Ok = int.TryParse(s.Text, out n), Value = p.HasValue ? n : 7")]
     [TestCase("Ok = int.TryParse(s.Text, out n), Value = p.HasValue switch { true => n, _ => 7 }")]
     public void Keeps_accesses_that_can_only_coincide_on_reuse(string rules)
     {
         var result = MemberDiagnosticsGeneratorTest.Run(Consumer(Ordinary, "", rules, "(s, p)"));
+        Assert.That(result.CompilerWarningsAndErrors, Is.Empty);
+        Assert.That(result.EffectiveDiagnostics, Is.Empty);
+    }
+
+    [Test]
+    public void Keeps_a_value_saved_before_the_rules()
+    {
+        var source = Consumer(Ordinary, "", "Ok = int.TryParse(s.Text, out n), Value = before",
+            declaration: "int n = 0; var before = n;");
+        var result = MemberDiagnosticsGeneratorTest.Run(source);
         Assert.That(result.CompilerWarningsAndErrors, Is.Empty);
         Assert.That(result.EffectiveDiagnostics, Is.Empty);
     }

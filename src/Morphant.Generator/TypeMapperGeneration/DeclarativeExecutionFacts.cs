@@ -77,17 +77,20 @@ internal sealed class DeclarativeExecutionFacts(
                 binary.Kind() is SyntaxKind.LogicalAndExpression or SyntaxKind.LogicalOrExpression &&
                 TryBoolean(binary.Left, out var left))
                 return (binary.IsKind(SyntaxKind.LogicalAndExpression) ? left : !left) && Visit(binary.Right);
-            if (viaOut && node is DeclarationExpressionSyntax
-                { Designation: SingleVariableDesignationSyntax declaration } &&
-                declaration.SyntaxTree == semanticModel.SyntaxTree)
-                return SymbolEqualityComparer.Default.Equals(
-                    semanticModel.GetDeclaredSymbol(declaration, cancellationToken), target);
-            if (node is IdentifierNameSyntax identifier && identifier.SyntaxTree == semanticModel.SyntaxTree)
+            if (target is ILocalSymbol && node is ArgumentSyntax argument &&
+                argument.RefKindKeyword.IsKind(SyntaxKind.OutKeyword))
+            {
+                if (!viaOut || argument.SyntaxTree != semanticModel.SyntaxTree) return false;
+                var written = argument.Expression is DeclarationExpressionSyntax
+                    { Designation: SingleVariableDesignationSyntax declaration }
+                    ? semanticModel.GetDeclaredSymbol(declaration, cancellationToken)
+                    : semanticModel.GetSymbolInfo(argument.Expression, cancellationToken).Symbol;
+                return SymbolEqualityComparer.Default.Equals(written, target);
+            }
+            if (!viaOut && node is IdentifierNameSyntax identifier && identifier.SyntaxTree == semanticModel.SyntaxTree)
             {
                 var symbol = semanticModel.GetSymbolInfo(identifier).Symbol;
-                if (SymbolEqualityComparer.Default.Equals(symbol, target))
-                    return target is not ILocalSymbol ||
-                        viaOut == (identifier.Parent is ArgumentSyntax { RefKindKeyword.RawKind: (int)SyntaxKind.OutKeyword });
+                if (SymbolEqualityComparer.Default.Equals(symbol, target)) return true;
                 // A local initializer runs before the rules. Only parameter
                 // dependencies propagate through its value.
                 if (target is IParameterSymbol && symbol is not null && localInitializers is not null &&

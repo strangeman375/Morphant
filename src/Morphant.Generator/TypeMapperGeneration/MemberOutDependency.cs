@@ -22,7 +22,7 @@ internal readonly record struct MemberOutDependency(
                     { Parent: InitializerExpressionSyntax initializer } writer)
                 continue;
 
-            var name = argument.Expression switch
+            var name = DeclarativeIntrinsic.UnwrapTransparentSyntax(argument.Expression) switch
             {
                 IdentifierNameSyntax local => local.Identifier.ValueText,
                 DeclarationExpressionSyntax { Designation: SingleVariableDesignationSyntax variable } =>
