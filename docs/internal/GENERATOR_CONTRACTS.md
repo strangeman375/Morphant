@@ -332,6 +332,10 @@ each callback and the boundary between mapping rules and C# expressions.
 - Automatic constructor arguments may share a member rule and its value.
   Explicit `Members.Auto()` remains a separate operation after an explicit
   constructor value; an unmentioned automatic member must not overwrite it.
+- If using a member rule as a constructor argument reverses a read and
+  an `out` write to the same local in different rules, report `MORPH0042`
+  on the affected construction paths. Keep reuse and order-preserving
+  branches executable. Do not move other rules ahead of construction.
 - Evaluate the locals and conditions that select a `Construct` or `Resolve`
   branch before the `Members` conditions that determine its arguments.
   A `result` read or standalone nested Update requires a destination only
