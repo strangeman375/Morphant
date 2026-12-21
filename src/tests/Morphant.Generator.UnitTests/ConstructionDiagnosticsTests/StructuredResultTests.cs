@@ -24,6 +24,8 @@ internal sealed class StructuredResultTests
     [TestCase("Resolve", "return new Destination(source.Id) { Id = 3 };", "new Destination(source.Id) { Id = 3 }")]
     [TestCase("Resolve", "return previous.HasValue ? previous.Value : new(source.Id);", "new(source.Id)")]
     [TestCase("Resolve", "Destination? d = source.Cached; if (source.Id > 0 || previous.TryGetValue(out d)) return d!; return new(source.Id);", "d!")]
+    [TestCase("Resolve", "Destination? d = source.Cached; if (source.Id > 0 && !previous.TryGetValue(out d)) return new(source.Id); return d!;", "d!")]
+    [TestCase("Resolve", "Destination? d = source.Cached; return source.Id > 0 || previous.TryGetValue(out d) ? d! : throw new System.Exception();", "d!")]
     [TestCase("Resolve", "Destination? d = source.Cached; if (previous.TryGetValue(out d) && source.TryGetValue(out d)) return d; return new(source.Id);", "d")]
     public void Rejects_arbitrary_destinations_with_actionable_diagnostic(
         string method, string body, string offendingExpression)
@@ -66,6 +68,12 @@ internal sealed class StructuredResultTests
     [TestCase("Destination? current = null; if (!previous.TryGetValue(out current)) return new(source.Id); return current;")]
     [TestCase("Destination? current = null; if (previous.TryGetValue(out current) && current.Id == source.Id) return current; return new(source.Id);")]
     [TestCase("Destination? current = null; var found = previous.TryGetValue(out current); if (found) return current!; return new(source.Id);")]
+    [TestCase("Destination? d = null; if (source.Id > 0 && previous.TryGetValue(out d)) return d; return new(source.Id);")]
+    [TestCase("Destination? d = null; if (source.Id <= 0 || !previous.TryGetValue(out d)) return new(source.Id); return d;")]
+    [TestCase("Destination? d = null; var found = source.Id > 0 && previous.TryGetValue(out d); if (found) return d!; return new(source.Id);")]
+    [TestCase("Destination? d = null; return previous.TryGetValue(out d) ? d : throw new System.Exception();")]
+    [TestCase("Destination? d = null; switch (previous.TryGetValue(out d)) { case true: return d!; case false: return new(source.Id); }")]
+    [TestCase("Destination? d = null; return previous.TryGetValue(out d) switch { true => d!, false => throw new System.Exception() };")]
     public void Accepts_only_available_previous_values_and_unchanged_aliases(string body)
     {
         var result = Run("Resolve", body);

@@ -242,10 +242,27 @@ internal static class StructuredPreviousValuePolicy
     {
         // A predeclared variable may still contain its initial value. Only a
         // check that must have executed before this use establishes its origin.
-        foreach (var statement in use.Ancestors().OfType<StatementSyntax>())
+        foreach (var ancestor in use.Ancestors())
         {
+            if (ancestor is ConditionalExpressionSyntax choice &&
+                choice.Condition.Span.End <= use.SpanStart &&
+                Binds(choice.Condition, choice.WhenTrue.Span.Contains(use.Span)))
+                return true;
+
+            if (ancestor is SwitchExpressionSyntax selection &&
+                selection.GoverningExpression.Span.End <= use.SpanStart && Binds(selection.GoverningExpression))
+                return true;
+
+            if (ancestor is not StatementSyntax statement)
+                continue;
+
             if (statement is IfStatementSyntax guard &&
-                guard.Condition.Span.End <= use.SpanStart && Binds(guard.Condition))
+                guard.Condition.Span.End <= use.SpanStart &&
+                Binds(guard.Condition, guard.Statement.Span.Contains(use.Span)))
+                return true;
+
+            if (statement is SwitchStatementSyntax @switch &&
+                @switch.Expression.Span.End <= use.SpanStart && Binds(@switch.Expression))
                 return true;
 
             if (statement.Parent is not BlockSyntax block)
@@ -254,7 +271,7 @@ internal static class StructuredPreviousValuePolicy
             foreach (var earlier in block.Statements)
             {
                 if (earlier == statement) break;
-                if (earlier is IfStatementSyntax branch && Binds(branch.Condition) ||
+                if (earlier is IfStatementSyntax branch && Binds(branch.Condition, ContinuingOutcome(branch)) ||
                     earlier is LocalDeclarationStatementSyntax declaration &&
                     declaration.Declaration.Variables.Any(variable =>
                         variable.Initializer is { } initializer && Binds(initializer.Value)))
@@ -264,18 +281,38 @@ internal static class StructuredPreviousValuePolicy
 
         return false;
 
-        bool Binds(ExpressionSyntax expression)
+        bool? ContinuingOutcome(IfStatementSyntax branch)
+        {
+            if (Ends(branch.Statement)) return false;
+            if (branch.Else is { } alternative && Ends(alternative.Statement)) return true;
+            return null;
+        }
+
+        bool Ends(StatementSyntax branch) =>
+            semanticModel.AnalyzeControlFlow(branch) is { Succeeded: true, EndPointIsReachable: false };
+
+        bool Binds(ExpressionSyntax expression, bool? outcome = null)
         {
             expression = Unwrap(expression);
+            if (expression is IdentifierNameSyntax && outcome is not null &&
+                TryGetBooleanInitializer(expression, semanticModel, cancellationToken, out var initializer))
+                return Binds(initializer, outcome);
+
             if (expression is PrefixUnaryExpressionSyntax prefix &&
                 prefix.IsKind(SyntaxKind.LogicalNotExpression) &&
                 KnownPreviousGuard.IsBuiltInLogic(prefix, semanticModel, cancellationToken))
-                return Binds(prefix.Operand);
+                return Binds(prefix.Operand, !outcome);
             if (expression is BinaryExpressionSyntax binary &&
                 (binary.IsKind(SyntaxKind.LogicalAndExpression) ||
                  binary.IsKind(SyntaxKind.LogicalOrExpression)) &&
                 KnownPreviousGuard.IsBuiltInLogic(binary, semanticModel, cancellationToken))
-                return Binds(binary.Left);
+            {
+                // Both operands ran for a true && or a false ||. Otherwise
+                // only the left operand is certain to have been evaluated.
+                return outcome == binary.IsKind(SyntaxKind.LogicalAndExpression)
+                    ? Binds(binary.Left, outcome) || Binds(binary.Right, outcome)
+                    : Binds(binary.Left);
+            }
 
             if (expression is not InvocationExpressionSyntax invocation ||
                 !IsTryGetValue(invocation, previous, semanticModel, cancellationToken))
