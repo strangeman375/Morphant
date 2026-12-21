@@ -3,20 +3,20 @@
 
 |||
 |:---|:---|
-| Generated on: | 12/20/2026 - 11:46:10 |
-| Coverage date: | 12/20/2026 - 11:31:06 - 12/20/2026 - 11:46:04 |
+| Generated on: | 12/21/2026 - 06:08:58 |
+| Coverage date: | 12/21/2026 - 05:58:43 - 12/21/2026 - 06:08:55 |
 | Parser: | MultiReport (2x Cobertura) |
 | Assemblies: | 3 |
 | Classes: | 402 |
 | Files: | 223 |
-| **Line coverage:** | 91.6% (41392 of 45145) |
-| Covered lines: | 41392 |
-| Uncovered lines: | 3753 |
-| Coverable lines: | 45145 |
-| Total lines: | 75928 |
-| **Branch coverage:** | 80.6% (17135 of 21258) |
-| Covered branches: | 17135 |
-| Total branches: | 21258 |
+| **Line coverage:** | 91.7% (41411 of 45154) |
+| Covered lines: | 41411 |
+| Uncovered lines: | 3743 |
+| Coverable lines: | 45154 |
+| Total lines: | 75968 |
+| **Branch coverage:** | 80.6% (17167 of 21284) |
+| Covered branches: | 17167 |
+| Total branches: | 21284 |
 | **Method coverage:** | [Feature is only available for sponsors](https://reportgenerator.io/pro) |
 
 </details>
@@ -250,7 +250,7 @@
 |Morphant.Generator.TypeMapperGeneration.BasicMembersMappingPlanner|90.7%|74.4%|
 |Morphant.Generator.TypeMapperGeneration.BasicMembersMappingResult|100%||
 |Morphant.Generator.TypeMapperGeneration.BclTupleMappingPlanner|92.8%|79.8%|
-|Morphant.Generator.TypeMapperGeneration.CallbackDiagnosticAnalyzer|86.4%|80.5%|
+|Morphant.Generator.TypeMapperGeneration.CallbackDiagnosticAnalyzer|86.9%|80.8%|
 |Morphant.Generator.TypeMapperGeneration.CallbackDiagnosticCandidate|81.8%||
 |Morphant.Generator.TypeMapperGeneration.CallbackDiagnosticDescriptors|100%||
 |Morphant.Generator.TypeMapperGeneration.CallbackDiagnosticPipeline|75%|50%|
@@ -298,7 +298,7 @@
 |Morphant.Generator.TypeMapperGeneration.DeclarativeDependencyExpressionBuil<br/>der|94.5%|89%|
 |Morphant.Generator.TypeMapperGeneration.DeclarativeDependencyGraphOptimizer|94.7%|86.9%|
 |Morphant.Generator.TypeMapperGeneration.DeclarativeEvaluationSyntaxNode|100%||
-|Morphant.Generator.TypeMapperGeneration.DeclarativeExecutionFacts|90.6%|86.8%|
+|Morphant.Generator.TypeMapperGeneration.DeclarativeExecutionFacts|90.6%|86.9%|
 |Morphant.Generator.TypeMapperGeneration.DeclarativeIntrinsic|81.2%|73.5%|
 |Morphant.Generator.TypeMapperGeneration.DeclarativeLeafSyntaxNode|100%||
 |Morphant.Generator.TypeMapperGeneration.DeclarativeLocalDeclarationsSyntaxN<br/>ode|100%||
@@ -394,9 +394,9 @@
 |Morphant.Generator.TypeMapperGeneration.StructuredConstructorCandidatePlann<br/>ingResult|100%||
 |Morphant.Generator.TypeMapperGeneration.StructuredConstructorParameterRule|100%||
 |Morphant.Generator.TypeMapperGeneration.StructuredObjectArgument|100%||
-|Morphant.Generator.TypeMapperGeneration.StructuredPreviousValuePolicy|98.5%|92.2%|
+|Morphant.Generator.TypeMapperGeneration.StructuredPreviousValuePolicy|98.5%|93.1%|
 |Morphant.Generator.TypeMapperGeneration.StructuredTerminalObservation|100%||
-|Morphant.Generator.TypeMapperGeneration.SupportingLocalLowerer|87.6%|70%|
+|Morphant.Generator.TypeMapperGeneration.SupportingLocalLowerer|89.6%|72.3%|
 |Morphant.Generator.TypeMapperGeneration.TransferableLambdaSyntax|0%|0%|
 |Morphant.Generator.TypeMapperGeneration.TransferredCodePolicy|94.6%|75.8%|
 |Morphant.Generator.TypeMapperGeneration.TransferredCodeWarnings|97.4%|85%|
@@ -448,4 +448,4 @@
 
 ---
 
-Full HTML report: download the **coverage** artifact from [CI run #998](https://github.com/strangeman375/Morphant/actions/runs/50618634672).
+Full HTML report: download the **coverage** artifact from [CI run #1003](https://github.com/strangeman375/Morphant/actions/runs/50738530962).
