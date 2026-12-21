@@ -72,9 +72,13 @@ See [current limitations](docs/limitations.md) for features not yet included.
 - Conditional registrations now report [`MORPH0017`](docs/diagnostics/MORPH0017.md)
   even when followed by generated configuration methods. Empty `IncludeMembers`
   selectors and discards of unrelated nested paths are diagnosed.
-- Declarative mappings support complete boolean switches, constant branches
-  and `out` arguments targeting a local or a discard. Local rule selectors
-  work with `result`. Unsupported captures in LINQ queries, indirect
+- Declarative mappings support `out` arguments targeting a local or a discard.
+  Conditions and member validation account for reassigned locals. `Resolve`
+  recognizes a successful `previous.TryGetValue` on the selected branch even
+  when the variable was declared earlier. Casts of `null` and `default` in
+  local initializers no longer cause `MORPH0057`.
+- Declarative mappings support complete boolean switches and constant branches.
+  Local rule selectors work with `result`. Unsupported captures in LINQ queries, indirect
   `ByConvention()` arguments and methods returning member rules now report
   diagnostics.
 - [`Members` can throw](docs/api/members.md#throwing-an-exception) even
