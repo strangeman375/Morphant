@@ -1635,6 +1635,12 @@ internal static class DeclarativeControlFlowLowerer
             yield break;
         }
 
+        // A failed construction still carries its arguments for diagnostics.
+        // None of those expressions consumes a local in the throwing branch.
+        if (leaf.CreateFailure is { Reason: MappingFailureReason.MemberLifecycleInvalid } ||
+            leaf.UpdateFailure is { Reason: MappingFailureReason.MemberLifecycleInvalid })
+            yield break;
+
         if (leaf.CreateDirectExpression is { } createDirect)
         {
             yield return createDirect;

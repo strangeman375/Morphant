@@ -1,0 +1,89 @@
+namespace Morphant.Generator.UnitTests.MemberDiagnosticsTests;
+
+[TestFixture]
+internal sealed class ConstructorOutDependencyTests
+{
+    private const string ParseFirst = "Ok = int.TryParse(s.Text, out n), Value = n";
+    private const string ReadFirst = "Value = n, Ok = int.TryParse(s.Text, out n)";
+    private const string Ordinary = "int value";
+
+    [TestCase(Ordinary, "", ParseFirst, "Value", "Ok")]
+    [TestCase(Ordinary, ".Construct(s => new(Auto()))", ParseFirst, "Value", "Ok")]
+    [TestCase(Ordinary, ".Construct(s => new(ByConvention()))", ParseFirst, "Value", "Ok")]
+    [TestCase("int value, bool ok", "", ParseFirst, "Value", "Ok")]
+    [TestCase("bool ok", "", ReadFirst, "Ok", "Value")]
+    [TestCase("bool ok, int value", "", ReadFirst, "Ok", "Value")]
+    public void Reports_the_moved_rule_and_the_rule_it_crosses(
+        string parameters, string policy, string rules, string moved, string other)
+    {
+        var result = MemberDiagnosticsGeneratorTest.Run(Consumer(parameters, policy, rules));
+        Assert.That(result.CompilerWarningsAndErrors, Is.Empty);
+        Assert.That(result.EffectiveDiagnostics.Select(d => d.Id), Is.EqualTo(new[] { "MORPH0042" }));
+        var diagnostic = result.MemberDiagnostics.Single();
+        Assert.Multiple(() =>
+        {
+            Assert.That(MemberDiagnosticsGeneratorTest.SourceText(diagnostic.Location), Is.EqualTo(moved));
+            Assert.That(diagnostic.AdditionalLocations.Select(MemberDiagnosticsGeneratorTest.SourceText),
+                Is.EqualTo(new[] { other }));
+            Assert.That(diagnostic.GetMessage(), Is.EqualTo(
+                $"Rule for destination member '{moved}' cannot be applied in mapping 'Source -> Destination': " +
+                $"the constructor would evaluate this rule before '{other}', reversing the read and 'out' write " +
+                "to local 'n'. Affected cases: Create; Update without an existing destination."));
+        });
+    }
+
+    [TestCase(".Resolve((s, p) => p.HasValue ? new(Auto()) : new(1))", "Update with an existing destination")]
+    [TestCase(".Resolve((s, p) => new(Auto()))", "Create; Update without an existing destination; Update with an existing destination")]
+    [TestCase(".Resolve((s, p) => { if (p.HasValue) return p.Value; return new(Auto()); })", "Create; Update without an existing destination")]
+    [TestCase(".NullDestinationHandling(NullDestinationHandling.Throw)", "Create")]
+    public void Reports_only_affected_constructions(string policy, string cases)
+    {
+        var result = MemberDiagnosticsGeneratorTest.Run(Consumer(Ordinary, policy, ParseFirst));
+        Assert.That(result.CompilerWarningsAndErrors, Is.Empty);
+        Assert.That(result.EffectiveDiagnostics.Select(d => d.Id), Is.EqualTo(new[] { "MORPH0042" }));
+        Assert.That(result.MemberDiagnostics.Single().GetMessage(), Does.EndWith($"Affected cases: {cases}."));
+    }
+
+    [TestCase(Ordinary, "", ReadFirst)]
+    [TestCase("bool ok, int value", "", ParseFirst)]
+    [TestCase("int value, bool ok", "", ReadFirst)]
+    [TestCase(Ordinary, ".Construct(s => new(123))", ParseFirst)]
+    [TestCase(Ordinary, ".ConstructUsing(s => new Destination(123))", ParseFirst)]
+    [TestCase(Ordinary, "", "Ok = int.TryParse(s.Text, out n), Value = nameof(n).Length")]
+    [TestCase(Ordinary, "", "Ok = int.TryParse(s.Text, out _), Value = n")]
+    [TestCase(Ordinary, "", "Ok = true, Value = int.TryParse(s.Text, out n) ? n : 0")]
+    public void Keeps_independent_or_ordered_rules(string parameters, string policy, string rules)
+    {
+        var result = MemberDiagnosticsGeneratorTest.Run(Consumer(parameters, policy, rules));
+        Assert.That(result.CompilerWarningsAndErrors, Is.Empty);
+        Assert.That(result.EffectiveDiagnostics, Is.Empty);
+    }
+
+    private static string Consumer(string parameters, string policy, string rules) =>
+        // lang=c#
+$$"""
+#nullable enable
+#pragma warning disable CS1591
+using Morphant;
+
+public sealed class Source { public string Text => "17"; }
+public sealed class Destination
+{
+    public Destination({{parameters}}) { }
+    public int Value { get; set; }
+    public bool Ok { get; set; }
+}
+
+[MorphantMapper]
+public partial class Mapper : TypeMapper
+{
+    protected override void Configure(MapperBuilder builder) =>
+        builder.Map<Source, Destination>()
+            {{policy}}.Members(s =>
+            {
+                int n = 0;
+                return new() { {{rules}} };
+            });
+}
+""";
+}

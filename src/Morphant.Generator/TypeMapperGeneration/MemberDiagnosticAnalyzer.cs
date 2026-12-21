@@ -578,8 +578,8 @@ internal static class MemberDiagnosticAnalyzer
                         MemberDiagnosticKind.UnavailableLifecycle, context, mapping,
                         rule.SourceMapper, rule.DestinationMember, primary, additional.ToImmutable(),
                         "out-order:" + local.Name + ":" + earlier.DestinationMember.Name,
-                        $"using this rule as a constructor argument reverses the read and 'out' write " +
-                        $"of local '{local.Name}' across this rule and '{earlier.DestinationMember.Name}'",
+                        $"the constructor would evaluate this rule before '{earlier.DestinationMember.Name}', " +
+                        $"reversing the read and 'out' write to local '{local.Name}'",
                         paths, rule.OriginNode));
                 }
                 return;
