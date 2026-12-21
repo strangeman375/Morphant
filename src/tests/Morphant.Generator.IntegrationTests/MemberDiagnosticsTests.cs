@@ -4,6 +4,12 @@ namespace Morphant.Generator.IntegrationTests;
 internal sealed class MemberDiagnosticsTests
 {
     [Test]
+    public void Preserves_ordered_paths_after_suppressing_a_constructor_out_conflict()
+    {
+        global::Morphant.Generator.IntegrationTests.CSharp9.Scenarios.MemberOutDependencies.Scenario.Verify();
+    }
+
+    [Test]
     public void Preserves_suppressed_member_diagnostic_recovery()
     {
         global::Morphant.Generator.IntegrationTests.CSharp11.Scenarios
