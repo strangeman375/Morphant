@@ -17,9 +17,11 @@ internal readonly record struct MemberOutDependency(
     {
         foreach (var argument in lambda.Body.DescendantNodes().OfType<ArgumentSyntax>())
         {
-            if (!argument.RefKindKeyword.IsKind(SyntaxKind.OutKeyword) ||
-                argument.FirstAncestorOrSelf<AssignmentExpressionSyntax>() is not
-                    { Parent: InitializerExpressionSyntax initializer } writer)
+            if (!argument.RefKindKeyword.IsKind(SyntaxKind.OutKeyword)) continue;
+            // A nested object initializer is part of the outer member rule.
+            if (argument.Ancestors().TakeWhile(node => node != lambda)
+                    .OfType<AssignmentExpressionSyntax>().LastOrDefault() is not
+                        { Parent: InitializerExpressionSyntax initializer } writer)
                 continue;
 
             var name = DeclarativeIntrinsic.UnwrapTransparentSyntax(argument.Expression) switch

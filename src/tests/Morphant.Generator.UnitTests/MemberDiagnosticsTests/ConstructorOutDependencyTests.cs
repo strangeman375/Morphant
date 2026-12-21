@@ -64,6 +64,8 @@ internal sealed class ConstructorOutDependencyTests
 
     [TestCase("Ok = p.HasValue && int.TryParse(s.Text, out n), Value = n")]
     [TestCase("Ok = p.HasValue && int.TryParse(s.Text, out (n)), Value = n")]
+    [TestCase("Ok = new Destination(0) { Ok = p.HasValue && int.TryParse(s.Text, out n) }.Ok, Value = n")]
+    [TestCase("Ok = new Destination(0) { Ok = int.TryParse(s.Text, out n) }.Ok, Value = p.HasValue ? n : 7")]
     [TestCase("Ok = int.TryParse(s.Text, out n), Value = p.HasValue ? n : 7")]
     [TestCase("Ok = int.TryParse(s.Text, out n), Value = p.HasValue switch { true => n, _ => 7 }")]
     public void Keeps_accesses_that_can_only_coincide_on_reuse(string rules)
