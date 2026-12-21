@@ -11,9 +11,30 @@ internal readonly record struct MemberOutDependency(
     SyntaxNode EarlierRule,
     ILocalSymbol Local)
 {
+    // Only split plans for previous/operation when the initializer can
+    // actually share an out target across member rules.
+    public static bool MayShareLocal(LambdaExpressionSyntax lambda)
+    {
+        foreach (var argument in lambda.Body.DescendantNodes().OfType<ArgumentSyntax>())
+        {
+            if (!argument.RefKindKeyword.IsKind(SyntaxKind.OutKeyword) ||
+                argument.Expression is not IdentifierNameSyntax local ||
+                argument.FirstAncestorOrSelf<AssignmentExpressionSyntax>() is not
+                    { Parent: InitializerExpressionSyntax initializer } writer)
+                continue;
+
+            if (initializer.Expressions.OfType<AssignmentExpressionSyntax>().Any(other =>
+                    other != writer && other.Right.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>()
+                        .Any(id => id.Identifier.ValueText == local.Identifier.ValueText)))
+                return true;
+        }
+        return false;
+    }
+
     public static void Collect(
         ImmutableArray<MemberRuleObservation>.Builder rules,
         SemanticModel model,
+        DeclarativeExecutionFacts facts,
         CancellationToken cancellationToken)
     {
         if (rules.Count < 2 || !rules.Any(rule =>
@@ -32,10 +53,14 @@ internal readonly record struct MemberOutDependency(
 
             foreach (var local in write.WrittenInside.OfType<ILocalSymbol>())
             {
+                if (!facts.References((ExpressionSyntax)rules[writer].OriginNode!, local, viaOut: true))
+                    continue;
+
                 for (var reader = 0; reader < flows.Length; reader++)
                 {
                     if (reader == writer || flows[reader] is not { Succeeded: true } read ||
-                        !read.DataFlowsIn.Contains(local, SymbolEqualityComparer.Default))
+                        !read.DataFlowsIn.Contains(local, SymbolEqualityComparer.Default) ||
+                        !facts.References((ExpressionSyntax)rules[reader].OriginNode!, local))
                         continue;
 
                     var earlier = rules[Math.Min(writer, reader)];

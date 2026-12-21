@@ -26,9 +26,11 @@ internal static class BasicMembersMappingPlanner
         foreach (var configuration in configurations)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (configuration.Form is not (MembersConfigurationForm.SourcePreviousAndResult or
-                MembersConfigurationForm.SourcePreviousResultAndContext) ||
+            if (configuration.Form is MembersConfigurationForm.Source ||
                 configuration.Expression.Syntax is not ParenthesizedLambdaExpressionSyntax lambda)
+                continue;
+            var sharedLocal = MemberOutDependency.MayShareLocal(lambda);
+            if (configuration.Form is MembersConfigurationForm.SourceAndPrevious && !sharedLocal)
                 continue;
             var model = configuration.Expression.SemanticModel;
             if (!TryGetLambdaParameters(lambda, model, configuration.Form, cancellationToken,
@@ -36,7 +38,8 @@ internal static class BasicMembersMappingPlanner
                 continue;
             var symbols = lambda.Body.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>()
                 .Select(identifier => model.GetSymbolInfo(identifier, cancellationToken).Symbol).ToArray();
-            if (symbols.Any(symbol => SymbolEqualityComparer.Default.Equals(symbol, result)) &&
+            if ((sharedLocal || result is not null &&
+                 symbols.Any(symbol => SymbolEqualityComparer.Default.Equals(symbol, result))) &&
                 symbols.Any(symbol => symbol is not null &&
                     (SymbolEqualityComparer.Default.Equals(symbol, previous) ||
                      context is not null && SymbolEqualityComparer.Default.Equals(symbol, context))))
@@ -349,6 +352,7 @@ internal static class BasicMembersMappingPlanner
                     configuredDestination,
                     controlFlow.RuntimeLocalPlaceholders,
                     runtimeLocalInitializers,
+                    facts,
                     cancellationToken,
                     out var plan,
                     out leafFailure))
@@ -526,6 +530,7 @@ internal static class BasicMembersMappingPlanner
         ITypeSymbol? configuredDestination,
         IReadOnlyDictionary<ISymbol, string> localSubstitutions,
         IReadOnlyDictionary<ISymbol, ExpressionSyntax> localInitializers,
+        DeclarativeExecutionFacts facts,
         CancellationToken cancellationToken,
         out ConventionMemberMappingPlan plan,
         out MappingFailureObservation? failure)
@@ -911,7 +916,7 @@ internal static class BasicMembersMappingPlanner
                 ? member with { WarningOrigin = origin }
                 : member).ToImmutableArray();
 
-        MemberOutDependency.Collect(observedRules, semanticModel, cancellationToken);
+        MemberOutDependency.Collect(observedRules, semanticModel, facts, cancellationToken);
         var immutableCreate = WithWarningOrigins(create);
         var invalidMembers = observedRules
             .Where(static rule =>

@@ -52,6 +52,8 @@ internal sealed class ConstructorOutDependencyTests
     [TestCase(Ordinary, "", "Ok = int.TryParse(s.Text, out n), Value = nameof(n).Length")]
     [TestCase(Ordinary, "", "Ok = int.TryParse(s.Text, out _), Value = n")]
     [TestCase(Ordinary, "", "Ok = true, Value = int.TryParse(s.Text, out n) ? n : 0")]
+    [TestCase(Ordinary, "", "Ok = false && int.TryParse(s.Text, out n), Value = n")]
+    [TestCase(Ordinary, "", "Ok = int.TryParse(s.Text, out n), Value = int.TryParse(s.Text, out n) ? n : 0")]
     public void Keeps_independent_or_ordered_rules(string parameters, string policy, string rules)
     {
         var result = MemberDiagnosticsGeneratorTest.Run(Consumer(parameters, policy, rules));
@@ -59,12 +61,37 @@ internal sealed class ConstructorOutDependencyTests
         Assert.That(result.EffectiveDiagnostics, Is.Empty);
     }
 
-    private static string Consumer(string parameters, string policy, string rules) =>
+    [TestCase("Ok = p.HasValue && int.TryParse(s.Text, out n), Value = n")]
+    [TestCase("Ok = int.TryParse(s.Text, out n), Value = p.HasValue ? n : 7")]
+    [TestCase("Ok = int.TryParse(s.Text, out n), Value = p.HasValue switch { true => n, _ => 7 }")]
+    public void Keeps_accesses_that_can_only_coincide_on_reuse(string rules)
+    {
+        var result = MemberDiagnosticsGeneratorTest.Run(Consumer(Ordinary, "", rules, "(s, p)"));
+        Assert.That(result.CompilerWarningsAndErrors, Is.Empty);
+        Assert.That(result.EffectiveDiagnostics, Is.Empty);
+    }
+
+    [TestCase("", "Ok = c.Operation == MappingOperation.Create && int.TryParse(s.Text, out n), Value = n",
+        "Create")]
+    [TestCase("", "Ok = int.TryParse(s.Text, out n), Value = c.Operation == MappingOperation.Update ? n : 7",
+        "Update without an existing destination")]
+    [TestCase(".Resolve((s, p) => new(Auto()))", "Ok = p.HasValue && int.TryParse(s.Text, out n), Value = n",
+        "Update with an existing destination")]
+    public void Limits_conflicts_to_paths_with_both_accesses(string policy, string rules, string cases)
+    {
+        var result = MemberDiagnosticsGeneratorTest.Run(Consumer(Ordinary, policy, rules, "(s, p, r, c)"));
+        Assert.That(result.CompilerWarningsAndErrors, Is.Empty);
+        Assert.That(result.EffectiveDiagnostics.Select(d => d.Id), Is.EqualTo(new[] { "MORPH0042" }));
+        Assert.That(result.MemberDiagnostics.Single().GetMessage(), Does.EndWith($"Affected cases: {cases}."));
+    }
+
+    private static string Consumer(string parameters, string policy, string rules, string lambda = "s") =>
         // lang=c#
 $$"""
 #nullable enable
 #pragma warning disable CS1591
 using Morphant;
+using Morphant.Context;
 
 public sealed class Source { public string Text => "17"; }
 public sealed class Destination
@@ -79,7 +106,7 @@ public partial class Mapper : TypeMapper
 {
     protected override void Configure(MapperBuilder builder) =>
         builder.Map<Source, Destination>()
-            {{policy}}.Members(s =>
+            {{policy}}.Members({{lambda}} =>
             {
                 int n = 0;
                 return new() { {{rules}} };

@@ -59,7 +59,7 @@ internal sealed class DeclarativeExecutionFacts(
             ? matches : null;
     }
 
-    public bool References(ExpressionSyntax expression, IParameterSymbol parameter)
+    public bool References(ExpressionSyntax expression, ISymbol target, bool viaOut = false)
     {
         var visiting = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
         bool Visit(SyntaxNode node)
@@ -80,8 +80,12 @@ internal sealed class DeclarativeExecutionFacts(
             if (node is IdentifierNameSyntax identifier && identifier.SyntaxTree == semanticModel.SyntaxTree)
             {
                 var symbol = semanticModel.GetSymbolInfo(identifier).Symbol;
-                if (SymbolEqualityComparer.Default.Equals(symbol, parameter)) return true;
-                if (symbol is not null && localInitializers is not null &&
+                if (SymbolEqualityComparer.Default.Equals(symbol, target))
+                    return target is not ILocalSymbol ||
+                        viaOut == (identifier.Parent is ArgumentSyntax { RefKindKeyword.RawKind: (int)SyntaxKind.OutKeyword });
+                // A local initializer runs before the rules. Only parameter
+                // dependencies propagate through its value.
+                if (target is IParameterSymbol && symbol is not null && localInitializers is not null &&
                     localInitializers.TryGetValue(symbol, out var initializer) && visiting.Add(symbol))
                 {
                     var referenced = Visit(initializer);
