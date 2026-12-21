@@ -75,11 +75,25 @@ internal sealed class ConstructorOutDependencyTests
     [TestCase("int")]
     public void Keeps_the_out_declaration_with_a_call_before_the_initializer(string type)
     {
-        var source = Consumer(Ordinary, "", "Ok = ok, Value = parsed")
-            .Replace("int n = 0;", $"var ok = int.TryParse(s.Text, out {type} parsed);");
+        var source = Consumer(Ordinary, "", "Ok = ok, Value = parsed",
+            declaration: $"var ok = int.TryParse(s.Text, out {type} parsed);");
         var result = MemberDiagnosticsGeneratorTest.Run(source);
         Assert.That(result.CompilerWarningsAndErrors, Is.Empty);
         Assert.That(result.EffectiveDiagnostics, Is.Empty);
+    }
+
+    [TestCase("var")]
+    [TestCase("int")]
+    public void Reports_a_read_moved_before_an_inline_out_declaration(string type)
+    {
+        var rules = $"Ok = int.TryParse(s.Text, out {type} n), Value = n";
+        var invalid = MemberDiagnosticsGeneratorTest.Run(Consumer(Ordinary, "", rules, declaration: ""));
+        Assert.That(invalid.CompilerWarningsAndErrors, Is.Empty);
+        Assert.That(invalid.EffectiveDiagnostics.Select(d => d.Id), Is.EqualTo(new[] { "MORPH0042" }));
+
+        var ordered = MemberDiagnosticsGeneratorTest.Run(Consumer("bool ok, int value", "", rules, declaration: ""));
+        Assert.That(ordered.CompilerWarningsAndErrors, Is.Empty);
+        Assert.That(ordered.EffectiveDiagnostics, Is.Empty);
     }
 
     [TestCase("", "Ok = c.Operation == MappingOperation.Create && int.TryParse(s.Text, out n), Value = n",
@@ -96,7 +110,8 @@ internal sealed class ConstructorOutDependencyTests
         Assert.That(result.MemberDiagnostics.Single().GetMessage(), Does.EndWith($"Affected cases: {cases}."));
     }
 
-    private static string Consumer(string parameters, string policy, string rules, string lambda = "s") =>
+    private static string Consumer(
+        string parameters, string policy, string rules, string lambda = "s", string declaration = "int n = 0;") =>
         // lang=c#
 $$"""
 #nullable enable
@@ -119,7 +134,7 @@ public partial class Mapper : TypeMapper
         builder.Map<Source, Destination>()
             {{policy}}.Members({{lambda}} =>
             {
-                int n = 0;
+                {{declaration}}
                 return new() { {{rules}} };
             });
 }

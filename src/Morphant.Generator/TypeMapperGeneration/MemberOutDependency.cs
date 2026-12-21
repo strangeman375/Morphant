@@ -18,14 +18,20 @@ internal readonly record struct MemberOutDependency(
         foreach (var argument in lambda.Body.DescendantNodes().OfType<ArgumentSyntax>())
         {
             if (!argument.RefKindKeyword.IsKind(SyntaxKind.OutKeyword) ||
-                argument.Expression is not IdentifierNameSyntax local ||
                 argument.FirstAncestorOrSelf<AssignmentExpressionSyntax>() is not
                     { Parent: InitializerExpressionSyntax initializer } writer)
                 continue;
 
-            if (initializer.Expressions.OfType<AssignmentExpressionSyntax>().Any(other =>
+            var name = argument.Expression switch
+            {
+                IdentifierNameSyntax local => local.Identifier.ValueText,
+                DeclarationExpressionSyntax { Designation: SingleVariableDesignationSyntax variable } =>
+                    variable.Identifier.ValueText,
+                _ => null
+            };
+            if (name is not null && initializer.Expressions.OfType<AssignmentExpressionSyntax>().Any(other =>
                     other != writer && other.Right.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>()
-                        .Any(id => id.Identifier.ValueText == local.Identifier.ValueText)))
+                        .Any(id => id.Identifier.ValueText == name)))
                 return true;
         }
         return false;

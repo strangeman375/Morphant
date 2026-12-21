@@ -77,6 +77,11 @@ internal sealed class DeclarativeExecutionFacts(
                 binary.Kind() is SyntaxKind.LogicalAndExpression or SyntaxKind.LogicalOrExpression &&
                 TryBoolean(binary.Left, out var left))
                 return (binary.IsKind(SyntaxKind.LogicalAndExpression) ? left : !left) && Visit(binary.Right);
+            if (viaOut && node is DeclarationExpressionSyntax
+                { Designation: SingleVariableDesignationSyntax declaration } &&
+                declaration.SyntaxTree == semanticModel.SyntaxTree)
+                return SymbolEqualityComparer.Default.Equals(
+                    semanticModel.GetDeclaredSymbol(declaration, cancellationToken), target);
             if (node is IdentifierNameSyntax identifier && identifier.SyntaxTree == semanticModel.SyntaxTree)
             {
                 var symbol = semanticModel.GetSymbolInfo(identifier).Symbol;
