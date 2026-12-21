@@ -97,7 +97,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.DeclarativeBranc
             builder.Map<Source, Existing>()
                 .Resolve((source, previous) =>
                 {
-                    Existing? current = null;
+                    var current = (Existing?)null;
                     if (previous.TryGetValue(out current) && current.Value > 0)
                         return current;
                     return new(5);

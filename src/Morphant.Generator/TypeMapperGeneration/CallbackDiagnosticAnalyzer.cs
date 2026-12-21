@@ -1785,13 +1785,14 @@ internal static class CallbackDiagnosticAnalyzer
                     out inputName);
 
             case CastExpressionSyntax cast:
-                var conversion = semanticModel.Compilation.ClassifyConversion(
-                    semanticModel.GetTypeInfo(
-                            cast.Expression,
-                            cancellationToken)
-                        .Type!,
-                    semanticModel.GetTypeInfo(cast.Type, cancellationToken)
-                        .Type!);
+                // A null or default literal has no type of its own to trace.
+                if (semanticModel.GetTypeInfo(cast.Expression, cancellationToken).Type is not { } source ||
+                    semanticModel.GetTypeInfo(cast.Type, cancellationToken).Type is not { } target)
+                {
+                    break;
+                }
+
+                var conversion = semanticModel.Compilation.ClassifyConversion(source, target);
 
                 if (conversion.IsIdentity ||
                     conversion.IsImplicit && conversion.IsReference)

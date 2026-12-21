@@ -62,6 +62,7 @@ internal sealed class StructuredResultTests
     [TestCase("var option = previous; if (option.HasValue) return option.Value; return new(source.Id);")]
     [TestCase("var option = previous; if (option.TryGetValue(out var existing)) return existing; return new(source.Id);")]
     [TestCase("Destination? current = null; if (previous.TryGetValue(out current)) return current; return new(source.Id);")]
+    [TestCase("var current = (Destination?)null; if (previous.TryGetValue(out current)) return current; return new(source.Id);")]
     [TestCase("Destination? current = null; if (!previous.TryGetValue(out current)) return new(source.Id); return current;")]
     [TestCase("Destination? current = null; if (previous.TryGetValue(out current) && current.Id == source.Id) return current; return new(source.Id);")]
     [TestCase("Destination? current = null; var found = previous.TryGetValue(out current); if (found) return current!; return new(source.Id);")]

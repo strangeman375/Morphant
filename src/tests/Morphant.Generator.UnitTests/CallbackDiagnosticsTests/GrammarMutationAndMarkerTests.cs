@@ -264,6 +264,8 @@ namespace TestCase
     [TestCase("source => new() { Value = Try(out _) ? 1 : 0 }", null)]
     [TestCase("source => { var i = 0; if (Try(out i)) return new() { Value = i }; return new(); }", null)]
     [TestCase("source => { if (Try(out int i)) return new() { Value = i }; return new(); }", null)]
+    [TestCase("(source, previous, result) => { var value = (int?)null; return new() { Value = value ?? result.Value }; }", null)]
+    [TestCase("(source, previous) => { var value = (int)default; return new() { Value = value }; }", null)]
     public void Checks_mutations_within_the_callback_in_both_configure_forms(
         string callback,
         string? token)
