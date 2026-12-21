@@ -61,6 +61,13 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.DeclarativeBranc
 
             builder.Map<ChildSource, ChildDestination>();
             builder.Map<Source, Parsed>()
+                .Resolve((source, previous) =>
+                {
+                    var current = (Parsed?)null;
+                    if (source.Flag && previous.TryGetValue(out current))
+                        return current;
+                    return new();
+                })
                 .Members((source, previous, result, context) =>
                 {
                     var enabled = previous.HasValue;
@@ -151,14 +158,20 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.DeclarativeBranc
                          ("Create", -1, 1), ("Update", -1, 2)
                      })
             {
-                var input = new Source(false, text);
+                var input = new Source(true, text);
                 var created = mapper.Create(input);
+                var reuse = new Source(true, text);
+                var replace = new Source(false, text);
                 var destination = new Parsed();
-                var updated = mapper.Update(input, destination);
-                if (!ReferenceEquals(destination, updated) ||
-                    created.Flag != flag || updated.Flag != flag ||
-                    created.Operation != operation || updated.Operation != operation)
-                    throw new InvalidOperationException($"Mapping ignored the out value for '{text}'.");
+                var updated = mapper.Update(reuse, destination);
+                var replacement = mapper.Update(replace, destination);
+                if (!ReferenceEquals(destination, updated) || ReferenceEquals(destination, replacement) ||
+                    input.Reads != 1 || reuse.Reads != 1 || replace.Reads != 1)
+                    throw new InvalidOperationException("Resolve lost the guard or selected the wrong destination.");
+
+                foreach (var result in new[] { created, updated, replacement })
+                    if (result.Flag != flag || result.Operation != operation)
+                        throw new InvalidOperationException($"Mapping ignored the out value for '{text}'.");
             }
         }
 
