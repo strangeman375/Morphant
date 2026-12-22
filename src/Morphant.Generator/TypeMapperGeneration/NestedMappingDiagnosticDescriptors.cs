@@ -28,6 +28,16 @@ internal static class NestedMappingDiagnosticDescriptors
             "Destination for nested '{0}' is invalid in mapping '{1}': " +
             "{2}. Affected cases: {3}.");
 
+    public static readonly DiagnosticDescriptor TemplateOnly = new(
+        "MORPH0069", "Nested mapping refers to a base template",
+        "Mapping '{0}' is only a base template. Implement the pair with IncludeBase or provide an external mapper.",
+        Category, DiagnosticSeverity.Warning, isEnabledByDefault: true,
+        helpLinkUri: DiagnosticHelpLink.For("MORPH0069"));
+
+    public static readonly DiagnosticDescriptor OperationDisabled = Create(
+        "MORPH0070", "Nested mapping operation is disabled",
+        "Nested {0} of '{1}' is disabled by MappingMode.{2}. Enable {0} or call the supported operation explicitly.");
+
     private static DiagnosticDescriptor Create(
         string id,
         string title,

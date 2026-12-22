@@ -83,6 +83,7 @@ internal static class TypeMapperPipeline
         result.AddRange(MemberDiagnosticPipeline.BuildDiagnostics(
             inputs.SelectMany(static input => input.MemberDiagnostics),
             cancellationToken));
+        result.AddRange(NestedMappingContracts.Diagnose(inputs, cancellationToken));
         result.AddRange(NestedMappingDiagnosticPipeline.BuildDiagnostics(
             inputs.SelectMany(static input => input.NestedMappingDiagnostics),
             cancellationToken));

@@ -5,6 +5,7 @@ namespace Morphant.Generator.TypeMapperGeneration;
 internal readonly record struct TypeMapperGenerationInput(
     string HintName,
     string Source,
+    NestedMappingContracts Contracts,
     ImmutableArray<CallbackDiagnosticCandidate> CallbackDiagnostics,
     ImmutableArray<ConstructionDiagnosticCandidate> ConstructionDiagnostics,
     ImmutableArray<MemberDiagnosticCandidate> MemberDiagnostics,

@@ -594,8 +594,79 @@ internal static class MappingCompletenessObservationBuilder
                 sourceDiscards.ToImmutable(),
                 occupancy.ToImmutable(),
                 errorDerivedUncertainty.ToImmutable(),
-                mismatches.ToImmutable())
+                mismatches.ToImmutable(),
+                ReachableNestedCalls(slices, cancellationToken))
         };
+    }
+
+    private static ImmutableArray<NestedMappingObservation> ReachableNestedCalls(
+        ImmutableArray<MappingSlice> slices, CancellationToken cancellationToken)
+    {
+        ImmutableArray<NestedMappingObservation>.Builder? result = null;
+        foreach (var slice in slices)
+        {
+            var mapping = slice.Mapping;
+            if (slice.Paths == MappingExecutionPathSet.None || mapping.Failure is not null)
+                continue;
+
+            if (!mapping.NestedObservations.IsDefaultOrEmpty)
+            {
+                foreach (var call in mapping.NestedObservations)
+                    Add(call);
+            }
+            if (mapping.PostMemberControlFlow is not null)
+            {
+                foreach (var call in EnumerateStandaloneUpdates(mapping.PostMemberControlFlow))
+                    Add(call);
+            }
+
+            void Add(NestedMappingObservation call)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (call.FailureKind != NestedMappingFailureKind.None)
+                    return;
+
+                var paths = slice.Paths & call.Paths;
+                if (mapping.CreateFailure is not null)
+                    paths &= ~MappingExecutionPathSet.NoPrevious;
+                if (mapping.UpdateFailure is not null)
+                    paths &= ~MappingExecutionPathSet.UpdateWithPrevious;
+                if (mapping.MemberObservation?.Coverage?.Expressions.TryGetValue(
+                        call.Producer, out var memberPaths) == true)
+                    paths &= memberPaths;
+                if (mapping.ConstructionCoverage?.Expressions.TryGetValue(
+                        call.Producer, out var constructionPaths) == true)
+                    paths &= constructionPaths;
+                if (paths == MappingExecutionPathSet.None)
+                    return;
+
+                if (call.TargetSymbol is not IParameterSymbol && call.TargetName is { } name &&
+                    call.DestinationOrigin != NestedDestinationOrigin.ReadOnlyProxy)
+                {
+                    var reuse = !slice.Replacement && (paths & MappingExecutionPathSet.UpdateWithPrevious) != 0;
+                    var post = mapping.CreatePostMemberMappings.Any(m => m.DestinationMemberName == name);
+                    if (reuse && !mapping.UpdateMemberMappings.Any(m => m.DestinationMemberName == name) &&
+                        mapping.PostMemberControlFlow is null)
+                        return;
+
+                    // An adaptive rule has speculative initializer and prepared-value
+                    // forms. Only the form selected for this path can call the child.
+                    if (call.ProducerSymbol.Name == "Map")
+                    {
+                        var update = reuse || post || mapping.CreateFactory is not null ||
+                            mapping.PostMemberControlFlow is not null &&
+                            !mapping.CreateMemberMappings.Any(m => m.DestinationMemberName == name);
+                        if (update != (call.Operation == DeclarativeNestedMapOperation.Update))
+                            return;
+                    }
+                }
+
+                (result ??= ImmutableArray.CreateBuilder<NestedMappingObservation>()).Add(
+                    paths == call.Paths ? call : call with { Paths = paths });
+            }
+        }
+
+        return result?.ToImmutable() ?? ImmutableArray<NestedMappingObservation>.Empty;
     }
 
     private static IEnumerable<ConstructorParameterRuleObservation>

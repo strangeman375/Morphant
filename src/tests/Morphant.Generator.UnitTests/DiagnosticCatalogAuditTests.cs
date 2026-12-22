@@ -76,7 +76,9 @@ internal sealed class DiagnosticCatalogAuditTests
         new("MORPH0065", "Morphant.Registration", DiagnosticSeverity.Error),
         new("MORPH0066", "Morphant.Settings", DiagnosticSeverity.Error),
         new("MORPH0067", "Morphant.MappingCompleteness", DiagnosticSeverity.Warning),
-        new("MORPH0068", "Morphant.Inheritance", DiagnosticSeverity.Warning)
+        new("MORPH0068", "Morphant.Inheritance", DiagnosticSeverity.Warning),
+        new("MORPH0069", "Morphant.NestedMapping", DiagnosticSeverity.Warning),
+        new("MORPH0070", "Morphant.NestedMapping", DiagnosticSeverity.Error)
     };
 
     // Help links of earlier releases point to main, so removed IDs keep a page.

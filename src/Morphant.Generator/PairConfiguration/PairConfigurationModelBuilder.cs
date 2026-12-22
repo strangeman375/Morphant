@@ -400,7 +400,10 @@ internal static class PairConfigurationModelBuilder
             levels.Any(static level =>
                 level.BaseConfigureCalls.Length > 1),
             unavailableBaseConfigurations,
-            flowBreaks);
+            flowBreaks,
+            levels.Skip(1).SelectMany(static level => level.Pairs)
+                .Where(static pair => pair.Conflicts == PairConfigurationConflict.None)
+                .Select(static pair => pair.Origin).ToImmutableArray());
     }
 
     private static PairConfigurationModel ComposeLevelPair(

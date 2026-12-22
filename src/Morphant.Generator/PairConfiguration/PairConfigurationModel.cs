@@ -20,7 +20,8 @@ internal readonly record struct MapperPairConfigurationModel(
     bool HasInvalidBaseConfiguration,
     ImmutableArray<UnavailableBaseConfigurationModel>
         UnavailableBaseConfigurations,
-    ImmutableArray<BuilderFlowBreakModel> FlowBreaks)
+    ImmutableArray<BuilderFlowBreakModel> FlowBreaks,
+    ImmutableArray<PairConfigurationOriginModel> ConnectedPairs = default)
 {
     public bool HasMapperWideConfigurationFlowFailure =>
         !UnavailableBaseConfigurations.IsEmpty ||

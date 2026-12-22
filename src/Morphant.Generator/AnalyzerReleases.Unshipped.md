@@ -10,6 +10,8 @@ MORPH0065 | Morphant.Registration | Error | Mapping extensions visible from a fr
 MORPH0066 | Morphant.Settings | Error | Repeated mapping setting
 MORPH0067 | Morphant.MappingCompleteness | Warning | Convention cannot map a matching source member
 MORPH0068 | Morphant.Inheritance | Warning | Mapping hides base configuration
+MORPH0069 | Morphant.NestedMapping | Warning | Nested mapping refers to a base template
+MORPH0070 | Morphant.NestedMapping | Error | Nested mapping operation is disabled
 
 ### Removed Rules
 

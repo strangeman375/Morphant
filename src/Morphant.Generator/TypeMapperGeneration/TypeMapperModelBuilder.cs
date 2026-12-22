@@ -144,6 +144,7 @@ internal static class TypeMapperModelBuilder
                 HintNameHelper.ToHintNamePart(mapperType.Name),
                 GeneratedEntityIdentity.ForTypeDefinition(mapperType, compilation)),
             TypeMapperEmitter.Emit(model, FinalizeSource).ToString(),
+            NestedMappingContracts.Build(model, configuration, cancellationToken),
             callbackDiagnostics,
             constructionDiagnostics,
             memberDiagnostics,

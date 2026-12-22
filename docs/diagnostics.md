@@ -75,6 +75,8 @@ break existing suppressions and `dotnet_diagnostic.<ID>.severity` settings.
 | [MORPH0066](diagnostics/MORPH0066.md) | Settings | Error | A C# setting is repeated on the same mapper or mapping. |
 | [MORPH0067](diagnostics/MORPH0067.md) | MappingCompleteness | Warning | A name matches but the member convention cannot use the source value. |
 | [MORPH0068](diagnostics/MORPH0068.md) | Inheritance | Warning | A redeclared pair hides an explicitly configured pair in a connected base. |
+| [MORPH0069](diagnostics/MORPH0069.md) | NestedMapping | Warning | A nested call refers to a base template without an implementation on the current mapper. |
+| [MORPH0070](diagnostics/MORPH0070.md) | NestedMapping | Error | A nested call requires an operation disabled on the selected pair. |
 
 ## Removed diagnostics
 
