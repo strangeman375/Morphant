@@ -2119,7 +2119,7 @@ internal static class StructuredConstructMappingPlanner
             invocation, semanticModel, cancellationToken, out var kind, out _) &&
         kind == DeclarativeIntrinsicKind.ByConvention;
 
-    private static bool TryGetLambdaParameters(
+    internal static bool TryGetLambdaParameters(
         LambdaExpressionSyntax lambda,
         SemanticModel semanticModel,
         ResultPolicyForm form,

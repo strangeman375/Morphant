@@ -12,6 +12,10 @@ internal sealed class ApplicabilityTests
     [TestCase("Create", "", ".Construct((s, c) => { if (c.Operation == MappingOperation.Update) return new(ByConvention()); return new(5); })", true)]
     [TestCase("Update", "", ".Construct((s, c) => { if (c.Operation == MappingOperation.Update) return new(ByConvention()); return new(5); })", false)]
     [TestCase("Create", "", ".Construct(s => { if (s.Id > 0) return new(ByConvention()); return new(5); })", false)]
+    [TestCase("Create", "", ".Resolve((s, p) => { if (p.TryGetValue(out var child)) return new(ByConvention()); return new(5); })", true)]
+    [TestCase("Create", "", ".Resolve((s, p) => { if (p.HasValue) return new(ByConvention()); return new(ByConvention()); })", false)]
+    [TestCase("Update", ".NullDestinationHandling(NullDestinationHandling.Throw)",
+        ".Resolve((s, p) => { if (!p.HasValue) return new((ByConvention())); return p.Value; })", true)]
     public void Constructor_selection_needs_a_reachable_convention_branch(
         string mode, string handling, string policy, bool inapplicable)
     {
@@ -38,9 +42,22 @@ public partial class Mapper : TypeMapper
             Assert.That(diagnostic.Id, Is.EqualTo("MORPH0023"));
             Assert.That(MappingSettingsDiagnosticsGeneratorTest.SourceText(diagnostic.Location),
                 Is.EqualTo("ConstructorSelection"));
+
+            var corrected = source.Replace(".ConstructorSelection(ConstructorSelection.Single)", "");
+            var restored = MappingSettingsDiagnosticsGeneratorTest.Run(corrected, driver: result.Driver);
+            Assert.That(restored.CompilerWarningsAndErrors, Is.Empty);
+            Assert.That(restored.EffectiveDiagnostics, Is.Empty);
+            Assert.That(Sources(restored), Is.EqualTo(Sources(MappingSettingsDiagnosticsGeneratorTest.Run(corrected))));
+            var repeated = MappingSettingsDiagnosticsGeneratorTest.Run(source, driver: restored.Driver);
+            Assert.That(repeated.EffectiveDiagnostics.Single().Id, Is.EqualTo("MORPH0023"));
+            Assert.That(Sources(repeated), Is.EqualTo(Sources(result)));
         }
         else
             Assert.That(result.EffectiveDiagnostics, Is.Empty);
+
+        static (string, string)[] Sources(MappingSettingsDiagnosticsGeneratorResult run) =>
+            run.GeneratedSources.OrderBy(g => g.HintName, StringComparer.Ordinal)
+                .Select(g => (g.HintName, g.SourceText.ToString())).ToArray();
     }
 
     [Test]

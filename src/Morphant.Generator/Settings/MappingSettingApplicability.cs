@@ -18,52 +18,68 @@ internal static class MappingSettingApplicability
             return false;
         }
 
-        var canCreate = (mode & MappingModeValue.Create) != 0;
-        var canUpdate = (mode & MappingModeValue.Update) != 0;
-        var canUpdateWithoutPrevious =
-            canUpdate &&
-            CanBeNull(pair.Pair.DestinationType) &&
-            nullDestination == NullDestinationHandlingValue.Create;
-        var resultPolicy = pair.Declarative.ResultPolicies.FirstOrDefault();
-
-        if (resultPolicy == default)
+        var paths = MappingExecutionPathSet.None;
+        if ((mode & MappingModeValue.Create) != 0)
+            paths |= MappingExecutionPathSet.Create;
+        if ((mode & MappingModeValue.Update) != 0)
         {
-            return canCreate || canUpdateWithoutPrevious;
+            paths |= MappingExecutionPathSet.UpdateWithPrevious;
+            if (CanBeNull(pair.Pair.DestinationType) && nullDestination == NullDestinationHandlingValue.Create)
+                paths |= MappingExecutionPathSet.UpdateWithoutPrevious;
         }
 
-        if (resultPolicy.Kind is
-            ResultPolicyKind.ConstructUsing or
-            ResultPolicyKind.ResolveUsing ||
-            !ContainsByConvention(resultPolicy, cancellationToken))
-        {
+        var policy = pair.Declarative.ResultPolicies.FirstOrDefault();
+        if (policy == default)
+            return (paths & MappingExecutionPathSet.NoPrevious) != 0;
+        if (policy.Kind is ResultPolicyKind.ConstructUsing or ResultPolicyKind.ResolveUsing)
             return false;
-        }
+        if (policy.Kind == ResultPolicyKind.Construct)
+            paths &= MappingExecutionPathSet.NoPrevious;
 
-        return resultPolicy.Kind == ResultPolicyKind.Construct
-            ? canCreate || canUpdateWithoutPrevious
-            : canCreate || canUpdate;
+        return paths != MappingExecutionPathSet.None && HasReachableMarker(policy, paths, cancellationToken);
     }
 
-    private static bool ContainsByConvention(
-        ResultPolicyConfigurationModel resultPolicy,
+    private static bool HasReachableMarker(
+        ResultPolicyConfigurationModel policy,
+        MappingExecutionPathSet paths,
         CancellationToken cancellationToken)
     {
-        foreach (var invocation in resultPolicy.Expression.Syntax
-                     .DescendantNodesAndSelf()
-                     .OfType<InvocationExpressionSyntax>())
+        var model = policy.Expression.SemanticModel;
+        DeclarativeControlFlowCoverage? coverage = null;
+        foreach (var invocation in policy.Expression.Syntax.DescendantNodesAndSelf().OfType<InvocationExpressionSyntax>())
         {
             cancellationToken.ThrowIfCancellationRequested();
+            if (!StructuredConstructMappingPlanner.IsConventionMarker(invocation, model, cancellationToken))
+                continue;
 
-            if (DeclarativeIntrinsic.TryGetKind(
-                    invocation,
-                    resultPolicy.Expression.SemanticModel,
-                    cancellationToken,
-                    out var kind,
-                    out _) &&
-                kind == DeclarativeIntrinsicKind.ByConvention)
+            if (coverage is null)
             {
-                return true;
+                // A direct construction is unconditional. Leave unsupported callbacks
+                // to the structured construction diagnostic.
+                if (policy.Expression.Syntax is not LambdaExpressionSyntax lambda ||
+                    lambda.ExpressionBody is BaseObjectCreationExpressionSyntax ||
+                    !StructuredConstructMappingPlanner.TryGetLambdaParameters(lambda, model, policy.Form,
+                        cancellationToken, out _, out var previous, out var context) ||
+                    DeclarativeControlFlowPlanner.Build(lambda, previous, resultParameter: null, model,
+                        cancellationToken) is not { } program)
+                    return true;
+
+                coverage = DeclarativeControlFlowCoverage.Analyze(program, model, previous, context,
+                    program.GetRuntimeLocalInitializers(), cancellationToken);
             }
+
+            // Coverage records the argument expression, including transparent wrappers.
+            var reachable = MappingExecutionPathSet.All;
+            foreach (var expression in invocation.AncestorsAndSelf().OfType<ExpressionSyntax>())
+            {
+                if (coverage.Expressions.TryGetValue(expression, out var branch))
+                {
+                    reachable = branch;
+                    break;
+                }
+            }
+            if ((paths & reachable) != 0)
+                return true;
         }
 
         return false;

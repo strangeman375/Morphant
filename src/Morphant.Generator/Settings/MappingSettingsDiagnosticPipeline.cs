@@ -388,7 +388,9 @@ internal static class MappingSettingsDiagnosticPipeline
                 GetInvocationNameLocation(pair.Pair.Registration.Syntax), pair, declaration));
         }
 
-        if (inapplicableKinds.Contains(MappingSettingKind.ConstructorSelection))
+        if (inapplicableKinds.Contains(MappingSettingKind.ConstructorSelection) ||
+            pair.Settings.ConstructorSelection.Syntax is null &&
+            constructorSelection.Status is not (ResolvedSettingStatus.InvalidCSharp or ResolvedSettingStatus.InvalidAssembly))
         {
             return;
         }
