@@ -40,15 +40,17 @@ that value is available:
 
 | Target state | Nested operation |
 |---|---|
-| Writable member of a constructed or factory-created result | Update its current value |
+| Readable and writable member of a constructed or factory-created result | Update its current value |
+| Writable member with no accessible getter during Create | Create |
 | Tuple element explicitly supplied by construction, followed by a member rule | Update the supplied element |
-| Member of an existing destination | Update its current value |
+| Readable member of an existing destination | Update its current value |
 | Constructor or initializer input with no available current value | Create |
 
-This also applies during outer Create and Update with a null outer destination:
-a child prepared by the constructor or factory is passed to nested Update.
-For constructor arguments during Update with an existing outer destination,
-the corresponding readable member supplies the current value.
+During outer Create or Update with a null destination, nested Update
+receives the child prepared by the constructor or factory if the mapper can
+read it. When updating an existing destination, `Map` needs access to the
+current member, including for corresponding constructor arguments. Use
+`Create(source.Child)` to replace a child whose getter is inaccessible.
 
 With a null source, nested Update returns the current child by default.
 Set [`NullSourceHandling.ReturnNull`](settings/null-handling.md#null-source)

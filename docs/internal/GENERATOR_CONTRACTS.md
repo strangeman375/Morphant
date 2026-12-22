@@ -134,10 +134,14 @@ each callback and the boundary between mapping rules and C# expressions.
   an explicit `Default` into an omitted call before detecting duplicates.
 - Check explicit pair settings against the effective mapping kind, enabled
   operations and availability of automatic construction. Include inherited
-  `Convert` and `ByConvention()` in that decision. A policy can be valid
-  even if changing it would produce identical code for today's member set.
+  `Convert` and reachable `ByConvention()` calls in that decision. Use the
+  known operation, previous value availability and null destination policy
+  to exclude unreachable branches. A policy can be valid even if changing
+  it would produce identical code for today's member set.
 - Use existing compatibility results for failed member matches. Report
   `MORPH0067` only for an active implicit convention with an uncovered target.
+  An init-only target requires a reachable initializer. A runtime factory
+  can only be followed by assignments to writable members.
   Destination validation retains `MORPH0048` and its configured severity.
 - Check hiding during composition against the nearest connected declaration
   after generic substitution. Exclude bare registrations and explicit reuse
@@ -197,7 +201,10 @@ each callback and the boundary between mapping rules and C# expressions.
   each call, or report a missing mapping in standalone mode.
 - Check reachable declarative nested operations against the exact local or
   inherited implementation, including a derived override reached from a base
-  body. Report a disabled operation once per site and operation (`MORPH0070`).
+  body. For adaptive `Map`, use the assignment selected for each branch.
+  An assignment after construction can still call Create when the mapper
+  cannot read the prepared value. Report a disabled operation once per site
+  and operation (`MORPH0070`).
   Warn on a connected abstract template alone (`MORPH0069`). Leave external
   providers and calls inside user code unresolved. Preserve generated bodies
   and operation selection regardless of diagnostic severity.
@@ -207,8 +214,9 @@ each callback and the boundary between mapping rules and C# expressions.
   possibly null destination. Skip standalone updates and manual conversions.
 - On Create, warn when adaptive `Map` passes a prepared member to a known
   Update that cannot apply any of the constructor or init-only inputs on reuse
-  (`MORPH0072`). Exclude mixed mutability, replacement policies, manual
-  conversions, polymorphic plans and explicit operations.
+  (`MORPH0072`). Include `Resolve` when every reachable path with a previous
+  instance reuses it. Exclude possible replacements, runtime factories,
+  mixed mutability, manual conversions, polymorphic plans and explicit calls.
 - Bind each nested context to the executing mapper and the operation actually
   invoked. Reuse its bound mapper for local calls. All bound mappers share
   the lifetime of the top-level call, including when it throws.

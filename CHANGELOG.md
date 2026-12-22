@@ -35,7 +35,8 @@ See [current limitations](docs/limitations.md) for features not yet included.
 - Remove explicit `NullDestinationHandling` on Create-only mappings and
   `ConstructorSelection` where no constructor can be selected automatically.
   [`MORPH0023`](docs/diagnostics/MORPH0023.md) also covers settings on an
-  inherited `Convert`. Shared defaults remain valid.
+  inherited `Convert`. A `ByConvention()` call only counts if an enabled
+  operation can reach it. Shared defaults remain valid.
 - Keep only one call per [setting](docs/settings/README.md) on a mapper or
   mapping. Repeated calls now produce `MORPH0066`. To migrate, keep the last
   value or remove the calls to inherit a default.

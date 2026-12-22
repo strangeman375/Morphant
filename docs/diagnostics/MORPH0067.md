@@ -7,8 +7,10 @@ or the direct member or flattened path has no supported warning-free implicit
 conversion. A direct match takes priority over flattened paths.
 
 This warning applies to implicit member conventions even when unmapped member
-validation is off. With destination or strict validation, [`MORPH0048`](MORPH0048.md)
-reports the omission instead.
+validation is off. After `ConstructUsing` or `ResolveUsing`, conventions
+can assign writable members only. Set `init` properties in the factory.
+With destination or strict validation, [`MORPH0048`](MORPH0048.md) reports
+the omission instead.
 
 ## Fix
 

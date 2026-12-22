@@ -59,7 +59,9 @@ Overriding the parameter with `Auto()` still requests its value by convention.
 Explicit parameter values remain independent.
 
 Remove a mapping-level `ConstructorSelection` when using `ConstructUsing`,
-`ResolveUsing` or only explicit constructors. Shared defaults are ignored.
+`ResolveUsing` or only explicit constructors. In `Construct` and `Resolve`,
+at least one enabled operation must be able to reach `ByConvention()`.
+Shared defaults are ignored when automatic selection is unavailable.
 For `Convert`, see [setting applicability](README.md#applicability).
 
 Scalar and tuple destinations ignore inherited constructor-selection settings.

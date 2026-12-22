@@ -21,9 +21,11 @@ Remove the setting from the reported mapping. Keep shared defaults at the
 mapper or assembly level, and configure the manual behavior inside `Convert`.
 The diagnostic points to the setting and the incompatible mapping declaration.
 
-Keep `ConstructorSelection` when using `ByConvention()`. An Update-only
-mapping can still select a constructor for a null destination or for a
-replacement in `Resolve`.
+Keep `ConstructorSelection` if an enabled operation can reach
+`ByConvention()`. An Update-only mapping can select a constructor for a
+null destination or a replacement in `Resolve`. With
+`NullDestinationHandling.Throw`, a branch that requires an absent
+destination cannot run during Update.
 
 See [Settings](../settings/README.md#applicability).
 
