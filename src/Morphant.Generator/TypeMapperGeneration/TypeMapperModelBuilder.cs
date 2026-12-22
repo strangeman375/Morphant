@@ -594,6 +594,36 @@ internal static class TypeMapperModelBuilder
             AnalysisContext = mapping.AnalysisContext with { LocalNames = localNames }
         };
 
+        if (configuration.Conflicts == PairConfigurationConflict.None &&
+            configuration.Manual.Conversions.IsEmpty &&
+            effectiveSettings.MappingMode is { } mode)
+        {
+            var settings = configuration.Settings;
+            if (!effectiveSettings.SupportsUpdate &&
+                settings.NullDestinationHandling.Syntax is { } handling)
+            {
+                return Inapplicable(handling, "NullDestinationHandling requires Update.");
+            }
+
+            if (pair.Capabilities.StructuredConstruction &&
+                settings.ConstructorSelection.Syntax is { } selection &&
+                (!effectiveSettings.SupportsUpdate || effectiveSettings.IsNullDestinationHandlingValid) &&
+                !MappingSettingApplicability.HasConventionPath(
+                    configuration, mode, effectiveSettings.NullDestinationHandling, cancellationToken))
+            {
+                return Inapplicable(selection, "This mapping never selects a constructor automatically.");
+            }
+        }
+
+        TypeMapperMappingModel Inapplicable(SyntaxNode syntax, string message) =>
+            mapping with
+            {
+                Failure = MappingFailureObservation.Create(
+                    mapping.AnalysisContext, MappingFailureReason.InapplicableSetting,
+                    message, MappingObservationOriginKind.Setting,
+                    MappingAffectedPath.All(MappingPlanPhase.Configuration), syntax)
+            };
+
         // The variants share only semantic preparation. Their lowering, helper
         // allocation and path-specific diagnostics still run in the original order.
         var included = new Lazy<IncludedSourceMemberSetResult>(() => IncludedSourceMemberSet.Build(
@@ -1538,6 +1568,7 @@ internal static class TypeMapperModelBuilder
                    PairConfigurationSettingOrigin.Explicit ||
                settings.MemberSelection.Origin ==
                    PairConfigurationSettingOrigin.Explicit ||
+               settings.Flattening.Origin == PairConfigurationSettingOrigin.Explicit ||
                settings.UnmappedMemberValidation.Origin ==
                    PairConfigurationSettingOrigin.Explicit;
     }
@@ -1569,7 +1600,7 @@ internal static class TypeMapperModelBuilder
             return settings.MemberSelection.Syntax;
         }
 
-        return settings.UnmappedMemberValidation.Syntax;
+        return settings.Flattening.Syntax ?? settings.UnmappedMemberValidation.Syntax;
     }
 
     private static string BuildManualSettingConflictMessage(
@@ -1593,6 +1624,7 @@ internal static class TypeMapperModelBuilder
             names,
             settings.MemberSelection,
             nameof(settings.MemberSelection));
+        AddExplicitSetting(names, settings.Flattening, nameof(settings.Flattening));
         AddExplicitSetting(
             names,
             settings.UnmappedMemberValidation,

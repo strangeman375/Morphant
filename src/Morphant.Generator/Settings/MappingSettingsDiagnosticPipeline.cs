@@ -218,12 +218,12 @@ internal static class MappingSettingsDiagnosticPipeline
         var hasMixedModel = pair.Conflicts.HasFlag(LocalModelConflict);
         var inapplicableKinds = new HashSet<MappingSettingKind>();
 
-        if (!hasMixedModel && localConvert is { } convert)
+        if (!hasMixedModel && !pair.Manual.Conversions.IsEmpty)
         {
             AddManualInapplicableSettings(
                 pair,
                 declaration,
-                convert.Invocation,
+                pair.Manual.Conversions[0].Invocation,
                 inapplicableKinds,
                 inapplicable);
         }
@@ -378,13 +378,23 @@ internal static class MappingSettingsDiagnosticPipeline
                 msBuildOrigins);
         }
 
-        if (!inapplicableKinds.Contains(
-                MappingSettingKind.ConstructorSelection) &&
-            HasReachableConventionPath(
-                pair,
-                mode,
-                nullDestination,
-                cancellationToken))
+        else if (compositionReliable &&
+                 pair.Settings.NullDestinationHandling is
+                     { Syntax: InvocationExpressionSyntax invocation, Repeats.IsDefaultOrEmpty: true })
+        {
+            inapplicable.Add(CreateInapplicableCandidate(
+                MappingSettingKind.NullDestinationHandling, invocation,
+                "a mapping with Update disabled",
+                GetInvocationNameLocation(pair.Pair.Registration.Syntax), pair, declaration));
+        }
+
+        if (inapplicableKinds.Contains(MappingSettingKind.ConstructorSelection))
+        {
+            return;
+        }
+
+        if (MappingSettingApplicability.HasConventionPath(
+                pair, mode, nullDestination.Value, cancellationToken))
         {
             AddInvalidOrigin(
                 MappingSettingKind.ConstructorSelection,
@@ -392,6 +402,18 @@ internal static class MappingSettingsDiagnosticPipeline
                 syntaxTreeOrder,
                 cSharpOrigins,
                 msBuildOrigins);
+        }
+        else if (compositionReliable &&
+                 (!Supports(mode, MappingModeValue.Update) || nullDestination.Value.HasValue) &&
+                 pair.Settings.ConstructorSelection is
+                     { Syntax: InvocationExpressionSyntax selection, Repeats.IsDefaultOrEmpty: true })
+        {
+            var policy = pair.Declarative.ResultPolicies.FirstOrDefault();
+            inapplicable.Add(CreateInapplicableCandidate(
+                MappingSettingKind.ConstructorSelection, selection,
+                "a mapping without automatic constructor selection",
+                GetInvocationNameLocation(policy.Invocation ?? pair.Pair.Registration.Syntax),
+                pair, declaration));
         }
     }
 
@@ -637,69 +659,6 @@ internal static class MappingSettingsDiagnosticPipeline
         }
     }
 
-    private static bool HasReachableConventionPath(
-        PairConfigurationModel pair,
-        MappingModeValue mode,
-        ResolvedSetting<NullDestinationHandlingValue> nullDestination,
-        CancellationToken cancellationToken)
-    {
-        if (!pair.Pair.Capabilities.StructuredConstruction)
-        {
-            return false;
-        }
-
-        var canCreate = Supports(mode, MappingModeValue.Create);
-        var canUpdate = Supports(mode, MappingModeValue.Update);
-        var canUpdateWithoutPrevious =
-            canUpdate &&
-            CanBeNull(pair.Pair.DestinationType) &&
-            nullDestination.TryGetValue(out var nullDestinationValue) &&
-            nullDestinationValue == NullDestinationHandlingValue.Create;
-        var resultPolicy = pair.Declarative.ResultPolicies.FirstOrDefault();
-
-        if (resultPolicy == default)
-        {
-            return canCreate || canUpdateWithoutPrevious;
-        }
-
-        if (resultPolicy.Kind is
-            ResultPolicyKind.ConstructUsing or
-            ResultPolicyKind.ResolveUsing ||
-            !ContainsByConvention(resultPolicy, cancellationToken))
-        {
-            return false;
-        }
-
-        return resultPolicy.Kind == ResultPolicyKind.Construct
-            ? canCreate || canUpdateWithoutPrevious
-            : canCreate || canUpdate;
-    }
-
-    private static bool ContainsByConvention(
-        ResultPolicyConfigurationModel resultPolicy,
-        CancellationToken cancellationToken)
-    {
-        foreach (var invocation in resultPolicy.Expression.Syntax
-                     .DescendantNodesAndSelf()
-                     .OfType<InvocationExpressionSyntax>())
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-
-            if (DeclarativeIntrinsic.TryGetKind(
-                    invocation,
-                    resultPolicy.Expression.SemanticModel,
-                    cancellationToken,
-                    out var kind,
-                    out _) &&
-                kind == DeclarativeIntrinsicKind.ByConvention)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
     private static MappingPlanSlotOccurrenceModel? FindFirstLocalSlot(
         PairConfigurationModel pair,
         MappingPlanSlotKind kind)
@@ -759,14 +718,6 @@ internal static class MappingSettingsDiagnosticPipeline
         MappingModeValue operation)
     {
         return (value & operation) != 0;
-    }
-
-    private static bool CanBeNull(ITypeSymbol type)
-    {
-        return type.IsReferenceType ||
-               type is INamedTypeSymbol named &&
-               named.OriginalDefinition.SpecialType ==
-                   SpecialType.System_Nullable_T;
     }
 
     private static bool IsDefault<TValue>(TValue value)
