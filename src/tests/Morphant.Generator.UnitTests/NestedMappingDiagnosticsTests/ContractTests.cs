@@ -197,6 +197,52 @@ public partial class Parent<T> : TypeMapper where T : class
     }
 
     [Test]
+    public void Standalone_read_only_Update_requires_Update_but_never_assigns_a_result()
+    {
+        var source = Mapper("""
+builder.Map<Input, Child>(MappingMode.Create).NullSourceHandling(NullSourceHandling.ReturnNull);
+builder.Map<Source, Destination>().Members((s, _) =>
+{
+    var members = new DestinationMembers();
+    Update(s.Child, members.Child);
+    return members;
+});
+""").Replace("using Morphant;", "using Morphant; using DestinationMembers = " +
+            "Morphant.Generated.N_a1c9cee3b1dc92ef822276c414f2d6da.DestinationMembers;")
+            .Replace("Input Child", "Input? Child")
+            .Replace("Child Child { get; set;", "Child Child { get;");
+        Check(source, "MORPH0070", "Update");
+        Check(source.Replace("MappingMode.Create", "MappingMode.Update"), null);
+    }
+
+    [Test]
+    public void Null_contract_respects_manual_conversion_and_the_read_contract_of_a_prepared_value()
+    {
+        var source = Mapper(Outer + "builder.Map<Input, Child>();")
+            .Replace("Input Child", "Input? Child")
+            .Replace("public Child Child", "[System.Diagnostics.CodeAnalysis.MaybeNull] public Child Child");
+        Check(source, "MORPH0071");
+        Check(source.Replace("builder.Map<Input, Child>();",
+            "builder.Map<Input, Child>().Convert(s => new Child());"), null);
+    }
+
+    [Test]
+    public void A_redeclared_caller_does_not_run_the_hidden_base_body()
+    {
+        Check(Mapper(Outer.Replace("Map()", "Create(s.Child)") +
+            "builder.Map<Input, Child>(MappingMode.Create);", "Parent", $$"""
+[MorphantMapper]
+public partial class Parent : TypeMapper
+{
+    protected override void Configure(MapperBuilder builder)
+    {
+        {{Outer}}
+    }
+}
+"""), null);
+    }
+
+    [Test]
     public void Mode_edits_match_a_clean_run_and_recover_without_changing_caller_code()
     {
         var first = Mapper(Outer + "builder.Map<Input, Child>(MappingMode.Create);");
