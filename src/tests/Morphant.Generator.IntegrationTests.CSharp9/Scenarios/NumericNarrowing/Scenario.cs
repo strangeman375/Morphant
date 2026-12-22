@@ -17,7 +17,9 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.NumericNarrowing
     [MorphantMapper]
     public partial class TestMapper : TypeMapper
     {
+#pragma warning disable MORPH0067
         protected override void Configure(MapperBuilder builder) => builder.Map<Source, Destination>();
+#pragma warning restore MORPH0067
     }
     public static class Scenario
     {

@@ -77,7 +77,9 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.TypeCompatibilit
     public partial class TestMapper : TypeMapper
     {
         protected override void Configure(MapperBuilder builder) =>
+#pragma warning disable MORPH0067
             builder.Map<Source, Destination>();
+#pragma warning restore MORPH0067
     }
 
     public static class Scenario

@@ -244,7 +244,9 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.IncludeMembers_7
                     Audit = source.Envelope?.Audit
                 });
 
+#pragma warning disable MORPH0067
             builder.Map<Source?, NonNullableDestination?>()
+#pragma warning restore MORPH0067
                 .IncludeMembers(source => source.Customer);
 
             builder.Map<Source?, ExplicitDestination?>()

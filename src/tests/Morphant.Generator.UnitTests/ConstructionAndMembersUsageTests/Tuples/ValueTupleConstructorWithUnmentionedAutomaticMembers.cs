@@ -32,7 +32,6 @@ namespace TestCase
     {
         protected override void Configure(MapperBuilder builder) =>
             builder.Map<Source, (int Id, string Name)>()
-                .MemberSelection(MemberSelection.Explicit)
                 .Construct(source => new(source.Id, source.FromConstruct()))
                 .MemberSelection(MemberSelection.Auto);
     }

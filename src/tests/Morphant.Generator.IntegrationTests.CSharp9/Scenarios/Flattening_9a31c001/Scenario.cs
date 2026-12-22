@@ -335,7 +335,9 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.Flattening_9a31c
             builder.Map<NestedSource, DisabledConstructorDestination>()
                 .Flattening(Flattening.None);
 
+#pragma warning disable MORPH0067
             builder.Map<NestedSource, NonNullableDestination>();
+#pragma warning restore MORPH0067
 
             builder.Map<NestedSource, ExplicitDestination>()
                 .MemberSelection(MemberSelection.Explicit)
@@ -365,7 +367,9 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.Flattening_9a31c
             builder.Map<TieredSource, TieredDestination>()
                 .IncludeMembers(source => source.Profile);
 
+#pragma warning disable MORPH0067
             builder.Map<DirectClaimSource, DirectClaimDestination>();
+#pragma warning restore MORPH0067
 
             builder.Map<CaseFallbackSource, CaseFallbackDestination>();
 

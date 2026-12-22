@@ -34,7 +34,9 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.LocalNestedDispa
         protected override void Configure(MapperBuilder builder)
         {
             base.Configure(builder);
+#pragma warning disable MORPH0068
             builder.Map<LineDto, Line>().Convert((source, _, context) =>
+#pragma warning restore MORPH0068
                 new Line(source!.Value + (context.Operation == MappingOperation.Update ? 10 : 0)));
         }
     }

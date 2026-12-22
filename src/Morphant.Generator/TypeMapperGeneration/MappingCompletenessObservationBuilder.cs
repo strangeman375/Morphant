@@ -556,13 +556,19 @@ internal static class MappingCompletenessObservationBuilder
         }
 
         var mismatches = ImmutableArray.CreateBuilder<ConventionMismatch>();
-        if (effectiveSettings.MemberSelection == MemberSelectionValue.Auto &&
+        if (mapping.Failure is null &&
+            effectiveSettings.MemberSelection == MemberSelectionValue.Auto &&
             effectiveSettings.UnmappedMemberValidation is
                 UnmappedMemberValidationValue.None or UnmappedMemberValidationValue.Source)
         {
+            var executable = reachablePaths;
+            if (mapping.CreateFailure is not null)
+                executable &= ~MappingExecutionPathSet.NoPrevious;
+            if (mapping.UpdateFailure is not null)
+                executable &= ~MappingExecutionPathSet.UpdateWithPrevious;
             foreach (var slice in memberSlices)
             {
-                if (slice.Paths == MappingExecutionPathSet.None || slice.Members.IsThrowOnly ||
+                if ((slice.Paths & executable) == MappingExecutionPathSet.None || slice.Members.IsThrowOnly ||
                     slice.Members.ConventionMismatches.IsDefaultOrEmpty)
                     continue;
 

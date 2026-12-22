@@ -38,6 +38,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.ApplicationServi
         protected override void Configure(MapperBuilder builder)
         {
             builder.Map<Box<int>, Box<string>>()
+                .MemberSelection(MemberSelection.Explicit)
                 .ConstructUsing(source =>
                     new Box<string>(_label.Format(source.Value)));
 
