@@ -252,6 +252,8 @@ public partial class Parent : TypeMapper
             .Replace("Child Child { get; set; } = new();", "Child Child { " + accessors + " }" +
                 (accessors.Contains("get;") ? " = new();" : ""));
         var invalid = Check(source, "MORPH0070");
+        if (accessors.Contains("get;"))
+            Check(source.Replace("private get;", "get;"), null, driver: invalid.Driver);
         var create = source.Replace("MappingMode.Update", "MappingMode.Create");
         var valid = Check(create, null, driver: invalid.Driver);
         Check(create.Replace("Input Child", "Input? Child"), "MORPH0071", driver: valid.Driver);
@@ -269,6 +271,11 @@ public abstract class Parent : TypeMapper
 }
 """).Replace("Child Child { get; set;", "Child Child { private get; set;");
         Check(source, "MORPH0069");
+
+        var readable = Mapper(outer + "builder.Map<Input, Child>(MappingMode.Update);");
+        var valid = Check(readable, null);
+        Check(readable.Replace("Child>(MappingMode.Update)", "Child>(MappingMode.Create)"),
+            "MORPH0070", driver: valid.Driver);
     }
 
     [TestCase("if (p.HasValue) return p.Value; return new();", "MORPH0072")]

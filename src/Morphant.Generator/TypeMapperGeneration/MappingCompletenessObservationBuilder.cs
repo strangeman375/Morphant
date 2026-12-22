@@ -268,7 +268,7 @@ internal static class MappingCompletenessObservationBuilder
         {
             foreach (var slice in slices)
             {
-                foreach (var update in EnumerateStandaloneUpdates(slice.Mapping.PostMemberControlFlow))
+                foreach (var (update, _) in EnumeratePostCalls(slice.Mapping.PostMemberControlFlow))
                 {
                     if (update is not
                         {
@@ -574,8 +574,7 @@ internal static class MappingCompletenessObservationBuilder
 
                 foreach (var mismatch in slice.Members.ConventionMismatches)
                 {
-                    if ((!mismatch.CanAssign && !slice.Replacement &&
-                         (slice.Paths & MappingExecutionPathSet.NoPrevious) == 0) ||
+                    if ((!mismatch.CanAssign && !slice.CanInitialize) ||
                         slice.ConstructorMembers.Contains(mismatch.Destination.Name) ||
                         slice.Members.Rules.Any(rule => SymbolEqualityComparer.Default.Equals(
                             rule.DestinationMember, mismatch.Destination)))
@@ -604,16 +603,24 @@ internal static class MappingCompletenessObservationBuilder
             if (!effectiveSettings.SupportsUpdate || mapping.UpdateOperationFailure is not null ||
                 !mapping.DerivedMappings.IsDefaultOrEmpty ||
                 configuration.Declarative.ResultPolicies.Any(static policy =>
-                    policy.Kind is ResultPolicyKind.Resolve or ResultPolicyKind.ResolveUsing or
-                        ResultPolicyKind.ConstructUsing) ||
-                slices.Any(static slice => slice.Mapping.UpdateFailure is not null ||
-                    !slice.Mapping.UpdateMemberMappings.IsDefaultOrEmpty ||
-                    slice.Mapping.PostMemberControlFlow is not null) ||
+                    policy.Kind is ResultPolicyKind.ResolveUsing or ResultPolicyKind.ConstructUsing) ||
                 supportedDestinationMembers.Any(static member => member is
                     IPropertySymbol { SetMethod.IsInitOnly: false } or IFieldSymbol { IsReadOnly: false }))
                 return false;
 
-            return constructions.Any(static creation =>
+            var reusesPrevious = false;
+            foreach (var slice in slices)
+            {
+                if ((slice.Paths & MappingExecutionPathSet.UpdateWithPrevious) == 0)
+                    continue;
+                if (slice.Replacement || slice.Mapping.UpdateFailure is not null ||
+                    !slice.Mapping.UpdateMemberMappings.IsDefaultOrEmpty ||
+                    slice.Mapping.PostMemberControlFlow is not null)
+                    return false;
+                reusesPrevious = true;
+            }
+
+            return reusesPrevious && constructions.Any(static creation =>
                 !creation.CreateMemberMappings.IsDefaultOrEmpty ||
                 creation.CreateConstructor is { } constructor && constructor.Arguments.Any(static argument =>
                     !argument.IsEvaluationOnly && SuppliesValue(argument.RuleOrigin)));
@@ -638,11 +645,11 @@ internal static class MappingCompletenessObservationBuilder
             }
             if (mapping.PostMemberControlFlow is not null)
             {
-                foreach (var call in EnumerateStandaloneUpdates(mapping.PostMemberControlFlow))
-                    Add(call);
+                foreach (var (call, branch) in EnumeratePostCalls(mapping.PostMemberControlFlow))
+                    Add(call, branch);
             }
 
-            void Add(NestedMappingObservation call)
+            void Add(NestedMappingObservation call, TypeMapperMemberControlFlowNode? branch = null)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (call.FailureKind != NestedMappingFailureKind.None ||
@@ -668,18 +675,23 @@ internal static class MappingCompletenessObservationBuilder
                     call.DestinationOrigin != NestedDestinationOrigin.ReadOnlyProxy)
                 {
                     var reuse = !slice.Replacement && (paths & MappingExecutionPathSet.UpdateWithPrevious) != 0;
-                    var post = mapping.CreatePostMemberMappings.Any(m => m.DestinationMemberName == name);
-                    if (reuse && !mapping.UpdateMemberMappings.Any(m => m.DestinationMemberName == name) &&
-                        mapping.PostMemberControlFlow is null)
+                    // A merged construction leaf retains a sample branch's observations.
+                    // Read assignments after construction from their own branches.
+                    if (mapping.PostMemberControlFlow is not null && branch is null &&
+                        !mapping.CreateMemberMappings.Any(m => m.DestinationMemberName == name))
+                        return;
+                    var assignments = branch?.MemberMappings ??
+                        (reuse ? mapping.UpdateMemberMappings : mapping.CreatePostMemberMappings);
+                    if ((reuse || branch is not null) &&
+                        !assignments.Any(m => m.DestinationMemberName == name))
                         return;
 
                     // An adaptive rule has speculative initializer and prepared-value
                     // forms. Only the form selected for this path can call the child.
                     if (call.ProducerSymbol.Name == "Map")
                     {
-                        var update = reuse || post || mapping.CreateFactory is not null ||
-                            mapping.PostMemberControlFlow is not null &&
-                            !mapping.CreateMemberMappings.Any(m => m.DestinationMemberName == name);
+                        var update = reuse || assignments.Any(m =>
+                            m.DestinationMemberName == name && m.UsesPreparedDestination);
                         if (update != (call.Operation == DeclarativeNestedMapOperation.Update))
                             return;
                     }
@@ -803,7 +815,7 @@ internal static class MappingCompletenessObservationBuilder
 
     private readonly record struct MemberSlice(
         MemberPlanningObservation Members, MappingExecutionPathSet Paths, bool Replacement,
-        ImmutableArray<string> ConstructorMembers);
+        bool CanInitialize, ImmutableArray<string> ConstructorMembers);
 
     private static IEnumerable<MappingSlice> EnumerateMappingSlices(
         TypeMapperMappingModel mapping, MappingExecutionPathSet reachable)
@@ -879,23 +891,28 @@ internal static class MappingCompletenessObservationBuilder
         foreach (var branch in members.CoverageBranches)
             yield return ForBranch(branch);
 
-        MemberSlice ForBranch(MemberPlanningObservation branch) =>
-            new(branch, slice.Paths & (branch.Coverage?.Paths ?? MappingExecutionPathSet.All),
-                slice.Replacement, constructorMembers);
+        MemberSlice ForBranch(MemberPlanningObservation branch)
+        {
+            var paths = slice.Paths & (branch.Coverage?.Paths ?? MappingExecutionPathSet.All);
+            var canInitialize = slice.Constructs && slice.Mapping.CreateFailure is null &&
+                (slice.Replacement || (paths & MappingExecutionPathSet.NoPrevious) != 0);
+            return new MemberSlice(branch, paths, slice.Replacement, canInitialize, constructorMembers);
+        }
     }
 
-    private static IEnumerable<NestedMappingObservation> EnumerateStandaloneUpdates(TypeMapperMemberControlFlowNode? node)
+    private static IEnumerable<(NestedMappingObservation Call, TypeMapperMemberControlFlowNode Branch)>
+        EnumeratePostCalls(TypeMapperMemberControlFlowNode? node)
     {
         if (node is null) yield break;
         if (node.MemberObservation is { NestedMappings.IsDefaultOrEmpty: false } members)
-            foreach (var item in members.NestedMappings) yield return item;
-        foreach (var item in EnumerateStandaloneUpdates(node.EvaluationContinuation)) yield return item;
-        foreach (var item in EnumerateStandaloneUpdates(node.WhenTrue)) yield return item;
-        foreach (var item in EnumerateStandaloneUpdates(node.WhenFalse)) yield return item;
+            foreach (var item in members.NestedMappings) yield return (item, node);
+        foreach (var item in EnumeratePostCalls(node.EvaluationContinuation)) yield return item;
+        foreach (var item in EnumeratePostCalls(node.WhenTrue)) yield return item;
+        foreach (var item in EnumeratePostCalls(node.WhenFalse)) yield return item;
         if (!node.SwitchSections.IsDefault)
             foreach (var section in node.SwitchSections)
-                foreach (var item in EnumerateStandaloneUpdates(section.Branch)) yield return item;
-        foreach (var item in EnumerateStandaloneUpdates(node.SwitchContinuation)) yield return item;
+                foreach (var item in EnumeratePostCalls(section.Branch)) yield return item;
+        foreach (var item in EnumeratePostCalls(node.SwitchContinuation)) yield return item;
     }
 
     private static void AddOccupancy(
