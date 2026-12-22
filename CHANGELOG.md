@@ -19,6 +19,8 @@ See [current limitations](docs/limitations.md) for features not yet included.
 
 ### Changed
 
+- [`MORPH0035`](docs/diagnostics/MORPH0035.md) explains when `ForDerived`
+  still needs a base mapping and how to handle that case.
 - [Declarative lambdas](docs/declarative-mapping.md#lambda-rules) reject
   `ref source` and other mutations in value rules consistently. Pass the
   source by value or use `Convert` if the algorithm needs mutation.

@@ -73,7 +73,12 @@ internal static class ConstructionDiagnosticPipeline
         };
         object[] arguments = candidate.Kind switch
         {
-            ConstructionDiagnosticKind.MissingConstructionPolicy or
+            ConstructionDiagnosticKind.MissingConstructionPolicy =>
+                [
+                    candidate.Contract,
+                    ConstructionDiagnosticAnalyzer.FormatPaths(candidate.Paths),
+                    candidate.Reason
+                ],
             ConstructionDiagnosticKind.PreviousUnavailable or
             ConstructionDiagnosticKind.NullConstructionPlan =>
                 [

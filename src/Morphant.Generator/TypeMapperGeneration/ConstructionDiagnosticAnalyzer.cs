@@ -422,7 +422,14 @@ internal static class ConstructionDiagnosticAnalyzer
             contract,
             parameterName: string.Empty,
             strategy: string.Empty,
-            reason: string.Empty,
+            reason: context.Pair.Polymorphism.DerivedMappings.IsDefaultOrEmpty
+                ? string.Empty
+                : PolymorphicBasePlanReachability.CanHaveExactRuntimeType(
+                    context.Pair.Pair.SourceType)
+                    ? " ForDerived leaves exact base instances to the base mapping. " +
+                      "Provide a factory such as ConstructUsing for that case."
+                    : " ForDerived leaves unmatched subtypes to the base mapping. " +
+                      "Use UnknownDerivedTypeHandling.Throw to reject them or provide a factory.",
             paths);
     }
 

@@ -104,5 +104,12 @@ namespace TestCase
             result.EffectiveDiagnostics.Select(
                 static diagnostic => diagnostic.Id),
             Is.EqualTo(new[] { "MORPH0035" }));
+        Assert.That(result.EffectiveDiagnostics.Single().GetMessage(),
+            Does.EndWith(concreteBase
+                ? "ForDerived leaves exact base instances to the base mapping. " +
+                  "Provide a factory such as ConstructUsing for that case."
+                : "ForDerived leaves unmatched subtypes to the base mapping. " +
+                  "Use UnknownDerivedTypeHandling.Throw to reject them or provide a factory."));
+        Assert.That(result.CompilerWarningsAndErrors, Is.Empty);
     }
 }

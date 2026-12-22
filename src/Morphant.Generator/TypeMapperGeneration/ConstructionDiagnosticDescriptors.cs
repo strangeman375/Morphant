@@ -13,7 +13,7 @@ internal static class ConstructionDiagnosticDescriptors
         Create(
             "MORPH0035",
             "Destination construction is not configured",
-            "Mapping '{0}' cannot create a destination. Affected cases: {1}.");
+            "Mapping '{0}' cannot create a destination. Affected cases: {1}.{2}");
 
     public static readonly DiagnosticDescriptor ConventionUnavailable =
         Create(

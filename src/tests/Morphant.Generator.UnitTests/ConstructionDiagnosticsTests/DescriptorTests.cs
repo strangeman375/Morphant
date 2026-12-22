@@ -53,7 +53,7 @@ internal sealed class DescriptorTests
                 Is.EqualTo(new[]
                 {
                     "Mapping '{0}' cannot create a destination. Affected " +
-                    "cases: {1}.",
+                    "cases: {1}.{2}",
                     "ConstructorSelection.{1} cannot select a constructor " +
                     "for mapping '{0}': {2}.",
                     "Rule for constructor parameter '{0}' is invalid in " +

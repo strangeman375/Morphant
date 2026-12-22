@@ -39,7 +39,9 @@ produces a lookup error. See the [lookup rules](runtime-dispatch.md).
 ## Unknown runtime types
 
 The default `UnknownDerivedTypeHandling.UseBaseMapping` executes the base
-mapping when no link matches. Choose `Throw` for a closed hierarchy:
+mapping when no link matches. Adding a subtype without a matching link
+does not produce a warning. Only base rules run, so subtype-specific data
+can be lost. Choose `Throw` for a closed hierarchy:
 
 ```csharp
 builder.Map<Animal, AnimalDto>()
