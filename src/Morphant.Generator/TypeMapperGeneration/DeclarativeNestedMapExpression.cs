@@ -982,13 +982,17 @@ internal static class DeclarativeNestedMapExpression
         }
 
         var expression = destinationArgument.Expression;
+        var literal = UnwrapParentheses(expression);
+        while (literal is PostfixUnaryExpressionSyntax suppression &&
+               suppression.IsKind(SyntaxKind.SuppressNullableWarningExpression))
+            literal = UnwrapParentheses(suppression.Operand);
 
-        if (expression.IsKind(SyntaxKind.DefaultLiteralExpression))
+        if (literal.IsKind(SyntaxKind.DefaultLiteralExpression))
         {
             return true;
         }
 
-        if (expression.IsKind(SyntaxKind.NullLiteralExpression))
+        if (literal.IsKind(SyntaxKind.NullLiteralExpression))
         {
             return destinationType.IsReferenceType ||
                    destinationType is INamedTypeSymbol namedType &&
