@@ -73,7 +73,7 @@ internal abstract class Base<T> : TypeMapper
 """;
         var result = GeneratorTestDriver.Run("Consumer", source, LanguageVersion.CSharp9,
             additionalReferences: [CreateLibrary(projectReference)]);
-        Assert.That(result.Diagnostics, Is.Empty);
+        Assert.That(result.Diagnostics.Single().Id, Is.EqualTo("MORPH0068"));
         Assert.That(result.CompilerWarningsAndErrors, Is.Empty);
 
         var tree = result.OutputCompilation.SyntaxTrees.First();

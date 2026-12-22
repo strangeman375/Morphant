@@ -82,7 +82,8 @@ internal abstract class Base : TypeMapper
 """;
         var files = new RegistrationSourceFile[] { new("B_Other.cs", other), new("Z_Base.cs", template), new("A_Derived.cs", derived) };
         var result = MappingRegistrationGeneratorTest.Run(files, LanguageVersion.CSharp9);
-        var error = result.Diagnostics.Single();
+        Assert.That(result.Diagnostics.Select(d => d.Id), Is.EquivalentTo(new[] { "MORPH0056", "MORPH0068" }));
+        var error = result.Diagnostics.Single(d => d.Id == "MORPH0056");
         Assert.That(error.Id, Is.EqualTo("MORPH0056"));
         Assert.That(error.Location.SourceTree!.FilePath, Is.EqualTo("B_Other.cs"));
         Assert.That(error.AdditionalLocations.Single().SourceTree!.FilePath, Is.EqualTo("A_Derived.cs"));

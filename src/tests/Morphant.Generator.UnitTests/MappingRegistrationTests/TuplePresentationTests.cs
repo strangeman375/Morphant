@@ -591,7 +591,8 @@ public partial class StringMapper : Family<StringMapper, string>
 """;
 
         var result = MappingRegistrationGeneratorTest.Run(source);
-        var diagnostic = result.Diagnostics.Single();
+        Assert.That(result.Diagnostics.Select(d => d.Id), Is.EquivalentTo(new[] { "MORPH0056", "MORPH0068" }));
+        var diagnostic = result.Diagnostics.Single(d => d.Id == "MORPH0056");
 
         Assert.Multiple(() =>
         {
@@ -628,12 +629,12 @@ public partial class StringMapper : Family<StringMapper, string>
 
         Assert.Multiple(() =>
         {
-            Assert.That(valid.Diagnostics, Is.Empty);
+            Assert.That(valid.Diagnostics.Single().Id, Is.EqualTo("MORPH0068"));
             Assert.That(
                 conflicting.Diagnostics.Select(static diagnostic =>
                     diagnostic.Id),
-                Is.EqualTo(new[] { "MORPH0056" }));
-            Assert.That(restored.Diagnostics, Is.Empty);
+                Is.EquivalentTo(new[] { "MORPH0056", "MORPH0068" }));
+            Assert.That(restored.Diagnostics.Single().Id, Is.EqualTo("MORPH0068"));
             Assert.That(
                 restored.GeneratedSources.Select(static generated =>
                     (generated.HintName, generated.SourceText.ToString())),

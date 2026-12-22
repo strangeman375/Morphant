@@ -379,9 +379,11 @@ internal partial class Family<T>
 }
 """;
         var result = MappingRegistrationGeneratorTest.Run(declarations + scenario, LanguageVersion.CSharp9);
-        Assert.That(result.Diagnostics.Select(d => d.Id), Is.EqualTo(new[] { "MORPH0064" }));
+        Assert.That(result.Diagnostics.Select(d => d.Id), Is.EquivalentTo(sameMapper
+            ? new[] { "MORPH0064", "MORPH0068" }
+            : new[] { "MORPH0064" }));
         Assert.That(result.CompilerWarningsAndErrors, Is.Empty);
-        var diagnostic = result.Diagnostics.Single();
+        var diagnostic = result.Diagnostics.Single(d => d.Id == "MORPH0064");
         Assert.That(diagnostic.AdditionalLocations, Has.Count.EqualTo(1));
         Assert.That(new[] { diagnostic.Location, diagnostic.AdditionalLocations[0] }
             .Select(location => location.SourceTree!.GetText().Lines.GetLineFromPosition(location.SourceSpan.Start).ToString()),
