@@ -15,21 +15,23 @@ internal sealed class DescriptorTests
         var descriptors = new[]
         {
             MappingCompletenessDiagnosticDescriptors.SourceMemberUnused,
-            MappingCompletenessDiagnosticDescriptors.DestinationMemberUnmapped
+            MappingCompletenessDiagnosticDescriptors.DestinationMemberUnmapped,
+            MappingCompletenessDiagnosticDescriptors.ConventionMismatch
         };
 
         Assert.Multiple(() =>
         {
             Assert.That(
                 descriptors.Select(static descriptor => descriptor.Id),
-                Is.EqualTo(new[] { "MORPH0047", "MORPH0048" }));
+                Is.EqualTo(new[] { "MORPH0047", "MORPH0048", "MORPH0067" }));
             Assert.That(
                 descriptors.Select(static descriptor =>
                     descriptor.Title.ToString()),
                 Is.EqualTo(new[]
                 {
                     "Source member is not used",
-                    "Destination member is not mapped"
+                    "Destination member is not mapped",
+                    "Convention cannot map a matching source member"
                 }));
             Assert.That(
                 descriptors.Select(static descriptor =>
@@ -38,7 +40,9 @@ internal sealed class DescriptorTests
                 {
                     "Source member '{0}' is not used by mapping '{1}'.",
                     "Destination member '{0}' is not mapped by mapping " +
-                    "'{1}'."
+                    "'{1}'.",
+                    "Convention skips '{0}' in mapping '{1}' because {2}. " +
+                    "Use an explicit value, a nested mapping or Ignore()."
                 }));
             Assert.That(
                 descriptors.Select(static descriptor => descriptor.Category),

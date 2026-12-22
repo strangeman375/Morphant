@@ -10,6 +10,9 @@ See [current limitations](docs/limitations.md) for features not yet included.
 
 ### Added
 
+- [`MORPH0067`](docs/diagnostics/MORPH0067.md) warns when an implicit member
+  convention skips a matching name because of case, conversion or nullability.
+  Use an explicit rule or `Ignore()` to acknowledge the omission.
 - Report `MORPH0063` when a compiled library reference records a dependency
   on an incompatible Morphant version. See
   [Version compatibility](docs/compatibility.md).

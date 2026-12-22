@@ -23,6 +23,11 @@ A destination property or field is mapped when:
 - the destination member can be assigned during the current operation;
 - C# provides an implicit conversion without a compiler warning.
 
+If a matching source member cannot be used, [`MORPH0067`](diagnostics/MORPH0067.md)
+explains why. This includes a name that differs only in case. A missing
+source name by itself is silent unless you enable
+[destination validation](settings/unmapped-member-validation.md).
+
 Inherited members are included. Static members, indexers and inaccessible
 members are ignored.
 

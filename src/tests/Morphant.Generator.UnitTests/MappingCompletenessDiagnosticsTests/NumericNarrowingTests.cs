@@ -8,7 +8,7 @@ internal sealed class NumericNarrowingTests
 {
     [TestCase(false)]
     [TestCase(true)]
-    public void Narrowing_is_unmapped_and_reported_only_when_validation_is_enabled(bool validate)
+    public void Narrowing_uses_one_warning_with_or_without_destination_validation(bool validate)
     {
         // lang=c#
         const string template =
@@ -43,18 +43,15 @@ public partial class TestMapper : TypeMapper
         {
             Assert.That(result.CompilerWarningsAndErrors, Is.Empty);
             Assert.That(result.EffectiveDiagnostics.Select(static diagnostic => diagnostic.Id),
-                Is.EqualTo(validate ? new[] { "MORPH0048" } : Array.Empty<string>()));
+                Is.EqualTo(new[] { validate ? "MORPH0048" : "MORPH0067" }));
         });
-        if (validate)
-        {
-            var diagnostic = result.EffectiveDiagnostics.Single();
-            Assert.Multiple(() =>
-            {
-                Assert.That(diagnostic.Severity, Is.EqualTo(DiagnosticSeverity.Warning));
-                Assert.That(diagnostic.Location.SourceSpan,
-                    Is.EqualTo(new TextSpan(source.IndexOf("Destination>()", StringComparison.Ordinal),
-                        "Destination".Length)));
-            });
-        }
+        var diagnostic = result.EffectiveDiagnostics.Single();
+        if (!validate)
+            Assert.That(diagnostic.GetMessage(), Does.Contain("no supported implicit conversion"));
+
+        Assert.That(diagnostic.Severity, Is.EqualTo(DiagnosticSeverity.Warning));
+        Assert.That(diagnostic.Location.SourceSpan,
+            Is.EqualTo(new TextSpan(source.IndexOf("Destination>()", StringComparison.Ordinal),
+                "Destination".Length)));
     }
 }

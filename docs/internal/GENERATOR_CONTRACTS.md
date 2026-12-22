@@ -136,6 +136,9 @@ each callback and the boundary between mapping rules and C# expressions.
   operations and availability of automatic construction. Include inherited
   `Convert` and `ByConvention()` in that decision. A policy can be valid
   even if changing it would produce identical code for today's member set.
+- Use existing compatibility results for failed member matches. Report
+  `MORPH0067` only for an active implicit convention with an uncovered target.
+  Destination validation retains `MORPH0048` and its configured severity.
 - Unmapped member validation is opt-in. With `Destination` or `Strict`,
   inspect the same members for a struct and its nullable form. Preserve
   the registered pair in diagnostics. A valid standalone nested Update on

@@ -44,6 +44,6 @@ internal sealed record MappingCompletenessDiagnosticsGeneratorResult :
         EffectiveDiagnostics
             .Where(static diagnostic => diagnostic.Id is
                 "MORPH0047" or
-                "MORPH0048")
+                "MORPH0048" or "MORPH0067")
             .ToImmutableArray();
 }
