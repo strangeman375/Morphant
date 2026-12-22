@@ -185,14 +185,14 @@ public partial class Parent : TypeMapper
     [TestCase("base.Configure(builder);")]
     public void Inherited_open_pairs_are_bound_even_without_configuration_import(string connection)
     {
-        var source = Mapper(connection + Outer, "Parent<Input>", """
+        var source = Mapper(connection + Outer, "Parent<string>", """
 [MorphantMapper]
 public partial class Parent<T> : TypeMapper where T : class
 {
     protected override void Configure(MapperBuilder builder) =>
-        builder.Map<T, Child>(MappingMode.Create);
+        builder.Map<Input<T>, Child>(MappingMode.Create);
 }
-""");
+""").Replace("class Input {", "class Input<T> {").Replace("Input Child", "Input<string> Child");
         Check(source, "MORPH0070");
     }
 

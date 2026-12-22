@@ -16,6 +16,13 @@ internal sealed record NestedMappingContracts(
     ImmutableArray<NestedPairContract> Pairs,
     ImmutableArray<NestedCall> Calls)
 {
+    public bool Equals(NestedMappingContracts? other) =>
+        other is not null && Mapper == other.Mapper &&
+        Pairs.SequenceEqual(other.Pairs) && Calls.SequenceEqual(other.Calls) &&
+        Bases.SequenceEqual(other.Bases);
+
+    public override int GetHashCode() => StringComparer.Ordinal.GetHashCode(Mapper);
+
     public static NestedMappingContracts Build(
         TypeMapperModel model,
         MapperPairConfigurationModel configuration,
@@ -76,13 +83,13 @@ internal sealed record NestedMappingContracts(
             hierarchy.ToImmutable(), pairs.ToImmutable(), calls.ToImmutable());
     }
 
-    private static Location NameLocation(InvocationExpressionSyntax invocation) =>
-        invocation.Expression switch
+    private static NestedSite NameLocation(InvocationExpressionSyntax invocation) =>
+        new(invocation.Expression switch
         {
             SimpleNameSyntax name => name.Identifier.GetLocation(),
             MemberAccessExpressionSyntax access => access.Name.Identifier.GetLocation(),
             _ => invocation.GetLocation()
-        };
+        });
 
     public static IEnumerable<Diagnostic> Diagnose(
         ImmutableArray<TypeMapperGenerationInput> inputs, CancellationToken cancellationToken)
@@ -94,7 +101,7 @@ internal sealed record NestedMappingContracts(
         foreach (var input in inputs)
             byMapper[input.Contracts.Mapper] = input.Contracts;
 
-        var seen = new HashSet<(Location, Location, string, string)>();
+        var seen = new HashSet<(NestedSite, NestedSite, string, string)>();
         foreach (var input in inputs)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -180,15 +187,33 @@ internal sealed record NestedMappingContracts(
     }
 }
 
+// DiagnosticPipeline rebinds retained locations to the current compilation.
+// Recreating a tree with the same sites must not invalidate source requests.
+internal readonly record struct NestedSite(Location Location)
+{
+    public bool Equals(NestedSite other) =>
+        Location.SourceSpan == other.Location.SourceSpan &&
+        Location.SourceTree?.FilePath == other.Location.SourceTree?.FilePath;
+
+    public override int GetHashCode() => Location.SourceSpan.GetHashCode();
+
+    public static implicit operator Location(NestedSite site) => site.Location;
+}
+
 internal sealed record NestedPairContract(
-    MappingPairKey Key, EffectiveMappingSettings Settings, Location Location,
+    MappingPairKey Key, EffectiveMappingSettings Settings, NestedSite Location,
     bool Valid, bool Manual, bool OnlyCreationValues);
 
-internal sealed record NestedTemplate(string Mapper, Location Location);
+internal sealed record NestedTemplate(string Mapper, NestedSite Location);
 
 internal sealed record NestedMapperBase(
     string Mapper, ImmutableArray<(string Parameter, string Argument)> Substitutions)
 {
+    public bool Equals(NestedMapperBase? other) =>
+        other is not null && Mapper == other.Mapper && Substitutions.SequenceEqual(other.Substitutions);
+
+    public override int GetHashCode() => StringComparer.Ordinal.GetHashCode(Mapper);
+
     public static NestedMapperBase Create(INamedTypeSymbol parent)
     {
         var name = SymbolNameHelper.GetFullMetadataName(parent.OriginalDefinition);
@@ -196,7 +221,7 @@ internal sealed record NestedMapperBase(
             ? MapperTypeSubstitution.Build(parent.OriginalDefinition, parent)
                 .Select(static item => (MappingTypeIdentityPolicy.Create(item.Key).Key,
                     MappingTypeIdentityPolicy.Create(item.Value).Key)).ToImmutableArray()
-            : default;
+            : ImmutableArray<(string, string)>.Empty;
         return new NestedMapperBase(name, substitutions);
     }
 
@@ -207,5 +232,5 @@ internal sealed record NestedMapperBase(
 
 internal sealed record NestedCall(
     MappingPairKey Caller, MappingPairKey Target, string Contract,
-    DeclarativeNestedMapOperation Operation, Location Location, NestedTemplate? Template,
+    DeclarativeNestedMapOperation Operation, NestedSite Location, NestedTemplate? Template,
     bool NullableSourceToRequiredTarget, bool DestinationMayBeNull, bool UsesPreparedMember);
