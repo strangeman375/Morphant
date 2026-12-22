@@ -321,6 +321,7 @@ internal static class PairConfigurationModelBuilder
                 flowBreaks);
         }
 
+        ImmutableDictionary<MappingPairKey, PairConfigurationOriginModel>? templates = null;
         var effectiveCandidates =
             new Dictionary<MappingPairKey, PairConfigurationCandidateModel>();
 
@@ -332,6 +333,16 @@ internal static class PairConfigurationModelBuilder
             var inheritedCandidates =
                 new Dictionary<MappingPairKey,
                     PairConfigurationCandidateModel>(effectiveCandidates);
+            if (levelIndex == 0 && inheritedCandidates.Count != 0)
+            {
+                templates = inheritedCandidates.Values
+                    .Where(static candidate => !candidate.IsCategory3Invalid &&
+                        candidate.Configuration is { Conflicts: PairConfigurationConflict.None,
+                            Origin.DeclaringMapperType.IsAbstract: true })
+                    .ToImmutableDictionary(static candidate => candidate.Key,
+                        static candidate => candidate.Configuration!.Value.Origin);
+            }
+
             var localPairs = level.Pairs.ToDictionary(
                 static pair => MappingPairKey.Create(pair.Pair));
             var localCandidates = level.Candidates.ToDictionary(
@@ -401,9 +412,7 @@ internal static class PairConfigurationModelBuilder
                 level.BaseConfigureCalls.Length > 1),
             unavailableBaseConfigurations,
             flowBreaks,
-            levels.Skip(1).SelectMany(static level => level.Pairs)
-                .Where(static pair => pair.Conflicts == PairConfigurationConflict.None)
-                .Select(static pair => pair.Origin).ToImmutableArray());
+            templates);
     }
 
     private static PairConfigurationModel ComposeLevelPair(

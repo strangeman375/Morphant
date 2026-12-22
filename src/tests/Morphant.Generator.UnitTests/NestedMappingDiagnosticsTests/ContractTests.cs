@@ -181,6 +181,21 @@ public partial class Parent : TypeMapper
 """), "MORPH0070");
     }
 
+    [TestCase("")]
+    [TestCase("base.Configure(builder);")]
+    public void Inherited_open_pairs_are_bound_even_without_configuration_import(string connection)
+    {
+        var source = Mapper(connection + Outer, "Parent<Input>", """
+[MorphantMapper]
+public partial class Parent<T> : TypeMapper where T : class
+{
+    protected override void Configure(MapperBuilder builder) =>
+        builder.Map<T, Child>(MappingMode.Create);
+}
+""");
+        Check(source, "MORPH0070");
+    }
+
     [Test]
     public void Mode_edits_match_a_clean_run_and_recover_without_changing_caller_code()
     {

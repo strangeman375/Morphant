@@ -21,7 +21,7 @@ internal readonly record struct MapperPairConfigurationModel(
     ImmutableArray<UnavailableBaseConfigurationModel>
         UnavailableBaseConfigurations,
     ImmutableArray<BuilderFlowBreakModel> FlowBreaks,
-    ImmutableArray<PairConfigurationOriginModel> ConnectedPairs = default)
+    ImmutableDictionary<MappingPairKey, PairConfigurationOriginModel>? ConnectedTemplates = null)
 {
     public bool HasMapperWideConfigurationFlowFailure =>
         !UnavailableBaseConfigurations.IsEmpty ||

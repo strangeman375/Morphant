@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Globalization;
 using System.Text;
 using Microsoft.CodeAnalysis;
@@ -19,6 +20,33 @@ internal static class MappingTypeIdentityPolicy
         return new MappingTypeIdentity(
             key.ToString(),
             displayName.ToString());
+    }
+
+    // Bind an open identity without retaining the declaring compilation in
+    // collected diagnostics. A parameter key ends in a decimal ordinal. Only
+    // replace a complete token, including in an array or a named type argument.
+    public static string BindKey(string key, ImmutableArray<(string Parameter, string Argument)> substitutions)
+    {
+        foreach (var (parameter, argument) in substitutions)
+        {
+            if (parameter == argument)
+                continue;
+
+            var start = 0;
+            while ((start = key.IndexOf(parameter, start, StringComparison.Ordinal)) >= 0)
+            {
+                var end = start + parameter.Length;
+                if (end < key.Length && char.IsDigit(key[end]))
+                {
+                    start = end;
+                    continue;
+                }
+
+                key = key.Remove(start, parameter.Length).Insert(start, argument);
+                start += argument.Length;
+            }
+        }
+        return key;
     }
 
     public static bool AreEquivalent(

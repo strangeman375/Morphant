@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Morphant.Generator.MapperDeclaration;
+using Morphant.Generator.MappingPair;
 using Morphant.Generator.PairConfiguration;
 using Morphant.Generator.Settings;
 
@@ -11,7 +12,7 @@ namespace Morphant.Generator.TypeMapperGeneration;
 // The existing diagnostic aggregation joins exact pairs by CLR identity.
 internal sealed record NestedMappingContracts(
     string Mapper,
-    ImmutableArray<string> Bases,
+    ImmutableArray<NestedMapperBase> Bases,
     ImmutableArray<NestedPairContract> Pairs,
     ImmutableArray<NestedCall> Calls)
 {
@@ -44,26 +45,16 @@ internal sealed record NestedMappingContracts(
                     continue;
 
                 var target = MappingPairKey.Create(source, destination);
-                var bases = ImmutableArray.CreateBuilder<BasePair>();
-                if (!configuration.ConnectedPairs.IsDefaultOrEmpty)
+                NestedTemplate? template = null;
+                if (configuration.ConnectedTemplates?.TryGetValue(target, out var origin) == true)
                 {
-                    foreach (var origin in configuration.ConnectedPairs)
-                    {
-                        if (MappingPairKey.Create(origin.Registration.SourceType,
-                                origin.Registration.DestinationType) != target)
-                            continue;
-
-                        bases.Add(new BasePair(
-                            SymbolNameHelper.GetFullMetadataName(origin.DeclaringMapperType.OriginalDefinition),
-                            MappingPairKey.Create(origin.DeclaredRegistration.SourceType,
-                                origin.DeclaredRegistration.DestinationType),
-                            origin.DeclaringMapperType.IsAbstract,
-                            NameLocation(origin.DeclaredRegistration.Syntax)));
-                    }
+                    template = new NestedTemplate(
+                        SymbolNameHelper.GetFullMetadataName(origin.DeclaringMapperType.OriginalDefinition),
+                        NameLocation(origin.DeclaredRegistration.Syntax));
                 }
 
                 calls.Add(new NestedCall(key, target, MapperContractDisplay.Create(source, destination),
-                    operation, NameLocation(call.Producer), bases.ToImmutable(),
+                    operation, NameLocation(call.Producer), template,
                     call.SourceMayBeNull && call.DestinationOrigin != NestedDestinationOrigin.ReadOnlyProxy &&
                     call.TargetType is { IsReferenceType: true, NullableAnnotation: NullableAnnotation.NotAnnotated },
                     call.DestinationMayBeNull,
@@ -73,12 +64,12 @@ internal sealed record NestedMappingContracts(
             }
         }
 
-        var hierarchy = ImmutableArray.CreateBuilder<string>();
+        var hierarchy = ImmutableArray.CreateBuilder<NestedMapperBase>();
         for (var parent = mapper.BaseType; parent is not null &&
              SymbolEqualityComparer.Default.Equals(parent.ContainingAssembly, mapper.ContainingAssembly);
              parent = parent.BaseType)
         {
-            hierarchy.Add(SymbolNameHelper.GetFullMetadataName(parent.OriginalDefinition));
+            hierarchy.Add(NestedMapperBase.Create(parent));
         }
 
         return new NestedMappingContracts(SymbolNameHelper.GetFullMetadataName(mapper.OriginalDefinition),
@@ -100,65 +91,60 @@ internal sealed record NestedMappingContracts(
             yield break;
 
         var byMapper = new Dictionary<string, NestedMappingContracts>(StringComparer.Ordinal);
-        var implementations = new Dictionary<(string, MappingPairKey), NestedPairContract>();
         foreach (var input in inputs)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
             byMapper[input.Contracts.Mapper] = input.Contracts;
-            foreach (var pair in input.Contracts.Pairs)
-                implementations[(input.Contracts.Mapper, pair.Key)] = pair;
-        }
 
         var seen = new HashSet<(Location, Location, string, string)>();
         foreach (var input in inputs)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             var mapper = input.Contracts;
+            if (mapper.Calls.IsEmpty && mapper.Bases.IsEmpty)
+                continue;
+
+            var visible = new Dictionary<MappingPairKey, NestedPairContract>();
+            foreach (var pair in mapper.Pairs)
+                visible[pair.Key] = pair;
+            var local = mapper.Bases.IsEmpty ? null : new HashSet<MappingPairKey>(visible.Keys);
+            // Visit nearest bases first. The first implementation wins even
+            // when base.Configure was omitted. A hidden caller cannot execute.
+            foreach (var parent in mapper.Bases)
+            {
+                if (!byMapper.TryGetValue(parent.Mapper, out var inherited))
+                    continue;
+
+                foreach (var call in inherited.Calls)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    var target = parent.Bind(call.Target);
+                    if (local!.Contains(target) && !visible.ContainsKey(parent.Bind(call.Caller)) &&
+                        Check(visible[target], call) is { } diagnostic)
+                        yield return diagnostic;
+                }
+
+                foreach (var pair in inherited.Pairs)
+                {
+                    var key = parent.Bind(pair.Key);
+                    if (!visible.ContainsKey(key))
+                        visible.Add(key, pair);
+                }
+            }
+
             foreach (var call in mapper.Calls)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (FindImplementation(mapper, call) is { } implementation)
+                if (visible.TryGetValue(call.Target, out var implementation))
                 {
-                    if (Check(implementation, call) is { } error)
-                        yield return error;
+                    if (Check(implementation, call) is { } diagnostic)
+                        yield return diagnostic;
                 }
-                else if (call.Connected.FirstOrDefault() is { Abstract: true } template &&
-                         !byMapper.ContainsKey(template.Mapper) &&
+                else if (call.Template is { } template && !byMapper.ContainsKey(template.Mapper) &&
                          seen.Add((call.Location, template.Location, "template", call.Contract)))
                 {
                     yield return Diagnostic.Create(NestedMappingDiagnosticDescriptors.TemplateOnly,
                         call.Location, [template.Location], properties: null, call.Contract);
                 }
             }
-
-            // Inherited bodies dispatch against the current instance. Check a
-            // changed target only while its caller still comes from that base.
-            foreach (var parent in mapper.Bases)
-            {
-                if (!byMapper.TryGetValue(parent, out var inherited))
-                    continue;
-                foreach (var call in inherited.Calls)
-                {
-                    if (implementations.TryGetValue((mapper.Mapper, call.Target), out var replacement) &&
-                        !implementations.ContainsKey((mapper.Mapper, call.Caller)) &&
-                        !mapper.Bases.TakeWhile(name => name != parent)
-                            .Any(name => implementations.ContainsKey((name, call.Caller))) &&
-                        Check(replacement, call) is { } error)
-                        yield return error;
-                }
-            }
-        }
-
-        NestedPairContract? FindImplementation(NestedMappingContracts mapper, NestedCall call)
-        {
-            if (implementations.TryGetValue((mapper.Mapper, call.Target), out var local))
-                return local;
-            foreach (var parent in mapper.Bases)
-            {
-                var declared = call.Connected.FirstOrDefault(pair => pair.Mapper == parent);
-                if (implementations.TryGetValue((parent, declared?.Key ?? call.Target), out var inherited))
-                    return inherited;
-            }
-            return null;
         }
 
         Diagnostic? Check(NestedPairContract pair, NestedCall call)
@@ -198,9 +184,28 @@ internal sealed record NestedPairContract(
     MappingPairKey Key, EffectiveMappingSettings Settings, Location Location,
     bool Valid, bool Manual, bool OnlyCreationValues);
 
-internal sealed record BasePair(string Mapper, MappingPairKey Key, bool Abstract, Location Location);
+internal sealed record NestedTemplate(string Mapper, Location Location);
+
+internal sealed record NestedMapperBase(
+    string Mapper, ImmutableArray<(string Parameter, string Argument)> Substitutions)
+{
+    public static NestedMapperBase Create(INamedTypeSymbol parent)
+    {
+        var name = SymbolNameHelper.GetFullMetadataName(parent.OriginalDefinition);
+        var substitutions = parent.IsGenericType
+            ? MapperTypeSubstitution.Build(parent.OriginalDefinition, parent)
+                .Select(static item => (MappingTypeIdentityPolicy.Create(item.Key).Key,
+                    MappingTypeIdentityPolicy.Create(item.Value).Key)).ToImmutableArray()
+            : default;
+        return new NestedMapperBase(name, substitutions);
+    }
+
+    public MappingPairKey Bind(MappingPairKey key) => Substitutions.IsDefaultOrEmpty ? key :
+        new MappingPairKey(MappingTypeIdentityPolicy.BindKey(key.Source, Substitutions),
+            MappingTypeIdentityPolicy.BindKey(key.Destination, Substitutions));
+}
 
 internal sealed record NestedCall(
     MappingPairKey Caller, MappingPairKey Target, string Contract,
-    DeclarativeNestedMapOperation Operation, Location Location, ImmutableArray<BasePair> Connected,
+    DeclarativeNestedMapOperation Operation, Location Location, NestedTemplate? Template,
     bool NullableSourceToRequiredTarget, bool DestinationMayBeNull, bool UsesPreparedMember);
