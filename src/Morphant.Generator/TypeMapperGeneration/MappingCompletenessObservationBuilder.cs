@@ -555,6 +555,30 @@ internal static class MappingCompletenessObservationBuilder
             }
         }
 
+        var mismatches = ImmutableArray.CreateBuilder<ConventionMismatch>();
+        if (effectiveSettings.MemberSelection == MemberSelectionValue.Auto &&
+            effectiveSettings.UnmappedMemberValidation is
+                UnmappedMemberValidationValue.None or UnmappedMemberValidationValue.Source)
+        {
+            foreach (var slice in memberSlices)
+            {
+                if (slice.Paths == MappingExecutionPathSet.None || slice.Members.IsThrowOnly ||
+                    slice.Members.ConventionMismatches.IsDefaultOrEmpty)
+                    continue;
+
+                foreach (var mismatch in slice.Members.ConventionMismatches)
+                {
+                    if ((!mismatch.CanAssign && !slice.Replacement &&
+                         (slice.Paths & MappingExecutionPathSet.NoPrevious) == 0) ||
+                        slice.ConstructorMembers.Contains(mismatch.Destination.Name) ||
+                        slice.Members.Rules.Any(rule => SymbolEqualityComparer.Default.Equals(
+                            rule.DestinationMember, mismatch.Destination)))
+                        continue;
+                    mismatches.Add(mismatch);
+                }
+            }
+        }
+
         return mapping with
         {
             CompletenessObservation = new CompletenessPlanningObservation(
@@ -563,7 +587,8 @@ internal static class MappingCompletenessObservationBuilder
                 sourceUses.ToImmutable(),
                 sourceDiscards.ToImmutable(),
                 occupancy.ToImmutable(),
-                errorDerivedUncertainty.ToImmutable())
+                errorDerivedUncertainty.ToImmutable(),
+                mismatches.ToImmutable())
         };
     }
 

@@ -20,6 +20,12 @@ internal static class MappingCompletenessDiagnosticDescriptors
             "Destination member is not mapped",
             "Destination member '{0}' is not mapped by mapping '{1}'.");
 
+    public static readonly DiagnosticDescriptor ConventionMismatch = Create(
+        "MORPH0067",
+        "Convention cannot map a matching source member",
+        "Convention skips '{0}' in mapping '{1}' because {2}. " +
+        "Use an explicit value, a nested mapping or Ignore().");
+
     private static DiagnosticDescriptor Create(
         string id,
         string title,

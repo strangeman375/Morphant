@@ -45,6 +45,8 @@ internal static class MappingCompletenessDiagnosticPipeline
             MappingCompletenessDiagnosticKind.DestinationMemberUnmapped =>
                 MappingCompletenessDiagnosticDescriptors
                     .DestinationMemberUnmapped,
+            MappingCompletenessDiagnosticKind.ConventionMismatch =>
+                MappingCompletenessDiagnosticDescriptors.ConventionMismatch,
             _ => throw new InvalidOperationException(
                 $"Unknown mapping completeness diagnostic kind: " +
                 $"{candidate.Kind}.")
@@ -56,14 +58,16 @@ internal static class MappingCompletenessDiagnosticPipeline
             candidate.AdditionalLocations,
             properties: null,
             candidate.MemberDisplay,
-            candidate.Contract);
+            candidate.Contract,
+            candidate.Reason);
     }
 }
 
 internal enum MappingCompletenessDiagnosticKind
 {
     SourceMemberUnused = 47,
-    DestinationMemberUnmapped = 48
+    DestinationMemberUnmapped = 48,
+    ConventionMismatch = 67
 }
 
 internal sealed record MappingCompletenessDiagnosticCandidate(
@@ -76,4 +80,5 @@ internal sealed record MappingCompletenessDiagnosticCandidate(
     Location PrimaryLocation,
     ImmutableArray<Location> AdditionalLocations,
     string MemberDisplay,
-    string Contract);
+    string Contract,
+    string? Reason = null);

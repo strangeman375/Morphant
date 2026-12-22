@@ -42,7 +42,8 @@ internal static class MappingCompletenessDiagnosticAnalyzer
 
             if (validation is
                 UnmappedMemberValidationValue.Destination or
-                UnmappedMemberValidationValue.Strict)
+                UnmappedMemberValidationValue.Strict ||
+                !observation.ConventionMismatches.IsEmpty)
             {
                 AnalyzeDestinationMembers(
                     mapping,
@@ -107,6 +108,19 @@ internal static class MappingCompletenessDiagnosticAnalyzer
                 continue;
             }
 
+            if (!observation.ConventionMismatches.IsEmpty)
+            {
+                var mismatch = observation.ConventionMismatches.FirstOrDefault(
+                    item => AreSameMember(item.Destination, member));
+                if (mismatch is not null)
+                {
+                    result.Add(CreateCandidate(
+                        MappingCompletenessDiagnosticKind.ConventionMismatch, mapping, member, index,
+                        MappingTypeRole.Destination, cancellationToken) with { Reason = Explain(mismatch) });
+                }
+                continue;
+            }
+
             result.Add(CreateCandidate(
                 MappingCompletenessDiagnosticKind.DestinationMemberUnmapped,
                 mapping,
@@ -115,6 +129,19 @@ internal static class MappingCompletenessDiagnosticAnalyzer
                 MappingTypeRole.Destination,
                 cancellationToken));
         }
+    }
+
+    private static string Explain(ConventionMismatch mismatch)
+    {
+        var path = mismatch.Source.GetPathDisplay();
+        if (mismatch.CaseMismatch)
+            return $"source member '{path}' differs in case";
+        if (mismatch.NullableWarning)
+            return $"assigning '{path}' would produce a nullability warning";
+
+        var from = mismatch.Source.Type.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat);
+        var to = mismatch.TargetType.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat);
+        return $"'{path}' ({from}) has no supported implicit conversion to '{to}'";
     }
 
     private static MappingCompletenessDiagnosticCandidate CreateCandidate(
@@ -173,8 +200,9 @@ internal static class MappingCompletenessDiagnosticAnalyzer
                mapping.EffectiveSettings.HasExecutableOperation &&
                mapping.EffectiveSettings
                    .IsUnmappedMemberValidationValid &&
-               mapping.EffectiveSettings.UnmappedMemberValidation is not
-                   UnmappedMemberValidationValue.None &&
+               (mapping.EffectiveSettings.UnmappedMemberValidation is not
+                    UnmappedMemberValidationValue.None ||
+                mapping.CompletenessObservation is { ConventionMismatches.IsEmpty: false }) &&
                GetReachablePaths(mapping) != MappingExecutionPathSet.None &&
                !(mapping.Failure is { } failure &&
                  IsCompletenessGate(failure.Reason));

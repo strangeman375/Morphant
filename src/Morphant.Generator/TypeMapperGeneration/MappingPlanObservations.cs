@@ -291,7 +291,16 @@ internal sealed record MemberPlanningObservation(
     DeclarativeBranchCoverage? Coverage = null,
     ImmutableArray<MemberPlanningObservation> CoverageBranches = default,
     ImmutableArray<FlatteningIssueObservation> FlatteningIssues = default,
-    bool IsThrowOnly = false);
+    bool IsThrowOnly = false,
+    ImmutableArray<ConventionMismatch> ConventionMismatches = default);
+
+internal sealed record ConventionMismatch(
+    ISymbol Destination,
+    bool CanAssign,
+    ConventionReadableMember Source,
+    ITypeSymbol TargetType,
+    bool CaseMismatch,
+    bool NullableWarning);
 
 internal sealed record FlatteningIssueObservation(
     string TargetName,
@@ -384,4 +393,5 @@ internal sealed record CompletenessPlanningObservation(
     ImmutableArray<SourceUseObservation> SourceUses,
     ImmutableArray<SourceDiscardObservation> SourceDiscards,
     ImmutableArray<DestinationOccupancyObservation> DestinationOccupancy,
-    ImmutableArray<ISymbol> ErrorDerivedUncertainty);
+    ImmutableArray<ISymbol> ErrorDerivedUncertainty,
+    ImmutableArray<ConventionMismatch> ConventionMismatches);

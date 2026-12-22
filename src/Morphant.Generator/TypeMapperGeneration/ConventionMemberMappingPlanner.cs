@@ -165,6 +165,7 @@ internal static class ConventionMemberMappingPlanner
             ImmutableArray.CreateBuilder<ISymbol>();
         var rules =
             ImmutableArray.CreateBuilder<MemberRuleObservation>();
+        var mismatches = ImmutableArray.CreateBuilder<ConventionMismatch>();
         var flatteningIssues =
             ImmutableArray.CreateBuilder<FlatteningIssueObservation>();
 
@@ -214,6 +215,9 @@ internal static class ConventionMemberMappingPlanner
 
             if (resolution.Candidates.IsEmpty)
             {
+                RecordCaseMismatch(mismatches, resolvedSourceContext.DirectMembers,
+                    selectedWritable.Symbol, selectedWritable.Name, selectedWritable.Type,
+                    selectedWritable.CanAssign);
                 if (requiredMember is not null)
                 {
                     requiredObligations.Add(requiredMember);
@@ -288,7 +292,7 @@ internal static class ConventionMemberMappingPlanner
             var compatible = Enumerable.Range(
                     group.FirstCandidate,
                     group.CandidateCount)
-                .Where(index => compatibleCandidates[index])
+                .Where(index => compatibleCandidates[index] == ConventionConversion.Compatible)
                 .ToImmutableArray();
 
             if (!group.HasDirectClaim &&
@@ -298,13 +302,22 @@ internal static class ConventionMemberMappingPlanner
                 compatible = Enumerable.Range(
                         group.FirstFallbackCandidate,
                         group.FallbackCandidateCount)
-                    .Where(index => compatibleCandidates[index])
+                    .Where(index => compatibleCandidates[index] == ConventionConversion.Compatible)
                     .ToImmutableArray();
             }
 
             if (compatible.Length == 0 ||
                 group.HasDirectClaim && compatible.Length != 1)
             {
+                if (compatible.IsEmpty)
+                {
+                    var first = group.FirstCandidate;
+                    mismatches.Add(new ConventionMismatch(
+                        group.Destination.Symbol, candidates[first].CanAssign, candidateMembers[first],
+                        candidates[first].DestinationType, CaseMismatch: false,
+                        NullableWarning: compatibleCandidates[first] == ConventionConversion.NullableWarning));
+                }
+
                 if (group.RequiredMember is { } requiredMember)
                 {
                     requiredObligations.Add(requiredMember);
@@ -384,7 +397,24 @@ internal static class ConventionMemberMappingPlanner
                 rules.ToImmutable(),
                 requiredObligations.ToImmutable(),
                 Terminals: ImmutableArray<StructuredTerminalObservation>.Empty,
-                FlatteningIssues: flatteningIssues.ToImmutable()));
+                FlatteningIssues: flatteningIssues.ToImmutable(),
+                ConventionMismatches: mismatches.ToImmutable()));
+    }
+
+    private static void RecordCaseMismatch(
+        ImmutableArray<ConventionMismatch>.Builder mismatches,
+        ImmutableArray<ConventionReadableMember> members,
+        ISymbol destination, string name, ITypeSymbol type, bool canAssign)
+    {
+        foreach (var member in members)
+        {
+            if (StringComparer.OrdinalIgnoreCase.Equals(member.Name, name))
+            {
+                mismatches.Add(new ConventionMismatch(destination, canAssign, member,
+                    type, CaseMismatch: true, NullableWarning: false));
+                return;
+            }
+        }
     }
 
     private static ConventionMemberMappingPlan BuildTuple(
@@ -428,6 +458,7 @@ internal static class ConventionMemberMappingPlanner
         var candidateGroups =
             ImmutableArray.CreateBuilder<TupleMemberCandidateGroup>();
         var rules = ImmutableArray.CreateBuilder<MemberRuleObservation>();
+        var mismatches = ImmutableArray.CreateBuilder<ConventionMismatch>();
         var flatteningIssues =
             ImmutableArray.CreateBuilder<FlatteningIssueObservation>();
 
@@ -447,6 +478,8 @@ internal static class ConventionMemberMappingPlanner
 
                 if (resolution.Candidates.IsEmpty)
                 {
+                    RecordCaseMismatch(mismatches, resolvedSourceContext.DirectMembers,
+                        element.Symbol, element.Name, element.Type, destination.IsValueTuple);
                     continue;
                 }
 
@@ -512,7 +545,7 @@ internal static class ConventionMemberMappingPlanner
             var compatible = Enumerable.Range(
                     group.FirstCandidate,
                     group.CandidateCount)
-                .Where(index => compatibleCandidates[index])
+                .Where(index => compatibleCandidates[index] == ConventionConversion.Compatible)
                 .ToImmutableArray();
 
             if (!group.HasDirectClaim &&
@@ -522,13 +555,22 @@ internal static class ConventionMemberMappingPlanner
                 compatible = Enumerable.Range(
                         group.FirstFallbackCandidate,
                         group.FallbackCandidateCount)
-                    .Where(index => compatibleCandidates[index])
+                    .Where(index => compatibleCandidates[index] == ConventionConversion.Compatible)
                     .ToImmutableArray();
             }
 
             if (compatible.Length == 0 ||
                 group.HasDirectClaim && compatible.Length != 1)
             {
+                if (compatible.IsEmpty)
+                {
+                    var first = group.FirstCandidate;
+                    mismatches.Add(new ConventionMismatch(
+                        group.Destination.Symbol, candidates[first].CanAssign, candidateMembers[first],
+                        candidates[first].DestinationType, CaseMismatch: false,
+                        NullableWarning: compatibleCandidates[first] == ConventionConversion.NullableWarning));
+                }
+
                 continue;
             }
 
@@ -597,7 +639,8 @@ internal static class ConventionMemberMappingPlanner
                 rules.ToImmutable(),
                 RequiredObligations: ImmutableArray<ISymbol>.Empty,
                 Terminals: ImmutableArray<StructuredTerminalObservation>.Empty,
-                FlatteningIssues: flatteningIssues.ToImmutable()));
+                FlatteningIssues: flatteningIssues.ToImmutable(),
+                ConventionMismatches: mismatches.ToImmutable()));
     }
 
     internal static ImmutableArray<ConventionReadableMember>

@@ -6,9 +6,16 @@ using Morphant.Generator.MappingPair;
 
 namespace Morphant.Generator.TypeMapperGeneration;
 
+internal enum ConventionConversion : byte
+{
+    Incompatible,
+    NullableWarning,
+    Compatible
+}
+
 internal static class MemberTypeCompatibility
 {
-    public static ImmutableArray<bool> FindCompatibleCandidates(
+    public static ImmutableArray<ConventionConversion> FindCompatibleCandidates(
         ITypeSymbol sourceType,
         ITypeSymbol destinationType,
         ImmutableArray<MemberTypeCompatibilityCandidate> candidates,
@@ -18,10 +25,10 @@ internal static class MemberTypeCompatibility
     {
         if (candidates.IsEmpty)
         {
-            return ImmutableArray<bool>.Empty;
+            return ImmutableArray<ConventionConversion>.Empty;
         }
 
-        var result = new bool[candidates.Length];
+        var result = new ConventionConversion[candidates.Length];
         var probeCandidates =
             ImmutableArray.CreateBuilder<ProbeCandidate>();
 
@@ -44,7 +51,7 @@ internal static class MemberTypeCompatibility
                 continue;
             }
 
-            result[index] = true;
+            result[index] = ConventionConversion.Compatible;
             probeCandidates.Add(
                 new ProbeCandidate(
                     index,
@@ -95,14 +102,13 @@ internal static class MemberTypeCompatibility
                 assignment.Right,
                 cancellationToken);
 
-            if (!probeConversion.IsImplicit ||
-                probeConversion.IsDynamic ||
-                MappingExpressionCompatibility.HasNullableWarning(
-                    diagnostics,
-                    assignment.Span))
+            if (!probeConversion.IsImplicit || probeConversion.IsDynamic)
             {
-                result[probeCandidates[index].CandidateIndex] =
-                    false;
+                result[probeCandidates[index].CandidateIndex] = ConventionConversion.Incompatible;
+            }
+            else if (MappingExpressionCompatibility.HasNullableWarning(diagnostics, assignment.Span))
+            {
+                result[probeCandidates[index].CandidateIndex] = ConventionConversion.NullableWarning;
             }
         }
 

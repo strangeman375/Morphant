@@ -8,6 +8,7 @@ MORPH0063 | Morphant.Compatibility | Error | Incompatible Morphant library
 MORPH0064 | Morphant.Registration | Error | Ambiguous open mapping extensions
 MORPH0065 | Morphant.Registration | Error | Mapping extensions visible from a friend assembly
 MORPH0066 | Morphant.Settings | Error | Repeated mapping setting
+MORPH0067 | Morphant.MappingCompleteness | Warning | Convention cannot map a matching source member
 
 ### Removed Rules
 

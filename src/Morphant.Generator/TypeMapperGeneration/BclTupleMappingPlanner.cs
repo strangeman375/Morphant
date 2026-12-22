@@ -794,7 +794,7 @@ internal static class BclTupleMappingPlanner
             mapperType,
             cancellationToken);
 
-        return candidates.Where((_, index) => compatibility[index])
+        return candidates.Where((_, index) => compatibility[index] == ConventionConversion.Compatible)
             .ToImmutableArray();
     }
 

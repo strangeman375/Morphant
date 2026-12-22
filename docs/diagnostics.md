@@ -1,8 +1,7 @@
 # Compile-time diagnostics
 
 Morphant reports configuration problems while the consumer project is being
-compiled. `MORPH0047` and `MORPH0048` are warnings; every other Morphant rule
-is an error by default.
+compiled. The catalog lists each rule’s default severity.
 
 Published diagnostic IDs are never renumbered or reused. Changing an ID would
 break existing suppressions and `dotnet_diagnostic.<ID>.severity` settings.
@@ -74,6 +73,7 @@ break existing suppressions and `dotnet_diagnostic.<ID>.severity` settings.
 | [MORPH0064](diagnostics/MORPH0064.md) | Registration | Error | Open mapping pairs can produce ambiguous configuration calls. |
 | [MORPH0065](diagnostics/MORPH0065.md) | Registration | Error | A friend assembly exposes configuration extensions for the same pair. |
 | [MORPH0066](diagnostics/MORPH0066.md) | Settings | Error | A C# setting is repeated on the same mapper or mapping. |
+| [MORPH0067](diagnostics/MORPH0067.md) | MappingCompleteness | Warning | A name matches but the member convention cannot use the source value. |
 
 ## Removed diagnostics
 
