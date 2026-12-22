@@ -1054,11 +1054,8 @@ internal sealed class ConstructExpressionRewriter : CSharpSyntaxRewriter
     private ArgumentSyntax? GetSourceArgument(
         InvocationExpressionSyntax invocation)
     {
-        return (_semanticModel.GetOperation(invocation) as
-                IInvocationOperation)?
-            .Arguments.FirstOrDefault(argument =>
-                argument.Parameter?.Name == "source")?
-            .Syntax as ArgumentSyntax;
+        return DeclarativeNestedMapExpression.FindArgument(
+            _semanticModel.GetOperation(invocation) as IInvocationOperation, "source");
     }
 
     public override SyntaxNode? VisitBracketedArgumentList(BracketedArgumentListSyntax node)

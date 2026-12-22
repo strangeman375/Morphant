@@ -77,6 +77,7 @@ public partial class TestMapper : {{parent}}
     [TestCase("s.Child is null ? Ignore() : Map()", "ReturnNull", null, "Map")]
     [TestCase("s.Child is null ? Ignore() : Create(s.Child)", "", null, "Create")]
     [TestCase("Update(s.Child, new Child())", "", null, "Update")]
+    [TestCase("Update(s.Child, null!)", "", null, "Update")]
     [TestCase("Update(s.Child, (Child?)null)", "", "MORPH0071", "Update")]
     [TestCase("Update(s.Child, new Child())", "ReturnNull", "MORPH0071", "Update")]
     public void Null_result_depends_on_flow_effective_policy_and_current_value(

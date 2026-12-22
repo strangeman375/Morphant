@@ -315,6 +315,12 @@ internal static class DeclarativeNestedMapExpression
                method.Name == "Update";
     }
 
+    // A suppression expression can make Roslyn associate an argument
+    // operation with its operand. Keep the complete syntax for flow analysis.
+    internal static ArgumentSyntax? FindArgument(IInvocationOperation? operation, string parameter) =>
+        operation?.Arguments.FirstOrDefault(argument => argument.Parameter?.Name == parameter)?
+            .Syntax.FirstAncestorOrSelf<ArgumentSyntax>();
+
     private static bool TryBuildMapping(
         InvocationExpressionSyntax invocation,
         SyntaxNode terminalTarget,
@@ -342,8 +348,7 @@ internal static class DeclarativeNestedMapExpression
             return false;
         }
 
-        var sourceArgument = operation.Arguments.FirstOrDefault(argument =>
-            argument.Parameter?.Name == "source")?.Syntax as ArgumentSyntax;
+        var sourceArgument = FindArgument(operation, "source");
         ITypeSymbol? sourceType;
         var sourceMayBeNull = false;
         string? inferredSourceMemberName = null;
@@ -533,8 +538,7 @@ internal static class DeclarativeNestedMapExpression
             incompatibleDestinationName = usageRegistry.AllocateGuardName("incompatible" + targetSuffix, mapperType);
         }
 
-        var explicitDestination = (operation.Arguments.FirstOrDefault(argument =>
-            argument.Parameter?.Name == "destination")?.Syntax as ArgumentSyntax)?.Expression;
+        var explicitDestination = FindArgument(operation, "destination")?.Expression;
         var destinationMayBeNull = false;
         if (sourceMayBeNull && nestedOperation == DeclarativeNestedMapOperation.Update && readOnlyTarget is null)
         {
@@ -625,8 +629,7 @@ internal static class DeclarativeNestedMapExpression
         var operation = semanticModel.GetOperation(
             invocation,
             cancellationToken) as IInvocationOperation;
-        var sourceArgument = operation?.Arguments.FirstOrDefault(argument =>
-            argument.Parameter?.Name == "source")?.Syntax as ArgumentSyntax;
+        var sourceArgument = FindArgument(operation, "source");
         var mapperTypeSubstitutions =
             MapperTypeSubstitution.BuildForHierarchy(mapperType);
         var sourceTypeInfo = sourceArgument is null
@@ -672,11 +675,7 @@ internal static class DeclarativeNestedMapExpression
                 out var resolvedOperation)
             ? resolvedOperation
             : (DeclarativeNestedMapOperation?)null;
-        var explicitDestination = operation?.Arguments.FirstOrDefault(
-                argument => argument.Parameter?.Name == "destination")
-            ?.Syntax is ArgumentSyntax destinationArgument
-                ? destinationArgument.Expression
-                : null;
+        var explicitDestination = FindArgument(operation, "destination")?.Expression;
         var readOnlyTarget = default(ReadOnlyMemberUpdateTarget);
         var hasReadOnlyProxy = operation is not null &&
             TryBuildReadOnlyMemberUpdateTarget(
@@ -977,9 +976,7 @@ internal static class DeclarativeNestedMapExpression
             mapperTypeSubstitutions,
         CancellationToken cancellationToken)
     {
-        if (operation.Arguments.FirstOrDefault(argument =>
-                argument.Parameter?.Name == "destination") is not
-            { Syntax: ArgumentSyntax destinationArgument })
+        if (FindArgument(operation, "destination") is not { } destinationArgument)
         {
             return false;
         }
@@ -1097,9 +1094,7 @@ internal static class DeclarativeNestedMapExpression
     {
         if (resultName is null ||
             invocation.Parent is not ExpressionStatementSyntax ||
-            operation.Arguments.FirstOrDefault(argument =>
-                argument.Parameter?.Name == "destination") is not
-                { Syntax: ArgumentSyntax destinationArgument } ||
+            FindArgument(operation, "destination") is not { } destinationArgument ||
             UnwrapParentheses(destinationArgument.Expression) is not
                 MemberAccessExpressionSyntax memberAccess ||
             UnwrapParentheses(memberAccess.Expression) is not
