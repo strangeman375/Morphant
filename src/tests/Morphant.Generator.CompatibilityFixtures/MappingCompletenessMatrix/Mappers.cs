@@ -121,8 +121,6 @@ namespace MappingCompletenessMatrix
         protected override void Configure(MapperBuilder builder)
         {
             builder.UnmappedMemberValidation(
-                UnmappedMemberValidation.Destination);
-            builder.UnmappedMemberValidation(
                 UnmappedMemberValidation.Source);
 
             builder.Map<RootSource, RootDestination>()

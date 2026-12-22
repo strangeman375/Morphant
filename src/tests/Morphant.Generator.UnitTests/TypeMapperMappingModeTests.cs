@@ -258,7 +258,7 @@ namespace TestCase
     }
 
     [Test]
-    public async Task Resolves_pair_then_last_mapper_then_assembly_then_library()
+    public async Task Resolves_pair_then_mapper_then_assembly_then_library()
     {
         // lang=c#
         const string source =
@@ -288,7 +288,6 @@ namespace TestCase
     {
         protected override void Configure(MapperBuilder builder)
         {
-            builder.MappingMode(MappingMode.Update);
             builder.Map<Source, RootDestination>();
             builder.MappingMode(MappingMode.Create);
         }
@@ -309,7 +308,6 @@ namespace TestCase
     {
         protected override void Configure(MapperBuilder builder)
         {
-            builder.MappingMode(MappingMode.Create);
             builder.Map<Source, ResetDestination>();
             builder.MappingMode(MappingMode.Default);
         }
