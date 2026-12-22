@@ -24,6 +24,10 @@ See [current limitations](docs/limitations.md) for features not yet included.
 
 ### Changed
 
+- [Nested mappings](docs/nested-mapping.md) warn for a connected abstract
+  template without an implementation (`MORPH0069`). Calls to a disabled
+  operation of a known mapping now produce `MORPH0070`. Enable the operation
+  or choose `Create` or `Update` explicitly.
 - Remove explicit `NullDestinationHandling` on Create-only mappings and
   `ConstructorSelection` where no constructor can be selected automatically.
   [`MORPH0023`](docs/diagnostics/MORPH0023.md) also covers settings on an

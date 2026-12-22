@@ -32,7 +32,10 @@ public partial class ApplicationMapper : CommonMapper
 
 `ApplicationMapper` inherits the mapper-level null setting. The base mapping
 is available for `IncludeBase`, but does not automatically become a mapping
-implemented by `ApplicationMapper`.
+implemented by `ApplicationMapper`. A nested call to a connected abstract
+base template without an implementation triggers
+[`MORPH0069`](diagnostics/MORPH0069.md). Declare the pair and use
+`IncludeBase` to implement the template locally.
 
 If `base.Configure(builder)` is not called, base configuration is not
 included.

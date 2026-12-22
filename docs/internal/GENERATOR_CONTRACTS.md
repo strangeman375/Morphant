@@ -195,6 +195,12 @@ each callback and the boundary between mapping rules and C# expressions.
   inherited implementations. An independent `ITypeMapper<,>` handles its
   selected exact pair. Resolve other pairs from the application provider on
   each call, or report a missing mapping in standalone mode.
+- Check reachable declarative nested operations against the exact local or
+  inherited implementation, including a derived override reached from a base
+  body. Report a disabled operation once per site and operation (`MORPH0070`).
+  Warn on a connected abstract template alone (`MORPH0069`). Leave external
+  providers and calls inside user code unresolved. Preserve generated bodies
+  and operation selection regardless of diagnostic severity.
 - Bind each nested context to the executing mapper and the operation actually
   invoked. Reuse its bound mapper for local calls. All bound mappers share
   the lifetime of the top-level call, including when it throws.

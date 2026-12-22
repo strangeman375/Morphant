@@ -43,6 +43,8 @@ internal sealed record NestedMappingDiagnosticsGeneratorResult :
             .Where(static diagnostic => diagnostic.Id is
                 "MORPH0044" or
                 "MORPH0045" or
-                "MORPH0046")
+                "MORPH0046" or
+                "MORPH0069" or
+                "MORPH0070")
             .ToImmutableArray();
 }

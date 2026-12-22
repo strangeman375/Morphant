@@ -1,0 +1,135 @@
+using Microsoft.CodeAnalysis;
+
+namespace Morphant.Generator.UnitTests.NestedMappingDiagnosticsTests;
+
+[TestFixture]
+internal sealed class ContractTests
+{
+    private const string Types =
+"""
+#nullable enable
+#pragma warning disable CS1591
+using Morphant;
+
+public sealed class Input { public int Value { get; set; } }
+public sealed class Child { public int Value { get; set; } }
+public sealed class Source { public Input Child { get; set; } = new(); }
+public sealed class Destination { public Child Child { get; set; } = new(); }
+
+""";
+
+    private const string Outer =
+        "builder.Map<Source, Destination>(MappingMode.Create).Members(s => new() { Child = Map() });";
+
+    private static string Mapper(string rules, string parent = "TypeMapper", string prefix = "") =>
+        Types + prefix + $$"""
+
+[MorphantMapper]
+public partial class TestMapper : {{parent}}
+{
+    protected override void Configure(MapperBuilder builder)
+    {
+        {{rules}}
+    }
+}
+""";
+
+    private static NestedMappingDiagnosticsGeneratorResult Check(
+        string source, string? expected, string marker = "Map", GeneratorDriver? driver = null)
+    {
+        var result = NestedMappingDiagnosticsGeneratorTest.Run(source, driver: driver);
+        Assert.That(result.CompilerWarningsAndErrors, Is.Empty);
+        Assert.That(result.EffectiveDiagnostics.Select(d => d.Id),
+            Is.EqualTo(expected is null ? Array.Empty<string>() : new[] { expected }),
+            string.Join(Environment.NewLine, result.EffectiveDiagnostics));
+        if (expected is not null)
+        {
+            var diagnostic = result.NestedMappingDiagnostics.Single();
+            Assert.That(NestedMappingDiagnosticsGeneratorTest.SourceText(diagnostic.Location), Is.EqualTo(marker));
+            Assert.That(NestedMappingDiagnosticsGeneratorTest.SourceText(diagnostic.AdditionalLocations.Single()),
+                Is.EqualTo("Map"));
+            Assert.That(diagnostic.GetMessage(), Does.Contain("Child"));
+        }
+        return result;
+    }
+
+    [TestCase("Create", "Map()", "MORPH0070", "Map")]
+    [TestCase("Update", "Map()", null, "Map")]
+    [TestCase("Update", "Create(s.Child)", "MORPH0070", "Create")]
+    [TestCase("Create", "Create(s.Child)", null, "Create")]
+    [TestCase("Create", "Update(s.Child, new Child())", "MORPH0070", "Update")]
+    [TestCase("Update", "Update(s.Child, new Child())", null, "Update")]
+    public void Checks_only_the_selected_operation(
+        string mode, string expression, string? diagnostic, string marker)
+    {
+        Check(Mapper(Outer.Replace("Map()", expression) +
+            $"builder.Map<Input, Child>(MappingMode.{mode});"), diagnostic, marker);
+    }
+
+    [Test]
+    public void Constructor_and_init_only_member_do_not_use_a_prepared_value()
+    {
+        const string child = "builder.Map<Input, Child>(MappingMode.Update);";
+        Check(Mapper(child + Outer).Replace("Child Child { get; set;", "Child Child { get; init;"),
+            "MORPH0070");
+        Check(Mapper(child + "builder.Map<Source, Destination>(MappingMode.Create)" +
+            ".Construct(s => new(Map<Child>(s.Child)));")
+            .Replace("class Destination {", "class Destination { public Destination(Child child) => Child = child;"),
+            "MORPH0070");
+    }
+
+    [Test]
+    public void Unreachable_call_and_unknown_provider_are_ignored()
+    {
+        Check(Mapper(Outer), null);
+        Check(Mapper("builder.Map<Input, Child>(MappingMode.Create);" +
+            Outer.Replace("Members(s =>", "Members((s, previous, result) =>")
+                .Replace("Map()", "previous.HasValue ? Map() : Create(s.Child)")), null);
+    }
+
+    [TestCase("base.Configure(builder);", "MORPH0069")]
+    [TestCase("", null)]
+    [TestCase("base.Configure(builder); builder.Map<Input, Child>().IncludeBase<Input, Child>();", null)]
+    public void Only_a_connected_template_without_an_implementation_warns(string configure, string? expected)
+    {
+        Check(Mapper(configure + Outer, "Parent<Input>", """
+public abstract class Parent<T> : TypeMapper where T : class
+{
+    protected override void Configure(MapperBuilder builder) => builder.Map<T, Child>();
+}
+"""), expected);
+    }
+
+    [TestCase("builder.Map<Input, Child>(MappingMode.Create);", Outer)]
+    [TestCase(Outer, "builder.Map<Input, Child>(MappingMode.Create);")]
+    public void Uses_the_runtime_instance_for_inherited_callers_and_implementations(string parent, string derived)
+    {
+        Check(Mapper(derived, "Parent", $$"""
+[MorphantMapper]
+public partial class Parent : TypeMapper
+{
+    protected override void Configure(MapperBuilder builder)
+    {
+        {{parent}}
+    }
+}
+"""), "MORPH0070");
+    }
+
+    [Test]
+    public void Mode_edits_match_a_clean_run_and_recover_without_changing_caller_code()
+    {
+        var first = Mapper(Outer + "builder.Map<Input, Child>(MappingMode.Create);");
+        var second = first.Replace("Child>(MappingMode.Create)", "Child>(MappingMode.Update)");
+        var invalid = Check(first, "MORPH0070");
+        var valid = Check(second, null, driver: invalid.Driver);
+        var clean = Check(second, null);
+        var again = Check(first, "MORPH0070", driver: valid.Driver);
+        Assert.That(Sources(valid), Is.EqualTo(Sources(clean)));
+        Assert.That(Sources(again), Is.EqualTo(Sources(invalid)));
+
+        static string[] Sources(NestedMappingDiagnosticsGeneratorResult run) =>
+            run.GeneratedSources.OrderBy(s => s.HintName, StringComparer.Ordinal)
+                .Select(s => s.HintName + "\n" + s.SourceText).ToArray();
+    }
+}

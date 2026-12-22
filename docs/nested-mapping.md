@@ -109,6 +109,12 @@ creation or replacement. Reuse preserves the order of the statements.
 Declare a nested pair on the current mapper to use its implementation
 directly. Register a pair with DI when another mapper supplies it.
 
+For declarative calls the generator checks the selected operation against
+local and inherited implementations ([`MORPH0070`](diagnostics/MORPH0070.md)).
+A connected abstract base may supply only a configuration template
+([`MORPH0069`](diagnostics/MORPH0069.md)). The generator does not inspect
+DI registrations or arbitrary calls inside user code.
+
 Except for the standalone read-only form above, always use the nested result.
 A nested Update may reuse its destination or return a replacement; writable
 destination members receive the returned value.
