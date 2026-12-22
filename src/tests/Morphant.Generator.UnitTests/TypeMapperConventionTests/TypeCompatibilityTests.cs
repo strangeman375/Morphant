@@ -1,3 +1,4 @@
+using Microsoft.CodeAnalysis.Testing;
 using Microsoft.CodeAnalysis.CSharp;
 using Morphant.Generator.UnitTests.TestUtils;
 
@@ -222,6 +223,9 @@ namespace TestCase
         await ConventionTypeMapperGeneratorTest.RunAndAssert(
             LanguageVersion.CSharp9,
             source,
-            expected);
+            expected,
+            DiagnosticResult.CompilerWarning("MORPH0067").WithSpan(79, 33, 79, 44).WithSpan(70, 21, 70, 30),
+            DiagnosticResult.CompilerWarning("MORPH0067").WithSpan(79, 33, 79, 44).WithSpan(68, 23, 68, 35),
+            DiagnosticResult.CompilerWarning("MORPH0067").WithSpan(79, 33, 79, 44).WithSpan(72, 20, 72, 27));
     }
 }

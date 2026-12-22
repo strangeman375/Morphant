@@ -38,7 +38,10 @@ internal sealed class MemberTypeDependencyTests
                 SourceFile("Scenario.cs", Scenario.Replace("__EXPECTED__", implicitConversion ? "1" : "0")
                     .Replace("__MEMBER__", shape == "flattened" ? "PartValue" : "Value"))],
             Generated,
-            "TestCase.Scenario");
+            "TestCase.Scenario") with
+            {
+                ExpectedDiagnostics = implicitConversion ? [] : [Mismatch(dto, shape == "flattened" ? "PartValue" : "Value")]
+            };
 
         RunAndAssert(LanguageVersion.CSharp9, static () => new MorphantGenerator(),
             Edit("explicit conversion", false),
@@ -58,9 +61,11 @@ internal sealed class MemberTypeDependencyTests
         var files = new[] { SourceFile("Mapper.cs", Mapper), SourceFile("Dtos.cs", ConversionDtos) };
 
         RunAndAssert(LanguageVersion.CSharp9, static () => new MorphantGenerator(),
-            StepWithReferences("explicit", files, [explicitReference], Generated),
+            StepWithReferences("explicit", files, [explicitReference], Generated) with
+            { ExpectedDiagnostics = [Mismatch(ConversionDtos)] },
             StepWithReferences("implicit", files, [implicitReference], Generated),
-            StepWithReferences("restored", files, [explicitReference], Generated));
+            StepWithReferences("restored", files, [explicitReference], Generated) with
+            { ExpectedDiagnostics = [Mismatch(ConversionDtos)] });
     }
 
     [Test]
@@ -110,7 +115,8 @@ namespace TestCase
             [SourceFile("Mapper.cs", Mapper), SourceFile("Dtos.cs", dtos),
                 SourceFile("Base.cs", baseType.Replace("__INTERFACE__", implements ? ": IValue" : "")),
                 SourceFile("Scenario.cs", scenario.Replace("__ASSIGNED__", implements ? "true" : "false"))],
-            Generated, "TestCase.Scenario");
+            Generated, "TestCase.Scenario") with
+            { ExpectedDiagnostics = implements ? [] : [Mismatch(dtos)] };
 
         RunAndAssert(LanguageVersion.CSharp9, static () => new MorphantGenerator(),
             Edit("no conversion", false), Edit("base implements interface", true), Edit("interface removed", false));
@@ -216,18 +222,25 @@ namespace TestCase
                 return ExecutableStep(name,
                     [SourceFile("Mapper.cs", Mapper), SourceFile("Dtos.cs", declarations), SourceFile("Item.cs", item),
                         SourceFile("Scenario.cs", scenario.Replace("__ASSIGNED__", implements ? "true" : "false"))],
-                    Generated, "TestCase.Scenario");
+                    Generated, "TestCase.Scenario") with
+                    { ExpectedDiagnostics = implements ? [] : [Mismatch(declarations)] };
 
             var reference = referenceKind == "project"
                 ? CreateCompilationReference("Items", item)
                 : CreateReference("Items", item);
             return StepWithReferences(name, [SourceFile("Mapper.cs", Mapper), SourceFile("Dtos.cs", declarations)],
-                [reference], Generated);
+                [reference], Generated) with
+                { ExpectedDiagnostics = implements ? [] : [Mismatch(declarations)] };
         }
 
         RunAndAssert(LanguageVersion.CSharp9, static () => new MorphantGenerator(),
             Edit("no conversion", false), Edit("interface added", true), Edit("interface removed", false));
     }
+
+    private static ExpectedCompilerDiagnostic Mismatch(string declarations, string member = "Value") =>
+        CompilerDiagnostic("MORPH0067", DiagnosticSeverity.Warning,
+            "Mapper.cs", Mapper.IndexOf("Destination>", StringComparison.Ordinal), "Destination".Length,
+            CompilerDiagnosticLocation("Dtos.cs", declarations.LastIndexOf(member, StringComparison.Ordinal), member.Length));
 
     // lang=c#
     private const string Mapper = """

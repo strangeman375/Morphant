@@ -30,14 +30,15 @@ internal sealed class ConventionTypeMapperGeneratorTest
     public static Task RunAndAssert(
         LanguageVersion languageVersion,
         string source,
-        string expected)
+        string expected,
+        params DiagnosticResult[] diagnostics)
     {
         return RunAndAssert(
             languageVersion,
             source,
             "Morphant.Generated.TypeMapper.TestMapper__3257fb115d47a54e47a0d30bb8ee81d3.g.cs",
             expected,
-            allowUnsafe: false);
+            allowUnsafe: false, diagnostics);
     }
 
     public static Task RunAndAssert(
@@ -72,13 +73,15 @@ internal sealed class ConventionTypeMapperGeneratorTest
         string source,
         string hintName,
         string expected,
-        bool allowUnsafe)
+        bool allowUnsafe,
+        params DiagnosticResult[] diagnostics)
     {
         var test = new ConventionTypeMapperGeneratorTest(languageVersion)
         {
             TestCode = source
         };
 
+        test.ExpectedDiagnostics.AddRange(diagnostics);
         if (allowUnsafe)
         {
             test.SolutionTransforms.Add((solution, projectId) =>

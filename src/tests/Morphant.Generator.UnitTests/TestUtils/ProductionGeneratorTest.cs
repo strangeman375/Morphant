@@ -24,9 +24,16 @@ internal sealed class ProductionGeneratorTest :
             DocumentationMode.Diagnose);
     }
 
-    public static async Task RunAndAssert(
+    public static Task RunAndAssert(
         LanguageVersion languageVersion,
         string sourceFileContent,
+        params (string FileName, string Content)[] expectedSources) =>
+        RunAndAssertWithDiagnostics(languageVersion, sourceFileContent, [], expectedSources);
+
+    public static async Task RunAndAssertWithDiagnostics(
+        LanguageVersion languageVersion,
+        string sourceFileContent,
+        DiagnosticResult[] diagnostics,
         params (string FileName, string Content)[] expectedSources)
     {
         var test = new ProductionGeneratorTest(languageVersion)
@@ -34,6 +41,7 @@ internal sealed class ProductionGeneratorTest :
             TestCode = sourceFileContent
         };
 
+        test.ExpectedDiagnostics.AddRange(diagnostics);
         foreach (var expectedSource in expectedSources)
         {
             test.TestState.GeneratedSources.Add(

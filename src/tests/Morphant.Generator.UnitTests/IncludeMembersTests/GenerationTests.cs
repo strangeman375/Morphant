@@ -1,3 +1,4 @@
+using Microsoft.CodeAnalysis.Testing;
 using Microsoft.CodeAnalysis.CSharp;
 using Morphant.Generator.UnitTests.TestUtils;
 
@@ -120,8 +121,9 @@ namespace TestCase
 }
 """;
 
-        await ProductionGeneratorTest.RunAndAssert(
+        await ProductionGeneratorTest.RunAndAssertWithDiagnostics(
             LanguageVersion.CSharp9, source,
+            [DiagnosticResult.CompilerWarning("MORPH0067").WithSpan(31, 36, 31, 50).WithSpan(22, 19, 22, 24)],
             ("Morphant.Generated.TypeMapper.TestMapper__8e66a42e760ac07d883dcf09571348a5.g.cs", expected),
             ("Morphant.Generated.Construction.Destination__44357adb1d8d62d938f9f3f63376f435.g.cs",
 """
@@ -1737,8 +1739,9 @@ namespace TestCase
 }
 """;
 
-        await ProductionGeneratorTest.RunAndAssert(
+        await ProductionGeneratorTest.RunAndAssertWithDiagnostics(
             LanguageVersion.CSharp9, source,
+            [DiagnosticResult.CompilerWarning("MORPH0067").WithSpan(56, 33, 56, 44).WithSpan(45, 20, 45, 33)],
             ("Morphant.Generated.TypeMapper.TestMapper__3257fb115d47a54e47a0d30bb8ee81d3.g.cs", expected),
             ("Morphant.Generated.Construction.Destination__5e01468111660761710199b9666fe80e.g.cs",
 """

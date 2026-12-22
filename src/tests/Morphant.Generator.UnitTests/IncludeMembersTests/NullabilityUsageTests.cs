@@ -18,7 +18,10 @@ internal sealed class NullabilityUsageTests
     public void A_nullable_member_inside_the_selector_still_warns_on_dereference()
     {
         var result = IncludeMembersGeneratorTest.Run(Source(true, true, "s.Optional.Item"));
-        Assert.That(result.Diagnostics, Is.Empty);
+        var omission = result.Diagnostics.Single();
+        Assert.That(omission.Id, Is.EqualTo("MORPH0067"));
+        Assert.That(IncludeMembersGeneratorTest.SourceText(omission.Location), Is.EqualTo("Dto?"));
+        Assert.That(IncludeMembersGeneratorTest.SourceText(omission.AdditionalLocations.Single()), Is.EqualTo("Id"));
         var warning = result.CompilerWarningsAndErrors.Single();
         Assert.That(warning.Id, Is.EqualTo("CS8602"));
         Assert.That(IncludeMembersGeneratorTest.SourceText(warning.Location), Is.EqualTo("s.Optional"));
