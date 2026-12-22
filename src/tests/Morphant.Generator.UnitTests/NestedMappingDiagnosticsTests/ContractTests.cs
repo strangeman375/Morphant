@@ -208,7 +208,7 @@ builder.Map<Source, Destination>().Members((s, _) =>
     return members;
 });
 """).Replace("using Morphant;", "using Morphant; using DestinationMembers = " +
-            "Morphant.Generated.N_a1c9cee3b1dc92ef822276c414f2d6da.DestinationMembers;")
+            "Morphant.Generated.N_cd29fd459b8ac613e9646da1fedd2178.DestinationMembers;")
             .Replace("Input Child", "Input? Child")
             .Replace("Child Child { get; set;", "Child Child { get;");
         Check(source, "MORPH0070", "Update");
