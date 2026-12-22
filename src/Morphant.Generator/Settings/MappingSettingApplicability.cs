@@ -61,7 +61,7 @@ internal static class MappingSettingApplicability
                     !StructuredConstructMappingPlanner.TryGetLambdaParameters(lambda, model, policy.Form,
                         cancellationToken, out _, out var previous, out var context) ||
                     DeclarativeControlFlowPlanner.Build(lambda, previous, resultParameter: null, model,
-                        cancellationToken) is not { } program)
+                        cancellationToken) is not DeclarativeControlFlowProgram program)
                     return true;
 
                 coverage = DeclarativeControlFlowCoverage.Analyze(program, model, previous, context,
