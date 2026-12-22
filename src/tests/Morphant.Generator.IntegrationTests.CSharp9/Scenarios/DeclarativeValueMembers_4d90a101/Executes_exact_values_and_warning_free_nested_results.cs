@@ -201,7 +201,9 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.DeclarativeValue
                         DisallowNullText = Value<string>(
                             source.NonNullText),
                         Boxed = Value<object>(source.Number),
+#pragma warning disable MORPH0072 // Verify creation from null and intentional preservation on reuse.
                         NestedObject = Map<ChildDestination>(source.Child),
+#pragma warning restore MORPH0072
                         Callback = Value<Action>(
                             () => Events.Add(
                                 "callback-" + source.Number)),
