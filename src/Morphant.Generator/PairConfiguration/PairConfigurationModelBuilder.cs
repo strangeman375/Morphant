@@ -1958,7 +1958,7 @@ internal static class PairConfigurationModelBuilder
             {
                 Value = null,
                 Repeats = previous.Repeats.IsDefault
-                    ? [invocation]
+                    ? ImmutableArray.Create(invocation)
                     : previous.Repeats.Add(invocation)
             };
         }
