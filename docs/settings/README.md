@@ -46,8 +46,9 @@ protected override void Configure(MapperBuilder builder)
 ```
 
 Mapper settings apply to every mapping declared in that mapper regardless of
-call order. If a setting is written more than once at one level, the last
-value wins.
+call order. Set each default once per mapper. Each mapping can override it
+once. Repeated calls at one level produce [`MORPH0066`](../diagnostics/MORPH0066.md),
+even when the values agree or the last call uses `Default`.
 
 ## Mapping overrides
 

@@ -26,6 +26,11 @@ internal static class MappingSettingsDiagnosticDescriptors
         "Setting '{0}' does not apply to {1} for mapping '{2}' " +
         "in mapper '{3}'.");
 
+    public static readonly DiagnosticDescriptor DuplicateSetting = Create(
+        "MORPH0066",
+        "Repeated mapping setting",
+        "Setting '{0}' is configured more than once at the same level. Keep one call.");
+
     private static DiagnosticDescriptor Create(
         string id,
         string title,

@@ -62,6 +62,7 @@ internal static class MappingSettingsDiagnosticPipeline
         var msBuildOrigins = new HashSet<MappingSettingKind>();
         var inapplicable =
             ImmutableArray.CreateBuilder<InapplicableCandidate>();
+        var duplicates = new Dictionary<Location, Diagnostic>();
         var seenMappers = new HashSet<ISymbol>(
             SymbolEqualityComparer.Default);
         foreach (var analysis in analyses)
@@ -78,6 +79,12 @@ internal static class MappingSettingsDiagnosticPipeline
                 continue;
             }
 
+            AddDuplicates(configuration.RootSettings, duplicates);
+            foreach (var settings in configuration.BaseRootSettings)
+            {
+                AddDuplicates(settings, duplicates);
+            }
+
             foreach (var pair in configuration.Pairs)
             {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -86,6 +93,12 @@ internal static class MappingSettingsDiagnosticPipeline
                     HasMappingFlowFailure(configuration, pair.Pair.Identity))
                 {
                     continue;
+                }
+
+                AddDuplicates(pair.Settings, duplicates);
+                foreach (var settings in pair.Composition.IncludedBaseSettings)
+                {
+                    AddDuplicates(settings, duplicates);
                 }
 
                 AnalyzePair(
@@ -148,7 +161,44 @@ internal static class MappingSettingsDiagnosticPipeline
                 candidate.MapperDisplayName));
         }
 
+        result.AddRange(duplicates.Values
+            .OrderBy(static diagnostic => diagnostic.Location.SourceTree?.FilePath, StringComparer.Ordinal)
+            .ThenBy(static diagnostic => diagnostic.Location.SourceSpan.Start));
         return result.ToImmutable();
+    }
+
+    private static void AddDuplicates(
+        PairConfigurationSettings settings,
+        Dictionary<Location, Diagnostic> diagnostics)
+    {
+        Add(settings.MappingMode, nameof(settings.MappingMode));
+        Add(settings.NullSourceHandling, nameof(settings.NullSourceHandling));
+        Add(settings.NullDestinationHandling, nameof(settings.NullDestinationHandling));
+        Add(settings.UnknownDerivedTypeHandling, nameof(settings.UnknownDerivedTypeHandling));
+        Add(settings.ConstructorSelection, nameof(settings.ConstructorSelection));
+        Add(settings.MemberSelection, nameof(settings.MemberSelection));
+        Add(settings.Flattening, nameof(settings.Flattening));
+        Add(settings.UnmappedMemberValidation, nameof(settings.UnmappedMemberValidation));
+
+        void Add<T>(PairConfigurationSetting<T> setting, string name) where T : struct, Enum
+        {
+            if (setting.Repeats.IsDefaultOrEmpty ||
+                setting.Syntax is not InvocationExpressionSyntax first)
+            {
+                return;
+            }
+
+            foreach (var duplicate in setting.Repeats)
+            {
+                var location = GetInvocationNameLocation(duplicate);
+                if (!diagnostics.ContainsKey(location))
+                {
+                    diagnostics.Add(location, Diagnostic.Create(
+                        MappingSettingsDiagnosticDescriptors.DuplicateSetting,
+                        location, [GetInvocationNameLocation(first)], properties: null, name));
+                }
+            }
+        }
     }
 
     private static void AnalyzePair(
@@ -379,6 +429,7 @@ internal static class MappingSettingsDiagnosticPipeline
             where TValue : struct, Enum
         {
             if (setting.Origin != PairConfigurationSettingOrigin.Explicit ||
+                !setting.Repeats.IsDefaultOrEmpty ||
                 setting.Syntax is not InvocationExpressionSyntax invocation)
             {
                 return;
@@ -404,6 +455,7 @@ internal static class MappingSettingsDiagnosticPipeline
         var setting = pair.Settings.ConstructorSelection;
 
         if (setting.Origin != PairConfigurationSettingOrigin.Explicit ||
+            !setting.Repeats.IsDefaultOrEmpty ||
             setting.Syntax is not InvocationExpressionSyntax invocation)
         {
             return;
@@ -514,7 +566,7 @@ internal static class MappingSettingsDiagnosticPipeline
 
         if (setting.Value is not { } value)
         {
-            return setting.Syntax is { } syntax
+            return setting.Repeats.IsDefaultOrEmpty && setting.Syntax is { } syntax
                 ? ResolvedSetting<TValue>.InvalidCSharp(syntax)
                 : ResolvedSetting<TValue>.Unknown;
         }

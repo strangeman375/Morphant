@@ -129,6 +129,9 @@ each callback and the boundary between mapping rules and C# expressions.
 
 ## Diagnostics and failure isolation
 
+- Report repeated C# settings at each later invocation with the first call
+  as an additional location. Deduplicate inherited origins. Never collapse
+  an explicit `Default` into an omitted call before detecting duplicates.
 - Unmapped member validation is opt-in. With `Destination` or `Strict`,
   inspect the same members for a struct and its nullable form. Preserve
   the registered pair in diagnostics. A valid standalone nested Update on

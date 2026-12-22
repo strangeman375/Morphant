@@ -19,6 +19,9 @@ See [current limitations](docs/limitations.md) for features not yet included.
 
 ### Changed
 
+- Keep only one call per [setting](docs/settings/README.md) on a mapper or
+  mapping. Repeated calls now produce `MORPH0066`. To migrate, keep the last
+  value or remove the calls to inherit a default.
 - [`MORPH0035`](docs/diagnostics/MORPH0035.md) explains when `ForDerived`
   still needs a base mapping and how to handle that case.
 - [Declarative lambdas](docs/declarative-mapping.md#lambda-rules) reject

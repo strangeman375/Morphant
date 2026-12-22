@@ -1832,6 +1832,7 @@ internal static class PairConfigurationModelBuilder
             settings = settings with
             {
                 MappingMode = BuildSetting<MappingModeValue>(
+                    settings.MappingMode,
                     invocation,
                     semanticModel,
                     cancellationToken,
@@ -1852,6 +1853,7 @@ internal static class PairConfigurationModelBuilder
                 {
                     NullSourceHandling =
                         BuildSetting<NullSourceHandlingValue>(
+                            settings.NullSourceHandling,
                             invocation,
                             semanticModel,
                             cancellationToken,
@@ -1864,6 +1866,7 @@ internal static class PairConfigurationModelBuilder
                 {
                     NullDestinationHandling =
                         BuildSetting<NullDestinationHandlingValue>(
+                            settings.NullDestinationHandling,
                             invocation,
                             semanticModel,
                             cancellationToken,
@@ -1876,6 +1879,7 @@ internal static class PairConfigurationModelBuilder
                 {
                     UnknownDerivedTypeHandling =
                         BuildSetting<UnknownDerivedTypeHandlingValue>(
+                            settings.UnknownDerivedTypeHandling,
                             invocation,
                             semanticModel,
                             cancellationToken,
@@ -1888,6 +1892,7 @@ internal static class PairConfigurationModelBuilder
                 {
                     ConstructorSelection =
                         BuildSetting<ConstructorSelectionValue>(
+                            settings.ConstructorSelection,
                             invocation,
                             semanticModel,
                             cancellationToken,
@@ -1900,6 +1905,7 @@ internal static class PairConfigurationModelBuilder
                 {
                     MemberSelection =
                         BuildSetting<MemberSelectionValue>(
+                            settings.MemberSelection,
                             invocation,
                             semanticModel,
                             cancellationToken,
@@ -1912,6 +1918,7 @@ internal static class PairConfigurationModelBuilder
                 {
                     Flattening =
                         BuildSetting<FlatteningValue>(
+                            settings.Flattening,
                             invocation,
                             semanticModel,
                             cancellationToken,
@@ -1924,6 +1931,7 @@ internal static class PairConfigurationModelBuilder
                 {
                     UnmappedMemberValidation =
                         BuildSetting<UnmappedMemberValidationValue>(
+                            settings.UnmappedMemberValidation,
                             invocation,
                             semanticModel,
                             cancellationToken,
@@ -1937,12 +1945,24 @@ internal static class PairConfigurationModelBuilder
     }
 
     private static PairConfigurationSetting<TValue> BuildSetting<TValue>(
+        PairConfigurationSetting<TValue> previous,
         InvocationExpressionSyntax invocation,
         SemanticModel semanticModel,
         CancellationToken cancellationToken,
         TryParseSetting<TValue> tryParse)
         where TValue : struct, Enum
     {
+        if (previous.Origin == PairConfigurationSettingOrigin.Explicit)
+        {
+            return previous with
+            {
+                Value = null,
+                Repeats = previous.Repeats.IsDefault
+                    ? [invocation]
+                    : previous.Repeats.Add(invocation)
+            };
+        }
+
         TValue? value = null;
 
         if (invocation.ArgumentList.Arguments.Count == 1 &&

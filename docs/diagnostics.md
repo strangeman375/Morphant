@@ -73,6 +73,7 @@ break existing suppressions and `dotnet_diagnostic.<ID>.severity` settings.
 | [MORPH0063](diagnostics/MORPH0063.md) | Compatibility | Error | A referenced library was built with an incompatible Morphant version. |
 | [MORPH0064](diagnostics/MORPH0064.md) | Registration | Error | Open mapping pairs can produce ambiguous configuration calls. |
 | [MORPH0065](diagnostics/MORPH0065.md) | Registration | Error | A friend assembly exposes configuration extensions for the same pair. |
+| [MORPH0066](diagnostics/MORPH0066.md) | Settings | Error | A C# setting is repeated on the same mapper or mapping. |
 
 ## Removed diagnostics
 

@@ -200,7 +200,8 @@ internal readonly record struct PairConfigurationSettings(
 internal readonly record struct PairConfigurationSetting<TValue>(
     SyntaxNode? Syntax,
     TValue? Value,
-    PairConfigurationSettingOrigin Origin)
+    PairConfigurationSettingOrigin Origin,
+    ImmutableArray<InvocationExpressionSyntax> Repeats = default)
     where TValue : struct, Enum;
 
 internal enum PairConfigurationSettingOrigin
