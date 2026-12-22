@@ -45,7 +45,9 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.PlanComposition_
             base.Configure(builder);
             builder.Map<Dog, DogDto>()
                 .IncludeBase<Animal, AnimalDto>();
+#pragma warning disable MORPH0068
             builder.Map<Animal, AnimalDto>()
+#pragma warning restore MORPH0068
                 .MemberSelection(MemberSelection.Explicit)
                 .Members((source, _) => new()
                 {

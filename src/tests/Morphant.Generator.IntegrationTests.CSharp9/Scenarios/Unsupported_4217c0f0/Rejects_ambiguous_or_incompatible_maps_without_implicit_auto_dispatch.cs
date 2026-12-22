@@ -85,6 +85,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.Unsupported_4217
                 });
 
             builder.Map<Source, SpoofedSelectorDestination>()
+                .MemberSelection(MemberSelection.Explicit)
                 .Members((source, _) =>
                 {
                     var members = new SpoofedMembers();

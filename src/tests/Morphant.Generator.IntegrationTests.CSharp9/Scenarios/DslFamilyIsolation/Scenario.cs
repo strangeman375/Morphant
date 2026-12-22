@@ -53,7 +53,9 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.DslFamilyIsolati
         protected override void Configure(MapperBuilder builder)
         {
             base.Configure(builder);
+#pragma warning disable MORPH0068
             builder.Map<Source<T>, Destination<T>>()
+#pragma warning restore MORPH0068
                 .Construct(s => new(s.Id + 30));
         }
     }

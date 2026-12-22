@@ -42,7 +42,9 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.ConfigurationCha
         protected override void Configure(MapperBuilder builder)
         {
             base.Configure(builder);
+#pragma warning disable MORPH0068
             builder.Map<Source, Destination>()
+#pragma warning restore MORPH0068
                 .Members((source, _) => new()
                 {
                     Code = "derived:" + source.Code

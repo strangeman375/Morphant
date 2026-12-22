@@ -236,8 +236,8 @@ public sealed class Destination
 public partial class TestMapper : TypeMapper
 {
     protected override void Configure(MapperBuilder builder) =>
-        builder.Map<Source, Destination>(MappingMode.{{mode}})
-            .NullDestinationHandling(NullDestinationHandling.Throw)
+        builder.NullDestinationHandling(NullDestinationHandling.Throw)
+            .Map<Source, Destination>(MappingMode.{{mode}})
             .MemberSelection(MemberSelection.Explicit)
             .UnmappedMemberValidation(UnmappedMemberValidation.Strict){{policy}};
 }
