@@ -24,6 +24,12 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.SettingsInapplic
         public int Value { get; set; }
     }
 
+    public sealed class SelectedDestination
+    {
+        public SelectedDestination(int value) => Value = value;
+        public int Value { get; }
+    }
+
     public static class CallbackTracker
     {
         public static int Manual;
@@ -48,6 +54,15 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.SettingsInapplic
 
             builder.Map<OpaqueSource, int>(MappingMode.Update)
                 .ConstructorSelection(ConstructorSelection.Default);
+
+            builder.Map<ValidSource, SelectedDestination>(MappingMode.Update)
+                .NullDestinationHandling(NullDestinationHandling.Throw)
+                .ConstructorSelection(ConstructorSelection.Single)
+                .Resolve((source, previous) =>
+                {
+                    if (!previous.HasValue) return new(ByConvention());
+                    return previous.Value;
+                });
 
             builder.Map<ValidSource, ValidDestination>();
         }
@@ -74,6 +89,10 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.SettingsInapplic
                 opaque.Create(new OpaqueSource(), context));
             ExpectConfigurationFailure(() =>
                 opaque.Update(new OpaqueSource(), 17, context));
+
+            var selected = (ITypeMapper<ValidSource, SelectedDestination>)mapper;
+            ExpectConfigurationFailure(() =>
+                selected.Update(new ValidSource(), new SelectedDestination(42), context));
 
             var valid =
                 (ITypeMapper<ValidSource, ValidDestination>)mapper;
