@@ -595,12 +595,13 @@ internal static class MappingCompletenessObservationBuilder
                 occupancy.ToImmutable(),
                 errorDerivedUncertainty.ToImmutable(),
                 mismatches.ToImmutable(),
-                ReachableNestedCalls(slices, cancellationToken))
+                ReachableNestedCalls(slices, unreachableRuleOrigins, cancellationToken))
         };
     }
 
     private static ImmutableArray<NestedMappingObservation> ReachableNestedCalls(
-        ImmutableArray<MappingSlice> slices, CancellationToken cancellationToken)
+        ImmutableArray<MappingSlice> slices, HashSet<SyntaxNode> unreachableRuleOrigins,
+        CancellationToken cancellationToken)
     {
         ImmutableArray<NestedMappingObservation>.Builder? result = null;
         foreach (var slice in slices)
@@ -623,7 +624,9 @@ internal static class MappingCompletenessObservationBuilder
             void Add(NestedMappingObservation call)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (call.FailureKind != NestedMappingFailureKind.None)
+                if (call.FailureKind != NestedMappingFailureKind.None ||
+                    unreachableRuleOrigins.Count != 0 &&
+                    call.Producer.AncestorsAndSelf().Any(unreachableRuleOrigins.Contains))
                     return;
 
                 var paths = slice.Paths & call.Paths;

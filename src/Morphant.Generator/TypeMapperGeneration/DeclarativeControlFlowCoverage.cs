@@ -15,6 +15,11 @@ internal sealed class DeclarativeControlFlowCoverage
 
     public DeclarativeBranchCoverage ForLeaf(DeclarativeLeafSyntaxNode leaf) => new(_leaves[leaf], Expressions);
 
+    // A name match only enables path analysis. The nested planner binds the actual marker.
+    public static bool MayCallNestedMapping(LambdaExpressionSyntax lambda) =>
+        lambda.DescendantNodes().OfType<SimpleNameSyntax>().Any(static name =>
+            name.Identifier.ValueText is "Map" or "Create" or "Update");
+
     public static DeclarativeControlFlowCoverage Analyze(
         DeclarativeControlFlowProgram program,
         SemanticModel model,

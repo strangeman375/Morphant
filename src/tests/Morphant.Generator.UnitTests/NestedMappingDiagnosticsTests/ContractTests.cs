@@ -85,6 +85,9 @@ public partial class TestMapper : {{parent}}
         Check(Mapper("builder.Map<Input, Child>(MappingMode.Create);" +
             Outer.Replace("Members(s =>", "Members((s, previous, result) =>")
                 .Replace("Map()", "previous.HasValue ? Map() : Create(s.Child)")), null);
+        Check(Mapper("builder.Map<Input, Child>(MappingMode.Create);" +
+            Outer.Replace("Members(s =>", "Members((s, previous) =>")
+                .Replace("Map()", "previous.HasValue ? (Map()) : Create(s.Child)")), null);
     }
 
     [TestCase("base.Configure(builder);", "MORPH0069")]

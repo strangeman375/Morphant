@@ -94,7 +94,8 @@ internal static class StructuredConstructMappingPlanner
                     UnsupportedConstructMessage));
         }
 
-        var coverage = mapping.EffectiveSettings.UnmappedMemberValidation is not UnmappedMemberValidationValue.None
+        var coverage = mapping.EffectiveSettings.UnmappedMemberValidation is not UnmappedMemberValidationValue.None ||
+                       DeclarativeControlFlowCoverage.MayCallNestedMapping(lambda)
                 ? DeclarativeControlFlowCoverage.Analyze(controlFlowProgram, configuration.Expression.SemanticModel,
                     previousParameter, contextParameter, controlFlowProgram.GetRuntimeLocalInitializers(), cancellationToken)
                 : null;
