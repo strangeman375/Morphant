@@ -66,6 +66,38 @@ public partial class TestMapper : {{parent}}
             $"builder.Map<Input, Child>(MappingMode.{mode});"), diagnostic, marker);
     }
 
+    [TestCase("Create(s.Child)", "", "MORPH0071", "Create")]
+    [TestCase("Create(s.Child)", "Throw", null, "Create")]
+    [TestCase("Create(s.Child!)", "ReturnNull", null, "Create")]
+    [TestCase("Create(s.Child ?? new Input())", "ReturnNull", null, "Create")]
+    [TestCase("Map()", "", null, "Map")]
+    [TestCase("Map()", "ReturnNull", "MORPH0071", "Map")]
+    [TestCase("Map()", "Throw", null, "Map")]
+    [TestCase("Map(s.Child)", "ReturnNull", "MORPH0071", "Map")]
+    [TestCase("s.Child is null ? Ignore() : Map()", "ReturnNull", null, "Map")]
+    [TestCase("s.Child is null ? Ignore() : Create(s.Child)", "", null, "Create")]
+    [TestCase("Update(s.Child, new Child())", "", null, "Update")]
+    [TestCase("Update(s.Child, (Child?)null)", "", "MORPH0071", "Update")]
+    [TestCase("Update(s.Child, new Child())", "ReturnNull", "MORPH0071", "Update")]
+    public void Null_result_depends_on_flow_effective_policy_and_current_value(
+        string expression, string policy, string? diagnostic, string marker)
+    {
+        var settings = policy == "" ? "" : $".NullSourceHandling(NullSourceHandling.{policy})";
+        var source = Mapper(Outer.Replace("Map()", expression) +
+                $"builder.Map<Input, Child>(){settings};")
+            .Replace("Input Child", "Input? Child");
+        Check(source, diagnostic, marker);
+    }
+
+    [Test]
+    public void A_nullable_target_or_an_external_policy_is_not_a_known_nullability_mismatch()
+    {
+        var caller = Outer.Replace("Map()", "Create(s.Child)");
+        Check(Mapper(caller).Replace("Input Child", "Input? Child"), null);
+        Check(Mapper(caller + "builder.Map<Input, Child>();")
+            .Replace("Input Child", "Input? Child").Replace("Child Child", "Child? Child"), null);
+    }
+
     [Test]
     public void Constructor_and_init_only_member_do_not_use_a_prepared_value()
     {

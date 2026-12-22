@@ -345,6 +345,7 @@ internal static class DeclarativeNestedMapExpression
         var sourceArgument = operation.Arguments.FirstOrDefault(argument =>
             argument.Parameter?.Name == "source")?.Syntax as ArgumentSyntax;
         ITypeSymbol? sourceType;
+        var sourceMayBeNull = false;
         string? inferredSourceMemberName = null;
 
         if (sourceArgument is not null)
@@ -352,6 +353,7 @@ internal static class DeclarativeNestedMapExpression
             var sourceTypeInfo = semanticModel.GetTypeInfo(
                 sourceArgument.Expression,
                 cancellationToken);
+            sourceMayBeNull = sourceTypeInfo.Nullability.FlowState == NullableFlowState.MaybeNull;
             sourceType = sourceArgument.Expression.IsKind(
                     SyntaxKind.DefaultLiteralExpression)
                 ? null
@@ -369,6 +371,16 @@ internal static class DeclarativeNestedMapExpression
         {
             sourceType = sourceMember.Type;
             inferredSourceMemberName = sourceMember.Name;
+            if (targetType is { IsReferenceType: true, NullableAnnotation: NullableAnnotation.NotAnnotated } &&
+                MayReadNull(sourceType, sourceMember.ReadNullability))
+            {
+                // Map() has no bound source expression. Ask the compiler about
+                // the inferred read at the marker, including any enclosing guard.
+                var read = SyntaxFactory.MemberAccessExpression(SyntaxKind.SimpleMemberAccessExpression,
+                    SyntaxFactory.IdentifierName(sourceParameter.Name), SyntaxFactory.IdentifierName(sourceMember.Name));
+                sourceMayBeNull = semanticModel.GetSpeculativeTypeInfo(invocation.SpanStart, read,
+                    SpeculativeBindingOption.BindAsExpression).Nullability.FlowState != NullableFlowState.NotNull;
+            }
         }
         else
         {
@@ -521,6 +533,24 @@ internal static class DeclarativeNestedMapExpression
             incompatibleDestinationName = usageRegistry.AllocateGuardName("incompatible" + targetSuffix, mapperType);
         }
 
+        var explicitDestination = (operation.Arguments.FirstOrDefault(argument =>
+            argument.Parameter?.Name == "destination")?.Syntax as ArgumentSyntax)?.Expression;
+        var destinationMayBeNull = false;
+        if (sourceMayBeNull && nestedOperation == DeclarativeNestedMapOperation.Update && readOnlyTarget is null)
+        {
+            destinationMayBeNull = explicitDestination is not null
+                ? semanticModel.GetTypeInfo(explicitDestination, cancellationToken).Nullability.FlowState ==
+                    NullableFlowState.MaybeNull
+                : targetContext?.CurrentDestinationSymbol switch
+                {
+                    IPropertySymbol property => MayReadNull(property.Type,
+                        ConventionMemberMappingPlanner.GetReadNullability(property)),
+                    IFieldSymbol field => MayReadNull(field.Type,
+                        ConventionMemberMappingPlanner.GetReadNullability(field)),
+                    _ => generatedDestinationType?.NullableAnnotation == NullableAnnotation.Annotated
+                };
+        }
+
         mapping = new TypeMapperNestedMapExpressionModel(
             sourceType,
             destinationType,
@@ -552,11 +582,7 @@ internal static class DeclarativeNestedMapExpression
                             argument.Parameter?.Name == "destination")
                             ? NestedDestinationOrigin.Explicit
                             : NestedDestinationOrigin.None,
-                operation.Arguments.FirstOrDefault(argument =>
-                        argument.Parameter?.Name == "destination")
-                    ?.Syntax is ArgumentSyntax destinationArgument
-                        ? destinationArgument.Expression
-                        : null,
+                explicitDestination,
                 operation.Arguments.FirstOrDefault(argument =>
                         argument.Parameter?.Name == "destination")
                     ?.Value.Type,
@@ -575,7 +601,9 @@ internal static class DeclarativeNestedMapExpression
                 readOnlyTarget?.Member ??
                 targetContext?.CurrentDestinationSymbol,
                 GetSourceMapper(invocation, semanticModel, mapperType),
-                targetContext?.Paths ?? usageRegistry.Paths));
+                targetContext?.Paths ?? usageRegistry.Paths,
+                sourceMayBeNull,
+                destinationMayBeNull));
         usageRegistry.Observe(mapping.Observation);
         return true;
     }
@@ -1024,6 +1052,12 @@ internal static class DeclarativeNestedMapExpression
                 return false;
         }
     }
+
+    private static bool MayReadNull(ITypeSymbol type, ConventionReadNullability annotations) =>
+        annotations == ConventionReadNullability.MaybeNull ||
+        annotations != ConventionReadNullability.NotNull &&
+        (type.NullableAnnotation == NullableAnnotation.Annotated ||
+         type.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T);
 
     private static ConventionReadableMember? TryFindInferredSourceMember(
         string memberName,

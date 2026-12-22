@@ -364,7 +364,9 @@ internal sealed record NestedMappingObservation(
     ITypeSymbol? CurrentDestinationType,
     ISymbol? CurrentDestinationSymbol,
     INamedTypeSymbol SourceMapper,
-    MappingExecutionPathSet Paths);
+    MappingExecutionPathSet Paths,
+    bool SourceMayBeNull = false,
+    bool DestinationMayBeNull = false);
 
 internal enum SourceUseKind
 {

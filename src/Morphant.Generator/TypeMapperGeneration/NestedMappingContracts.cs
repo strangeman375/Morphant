@@ -29,7 +29,8 @@ internal sealed record NestedMappingContracts(
             var identity = mapping.AnalysisContext.Identity;
             var key = new MappingPairKey(identity.Source.Key, identity.Destination.Key);
             pairs.Add(new NestedPairContract(key, mapping.EffectiveSettings,
-                NameLocation(mapping.AnalysisContext.Registration.Syntax), mapping.Failure is null));
+                NameLocation(mapping.AnalysisContext.Registration.Syntax), mapping.Failure is null,
+                mapping.ManualMapping is not null));
 
             if (mapping.CompletenessObservation is not { NestedCalls.IsDefaultOrEmpty: false } observation ||
                 mapping.Failure is not null)
@@ -62,7 +63,10 @@ internal sealed record NestedMappingContracts(
                 }
 
                 calls.Add(new NestedCall(key, target, MapperContractDisplay.Create(source, destination),
-                    operation, NameLocation(call.Producer), bases.ToImmutable()));
+                    operation, NameLocation(call.Producer), bases.ToImmutable(),
+                    call.SourceMayBeNull && call.DestinationOrigin != NestedDestinationOrigin.ReadOnlyProxy &&
+                    call.TargetType is { IsReferenceType: true, NullableAnnotation: NullableAnnotation.NotAnnotated },
+                    call.DestinationMayBeNull));
             }
         }
 
@@ -111,7 +115,7 @@ internal sealed record NestedMappingContracts(
                 cancellationToken.ThrowIfCancellationRequested();
                 if (FindImplementation(mapper, call) is { } implementation)
                 {
-                    if (Disabled(implementation, call) is { } error)
+                    if (Check(implementation, call) is { } error)
                         yield return error;
                 }
                 else if (call.Connected.FirstOrDefault() is { Abstract: true } template &&
@@ -135,7 +139,7 @@ internal sealed record NestedMappingContracts(
                         !implementations.ContainsKey((mapper.Mapper, call.Caller)) &&
                         !mapper.Bases.TakeWhile(name => name != parent)
                             .Any(name => implementations.ContainsKey((name, call.Caller))) &&
-                        Disabled(replacement, call) is { } error)
+                        Check(replacement, call) is { } error)
                         yield return error;
                 }
             }
@@ -154,26 +158,40 @@ internal sealed record NestedMappingContracts(
             return null;
         }
 
-        Diagnostic? Disabled(NestedPairContract pair, NestedCall call)
+        Diagnostic? Check(NestedPairContract pair, NestedCall call)
         {
-            if (!pair.Valid || !pair.Settings.IsMappingModeValid ||
-                (call.Operation == DeclarativeNestedMapOperation.Create
-                    ? pair.Settings.SupportsCreate : pair.Settings.SupportsUpdate) ||
-                !seen.Add((call.Location, pair.Location, call.Operation.ToString(), call.Contract)))
+            if (!pair.Valid || !pair.Settings.IsMappingModeValid)
                 return null;
 
-            return Diagnostic.Create(NestedMappingDiagnosticDescriptors.OperationDisabled,
-                call.Location, [pair.Location], properties: null,
-                call.Operation, call.Contract, pair.Settings.MappingMode);
+            var create = call.Operation == DeclarativeNestedMapOperation.Create;
+            if (!(create ? pair.Settings.SupportsCreate : pair.Settings.SupportsUpdate))
+            {
+                if (!seen.Add((call.Location, pair.Location, call.Operation.ToString(), call.Contract)))
+                    return null;
+                return Diagnostic.Create(NestedMappingDiagnosticDescriptors.OperationDisabled,
+                    call.Location, [pair.Location], properties: null,
+                    call.Operation, call.Contract, pair.Settings.MappingMode);
+            }
+
+            var policy = pair.Settings.NullSourceHandling;
+            if (!pair.Manual && call.NullableSourceToRequiredTarget &&
+                (policy == NullSourceHandlingValue.ReturnNull ||
+                 policy == NullSourceHandlingValue.ReturnDestination && (create || call.DestinationMayBeNull)) &&
+                seen.Add((call.Location, pair.Location, "null", call.Contract)))
+                return Diagnostic.Create(NestedMappingDiagnosticDescriptors.NullableResult,
+                    call.Location, [pair.Location], properties: null, call.Operation, call.Contract, policy);
+
+            return null;
         }
     }
 }
 
 internal sealed record NestedPairContract(
-    MappingPairKey Key, EffectiveMappingSettings Settings, Location Location, bool Valid);
+    MappingPairKey Key, EffectiveMappingSettings Settings, Location Location, bool Valid, bool Manual);
 
 internal sealed record BasePair(string Mapper, MappingPairKey Key, bool Abstract, Location Location);
 
 internal sealed record NestedCall(
     MappingPairKey Caller, MappingPairKey Target, string Contract,
-    DeclarativeNestedMapOperation Operation, Location Location, ImmutableArray<BasePair> Connected);
+    DeclarativeNestedMapOperation Operation, Location Location, ImmutableArray<BasePair> Connected,
+    bool NullableSourceToRequiredTarget, bool DestinationMayBeNull);

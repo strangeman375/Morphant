@@ -1408,7 +1408,7 @@ internal static class ConventionMemberMappingPlanner
                 SymbolNameHelper.GetFullMetadataName(attributeType),
                 metadataName));
 
-    private static ConventionReadNullability GetReadNullability(
+    internal static ConventionReadNullability GetReadNullability(
         IPropertySymbol property)
     {
         var returnAttributes = property.GetMethod is { } getter
@@ -1420,7 +1420,7 @@ internal static class ConventionMemberMappingPlanner
             returnAttributes);
     }
 
-    private static ConventionReadNullability GetReadNullability(
+    internal static ConventionReadNullability GetReadNullability(
         IFieldSymbol field) =>
         GetReadNullability(
             field.GetAttributes(),

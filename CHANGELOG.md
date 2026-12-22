@@ -10,6 +10,8 @@ See [current limitations](docs/limitations.md) for features not yet included.
 
 ### Added
 
+- [`MORPH0071`](docs/diagnostics/MORPH0071.md) warns when a nested call
+  can assign null to a non-nullable reference under its null-source policy.
 - [`MORPH0068`](docs/diagnostics/MORPH0068.md) warns when a local mapping
   hides configuration for the same pair from a connected base.
 - [`MORPH0067`](docs/diagnostics/MORPH0067.md) warns when an implicit member

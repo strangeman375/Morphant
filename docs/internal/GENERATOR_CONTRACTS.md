@@ -201,6 +201,10 @@ each callback and the boundary between mapping rules and C# expressions.
   Warn on a connected abstract template alone (`MORPH0069`). Leave external
   providers and calls inside user code unresolved. Preserve generated bodies
   and operation selection regardless of diagnostic severity.
+- For a non-nullable reference target, use nullable flow at the marker and
+  the known nested policy (`MORPH0071`). A null source returns null under
+  `ReturnNull`, or under `ReturnDestination` on Create or Update with a
+  possibly null destination. Skip standalone updates and manual conversions.
 - Bind each nested context to the executing mapper and the operation actually
   invoked. Reuse its bound mapper for local calls. All bound mappers share
   the lifetime of the top-level call, including when it throws.

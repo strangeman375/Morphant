@@ -38,6 +38,13 @@ internal static class NestedMappingDiagnosticDescriptors
         "MORPH0070", "Nested mapping operation is disabled",
         "Nested {0} of '{1}' is disabled by MappingMode.{2}. Enable {0} or call the supported operation explicitly.");
 
+    public static readonly DiagnosticDescriptor NullableResult = new(
+        "MORPH0071", "Nested mapping may assign null",
+        "Nested {0} of '{1}' can assign null to a non-nullable target when the source is null " +
+        "under NullSourceHandling.{2}. Guard the source or allow null on the target.",
+        Category, DiagnosticSeverity.Warning, isEnabledByDefault: true,
+        helpLinkUri: DiagnosticHelpLink.For("MORPH0071"));
+
     private static DiagnosticDescriptor Create(
         string id,
         string title,

@@ -77,6 +77,7 @@ break existing suppressions and `dotnet_diagnostic.<ID>.severity` settings.
 | [MORPH0068](diagnostics/MORPH0068.md) | Inheritance | Warning | A redeclared pair hides an explicitly configured pair in a connected base. |
 | [MORPH0069](diagnostics/MORPH0069.md) | NestedMapping | Warning | A nested call refers to a base template without an implementation on the current mapper. |
 | [MORPH0070](diagnostics/MORPH0070.md) | NestedMapping | Error | A nested call requires an operation disabled on the selected pair. |
+| [MORPH0071](diagnostics/MORPH0071.md) | NestedMapping | Warning | A nullable source can produce a null result for a non-nullable target. |
 
 ## Removed diagnostics
 

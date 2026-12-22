@@ -54,6 +54,12 @@ With a null source, nested Update returns the current child by default.
 Set [`NullSourceHandling.ReturnNull`](settings/null-handling.md#null-source)
 on the child mapping to clear a nullable child.
 
+[`MORPH0071`](diagnostics/MORPH0071.md) warns when a nullable source can
+produce null for a non-nullable target under the known nested policy.
+With the default policy, Create can return null and Update preserves its
+argument. For an optional source, guard the call with
+`source.Child is null ? Ignore() : Map()`.
+
 An available current value is passed to nested Update even when it is `null`.
 With a non-null source, that mapping applies its own
 [`NullDestinationHandling`](settings/null-handling.md#null-update-destination),

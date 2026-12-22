@@ -12,6 +12,7 @@ MORPH0067 | Morphant.MappingCompleteness | Warning | Convention cannot map a mat
 MORPH0068 | Morphant.Inheritance | Warning | Mapping hides base configuration
 MORPH0069 | Morphant.NestedMapping | Warning | Nested mapping refers to a base template
 MORPH0070 | Morphant.NestedMapping | Error | Nested mapping operation is disabled
+MORPH0071 | Morphant.NestedMapping | Warning | Nested mapping may assign null
 
 ### Removed Rules
 
