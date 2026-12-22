@@ -484,8 +484,33 @@ internal static class PairConfigurationModelBuilder
             lookup,
             compilation);
 
+        if (local.Origin.LevelOrder == 0 &&
+            composed.Conflicts == PairConfigurationConflict.None &&
+            inheritedCandidates.TryGetValue(localKey, out var shadowed) &&
+            shadowed.Configuration is { Conflicts: PairConfigurationConflict.None } previous &&
+            !includeBaseCalls.Any(call => MappingPairKey.Create(call.SourceType, call.DestinationType) == localKey) &&
+            HasExplicitConfiguration(previous))
+        {
+            composed = composed with { HiddenBase = previous.Origin };
+        }
+
         composedLocalPairs[localKey] = composed;
         return composed;
+    }
+
+    private static bool HasExplicitConfiguration(PairConfigurationModel pair)
+    {
+        var settings = pair.Settings;
+        return !pair.LocalPlanSlots.IsEmpty || !pair.Composition.IncludeBaseCalls.IsEmpty ||
+               !pair.Polymorphism.DerivedMappings.IsEmpty ||
+               settings.MappingMode.Origin == PairConfigurationSettingOrigin.Explicit ||
+               settings.NullSourceHandling.Syntax is not null ||
+               settings.NullDestinationHandling.Syntax is not null ||
+               settings.ConstructorSelection.Syntax is not null ||
+               settings.UnknownDerivedTypeHandling.Syntax is not null ||
+               settings.MemberSelection.Syntax is not null ||
+               settings.Flattening.Syntax is not null ||
+               settings.UnmappedMemberValidation.Syntax is not null;
     }
 
     private static PairConfigurationModel ComposePair(

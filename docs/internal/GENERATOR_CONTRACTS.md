@@ -139,6 +139,9 @@ each callback and the boundary between mapping rules and C# expressions.
 - Use existing compatibility results for failed member matches. Report
   `MORPH0067` only for an active implicit convention with an uncovered target.
   Destination validation retains `MORPH0048` and its configured severity.
+- Check hiding during composition against the nearest connected declaration
+  after generic substitution. Exclude bare registrations and explicit reuse
+  of the same pair. Keep `ForDerived` links local.
 - Unmapped member validation is opt-in. With `Destination` or `Strict`,
   inspect the same members for a struct and its nullable form. Preserve
   the registered pair in diagnostics. A valid standalone nested Update on

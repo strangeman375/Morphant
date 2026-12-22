@@ -74,6 +74,7 @@ break existing suppressions and `dotnet_diagnostic.<ID>.severity` settings.
 | [MORPH0065](diagnostics/MORPH0065.md) | Registration | Error | A friend assembly exposes configuration extensions for the same pair. |
 | [MORPH0066](diagnostics/MORPH0066.md) | Settings | Error | A C# setting is repeated on the same mapper or mapping. |
 | [MORPH0067](diagnostics/MORPH0067.md) | MappingCompleteness | Warning | A name matches but the member convention cannot use the source value. |
+| [MORPH0068](diagnostics/MORPH0068.md) | Inheritance | Warning | A redeclared pair hides an explicitly configured pair in a connected base. |
 
 ## Removed diagnostics
 

@@ -70,6 +70,20 @@ internal static class InheritanceDiagnosticPipeline
                     continue;
                 }
 
+                if (pair.HiddenBase is { } hidden && !configuration.HasInvalidBaseConfiguration)
+                {
+                    var location = GetInvocationNameLocation(pair.Origin.DeclaredRegistration.Syntax);
+                    var contract = MapperContractDisplay.Create(pair.Pair.SourceType, pair.Pair.DestinationType);
+                    candidates.Add(new DiagnosticCandidate(
+                        68, declaration.MapperIdentity, pair.Origin.LevelOrder,
+                        PairKey(pair.Pair.SourceType, pair.Pair.DestinationType),
+                        location.SourceSpan.Start, string.Empty,
+                        Diagnostic.Create(
+                            InheritanceDiagnosticDescriptors.HiddenBaseMapping,
+                            location, [GetInvocationNameLocation(hidden.DeclaredRegistration.Syntax)],
+                            properties: null, contract, MapperContractDisplay.CreateType(hidden.ConstructedMapperType))));
+                }
+
                 foreach (var issue in pair.Composition.Issues)
                 {
                     AddCompositionIssueDiagnostic(

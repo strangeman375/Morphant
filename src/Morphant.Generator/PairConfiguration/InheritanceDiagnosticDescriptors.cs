@@ -42,6 +42,14 @@ internal static class InheritanceDiagnosticDescriptors
             "The inherited {0} expression for mapping '{1}' is inaccessible " +
             "from mapper '{2}'.");
 
+    public static readonly DiagnosticDescriptor HiddenBaseMapping = new(
+        "MORPH0068",
+        "Mapping hides base configuration",
+        "Mapping '{0}' hides configuration from '{1}'. Review the base rules and use " +
+        "IncludeBase to reuse them. ForDerived links must be declared separately.",
+        Category, DiagnosticSeverity.Warning, isEnabledByDefault: true,
+        helpLinkUri: DiagnosticHelpLink.For("MORPH0068"));
+
     private static DiagnosticDescriptor Create(
         string id,
         string title,

@@ -10,6 +10,8 @@ See [current limitations](docs/limitations.md) for features not yet included.
 
 ### Added
 
+- [`MORPH0068`](docs/diagnostics/MORPH0068.md) warns when a local mapping
+  hides configuration for the same pair from a connected base.
 - [`MORPH0067`](docs/diagnostics/MORPH0067.md) warns when an implicit member
   convention skips a matching name because of case, conversion or nullability.
   Use an explicit rule or `Ignore()` to acknowledge the omission.

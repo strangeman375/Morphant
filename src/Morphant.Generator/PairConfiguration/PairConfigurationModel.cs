@@ -37,7 +37,8 @@ internal readonly record struct PairConfigurationModel(
     ManualPairConfigurationModel Manual,
     PolymorphicPairConfigurationModel Polymorphism,
     PairConfigurationCompositionModel Composition,
-    PairConfigurationConflict Conflicts);
+    PairConfigurationConflict Conflicts,
+    PairConfigurationOriginModel? HiddenBase = null);
 
 internal readonly record struct MappingPlanSlotOccurrenceModel(
     InvocationExpressionSyntax Invocation,
