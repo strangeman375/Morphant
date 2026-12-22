@@ -58,8 +58,9 @@ constructor applicability. A member's `Ignore()` skips an implicit argument.
 Overriding the parameter with `Auto()` still requests its value by convention.
 Explicit parameter values remain independent.
 
-An explicitly named constructor, `ConstructUsing` or `ResolveUsing` ignores
-this setting. For `Convert`, see [setting applicability](README.md#applicability).
+Remove a mapping-level `ConstructorSelection` when using `ConstructUsing`,
+`ResolveUsing` or only explicit constructors. Shared defaults are ignored.
+For `Convert`, see [setting applicability](README.md#applicability).
 
 Scalar and tuple destinations ignore inherited constructor-selection settings.
 Setting `ConstructorSelection` explicitly on these mappings produces

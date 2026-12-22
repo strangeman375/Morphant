@@ -132,6 +132,10 @@ each callback and the boundary between mapping rules and C# expressions.
 - Report repeated C# settings at each later invocation with the first call
   as an additional location. Deduplicate inherited origins. Never collapse
   an explicit `Default` into an omitted call before detecting duplicates.
+- Check explicit pair settings against the effective mapping kind, enabled
+  operations and availability of automatic construction. Include inherited
+  `Convert` and `ByConvention()` in that decision. A policy can be valid
+  even if changing it would produce identical code for today's member set.
 - Unmapped member validation is opt-in. With `Destination` or `Strict`,
   inspect the same members for a struct and its nullable form. Preserve
   the registered pair in diagnostics. A valid standalone nested Update on

@@ -171,7 +171,7 @@ namespace TestCase
     }
 
     [Test]
-    public void ConstructorSelection_is_diagnosed_only_for_reachable_convention_paths()
+    public void ConstructorSelection_distinguishes_invalid_values_from_unavailable_selection()
     {
         // lang=c#
         const string source =
@@ -224,17 +224,17 @@ namespace TestCase
         {
             Assert.That(
                 result.Diagnostics.Select(static diagnostic => diagnostic.Id),
-                Is.EqualTo(new[] { "MORPH0021", "MORPH0021" }));
+                Is.EqualTo(new[] { "MORPH0021", "MORPH0021", "MORPH0023", "MORPH0023" }));
             Assert.That(
                 result.Diagnostics.Select(diagnostic =>
                     MappingSettingsDiagnosticsGeneratorTest.Line(
                         diagnostic.Location)),
-                Is.EqualTo(new[] { 33, 36 }));
+                Is.EqualTo(new[] { 33, 36, 25, 29 }));
             Assert.That(
                 result.Diagnostics.Select(diagnostic =>
                     MappingSettingsDiagnosticsGeneratorTest.SourceText(
                         diagnostic.Location)),
-                Is.EqualTo(new[] { "invalid", "invalid" }));
+                Is.EqualTo(new[] { "invalid", "invalid", "ConstructorSelection", "ConstructorSelection" }));
             Assert.That(result.CompilerWarningsAndErrors, Is.Empty);
         });
     }
@@ -287,7 +287,9 @@ namespace TestCase
                     "Setting 'MemberSelection' must be a supported " +
                     "compile-time constant.",
                     "Setting 'NullDestinationHandling' must be a " +
-                    "supported compile-time constant."
+                    "supported compile-time constant.",
+                    "Setting 'NullDestinationHandling' does not apply to a mapping with Update disabled " +
+                    "for mapping 'TestCase.Source -> TestCase.CreateOnlyDestination' in mapper 'TestCase.TestMapper'."
                 }));
             Assert.That(
                 result.Diagnostics.Select(diagnostic =>
@@ -296,10 +298,43 @@ namespace TestCase
                 Is.EqualTo(new[]
                 {
                     "invalidMemberSelection",
-                    "invalidNullDestination"
+                    "invalidNullDestination",
+                    "NullDestinationHandling"
                 }));
             Assert.That(result.CompilerWarningsAndErrors, Is.Empty);
         });
+    }
+
+    [TestCase(".Construct(s => new())", "ConstructorSelection")]
+    [TestCase(".Resolve((s, previous) => new())", "ConstructorSelection")]
+    [TestCase(".ConstructUsing(s => new Destination())", "ConstructorSelection")]
+    [TestCase(".ResolveUsing((s, previous) => new Destination())", "ConstructorSelection")]
+    [TestCase(".NullDestinationHandling(NullDestinationHandling.Default)", "NullDestinationHandling")]
+    public void Explicit_settings_require_a_supported_operation(string rule, string name)
+    {
+        var selection = name == "ConstructorSelection"
+            ? ".ConstructorSelection(ConstructorSelection.Default)" : "";
+        var source = $$"""
+#nullable enable
+#pragma warning disable CS1591
+using Morphant;
+public sealed class Source { }
+public sealed class Destination { }
+[MorphantMapper]
+public partial class Mapper : TypeMapper
+{
+    protected override void Configure(MapperBuilder builder)
+    {
+        builder.MappingMode(MappingMode.Create);
+        builder.Map<Source, Destination>(){{selection}}{{rule}};
+    }
+}
+""";
+        var result = MappingSettingsDiagnosticsGeneratorTest.Run(source);
+        var diagnostic = result.Diagnostics.Single();
+        Assert.That(diagnostic.Id, Is.EqualTo("MORPH0023"));
+        Assert.That(MappingSettingsDiagnosticsGeneratorTest.SourceText(diagnostic.Location), Is.EqualTo(name));
+        Assert.That(result.CompilerWarningsAndErrors, Is.Empty);
     }
 
     [Test]

@@ -31,6 +31,9 @@ value.
 | `Create` | Use the same creation rules as when no destination is available |
 | `Throw` | Throw `NullDestinationException` |
 
+Remove a mapping-level `NullDestinationHandling` when Update is disabled
+([`MORPH0023`](../diagnostics/MORPH0023.md)). Shared defaults remain valid.
+
 With `Create`, the public operation remains Update; `MappingMode.Update` must
 be enabled, while `MappingMode.Create` is not required.
 

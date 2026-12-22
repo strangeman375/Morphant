@@ -76,10 +76,11 @@ included-mapping values participate only through
 
 ## Applicability
 
-Use supported compile-time constants for settings. Morphant validates values
-when the mapping uses the setting; unused settings can be ignored. For
-example, `NullDestinationHandling` is ignored when Update is disabled, and
-`ConstructorSelection` does not affect an explicitly chosen constructor.
+Use supported compile-time constants for settings. An explicit mapping-level
+`NullDestinationHandling` requires Update. An explicit `ConstructorSelection`
+requires automatic selection, including `ByConvention()`. Remove an
+inapplicable setting even if its value is `Default`. Shared defaults are
+ignored where they do not apply.
 
 `Convert` owns null handling, construction and member mapping. Inherited
 defaults for those behaviors are ignored. Setting them explicitly on the same
