@@ -186,7 +186,7 @@ namespace TestCase
     }
 
     [Test]
-    public void Last_pair_setting_call_wins()
+    public void Repeated_validation_setting_does_not_run_either_check()
     {
         // lang=c#
         const string source =
@@ -224,9 +224,9 @@ namespace TestCase
         Assert.Multiple(() =>
         {
             Assert.That(
-                result.CompletenessDiagnostics.Select(static diagnostic =>
+                result.EffectiveDiagnostics.Select(static diagnostic =>
                     diagnostic.Id),
-                Is.EqualTo(new[] { "MORPH0047" }));
+                Is.EqualTo(new[] { "MORPH0066" }));
             Assert.That(result.CompilerWarningsAndErrors, Is.Empty);
         });
     }

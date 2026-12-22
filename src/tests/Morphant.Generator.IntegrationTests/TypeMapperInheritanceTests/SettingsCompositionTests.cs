@@ -23,7 +23,7 @@ internal sealed class SettingsCompositionTests
 
     [TestCase(false)]
     [TestCase(true)]
-    public void Final_Default_inherits_root_settings_regardless_of_call_order(bool settingsAfterRegistration) =>
+    public void Default_inherits_root_settings_regardless_of_call_order(bool settingsAfterRegistration) =>
         CSharp9.Scenarios.SettingsInheritance.Scenario.VerifyRootOrder(settingsAfterRegistration);
 
     [Test]

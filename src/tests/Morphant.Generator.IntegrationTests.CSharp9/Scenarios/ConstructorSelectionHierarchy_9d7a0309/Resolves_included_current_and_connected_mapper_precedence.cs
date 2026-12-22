@@ -88,7 +88,6 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.ConstructorSelec
     {
         protected override void Configure(MapperBuilder builder)
         {
-            builder.ConstructorSelection(ConstructorSelection.Largest);
             builder.ConstructorSelection(
                 ConstructorSelection.Parameterless);
         }

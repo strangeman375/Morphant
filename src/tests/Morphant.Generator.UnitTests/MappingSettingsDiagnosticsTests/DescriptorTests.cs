@@ -40,6 +40,11 @@ internal sealed class DescriptorTests
     private static IEnumerable<DescriptorCase> Cases()
     {
         yield return new DescriptorCase(
+            MappingSettingsDiagnosticDescriptors.DuplicateSetting,
+            "MORPH0066",
+            "Repeated mapping setting",
+            "Setting '{0}' is configured more than once at the same level. Keep one call.");
+        yield return new DescriptorCase(
             MappingSettingsDiagnosticDescriptors.InvalidSettingValue,
             "MORPH0021",
             "Invalid mapping setting value",

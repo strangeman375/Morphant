@@ -3,12 +3,41 @@ namespace Morphant.Generator.UnitTests.MappingSettingsDiagnosticsTests;
 [TestFixture]
 internal sealed class CSharpValueTests
 {
-    [Test]
-    public void Accepts_every_declared_value_and_mapping_mode_combination()
+    [TestCase("MappingMode(MappingMode.Default)")]
+    [TestCase("MappingMode(MappingMode.Create)")]
+    [TestCase("MappingMode(MappingMode.Update)")]
+    [TestCase("MappingMode(MappingMode.CreateAndUpdate)")]
+    [TestCase("MappingMode(Combined)")]
+    [TestCase("NullSourceHandling(NullSourceHandling.Default)")]
+    [TestCase("NullSourceHandling(NullSourceHandling.ReturnNull)")]
+    [TestCase("NullSourceHandling(NullSourceHandling.ReturnDestination)")]
+    [TestCase("NullSourceHandling(NullSourceHandling.Throw)")]
+    [TestCase("NullDestinationHandling(NullDestinationHandling.Default)")]
+    [TestCase("NullDestinationHandling(NullDestinationHandling.Create)")]
+    [TestCase("NullDestinationHandling(NullDestinationHandling.Throw)")]
+    [TestCase("ConstructorSelection(ConstructorSelection.Default)")]
+    [TestCase("ConstructorSelection(ConstructorSelection.Explicit)")]
+    [TestCase("ConstructorSelection(ConstructorSelection.Parameterless)")]
+    [TestCase("ConstructorSelection(ConstructorSelection.Single)")]
+    [TestCase("ConstructorSelection(ConstructorSelection.Unambiguous)")]
+    [TestCase("ConstructorSelection(ConstructorSelection.Greediest)")]
+    [TestCase("ConstructorSelection(ConstructorSelection.Largest)")]
+    [TestCase("MemberSelection(MemberSelection.Default)")]
+    [TestCase("MemberSelection(MemberSelection.Auto)")]
+    [TestCase("MemberSelection(MemberSelection.Explicit)")]
+    [TestCase("Flattening(Flattening.Default)")]
+    [TestCase("Flattening(Flattening.Auto)")]
+    [TestCase("Flattening(Flattening.None)")]
+    [TestCase("UnmappedMemberValidation(UnmappedMemberValidation.Default)")]
+    [TestCase("UnmappedMemberValidation(UnmappedMemberValidation.None)")]
+    [TestCase("UnmappedMemberValidation(UnmappedMemberValidation.Source)")]
+    [TestCase("UnmappedMemberValidation(UnmappedMemberValidation.Destination)")]
+    [TestCase("UnmappedMemberValidation(UnmappedMemberValidation.Strict)")]
+    public void Accepts_each_declared_value_and_mapping_mode_combination(string call)
     {
         // lang=c#
-        const string source =
-"""
+        var source =
+$$"""
 #nullable enable
 #pragma warning disable CS1591
 
@@ -28,44 +57,10 @@ namespace TestCase
 
         protected override void Configure(MapperBuilder builder)
         {
-            builder.MappingMode(MappingMode.Default);
-            builder.MappingMode(MappingMode.Create);
-            builder.MappingMode(MappingMode.Update);
-            builder.MappingMode(MappingMode.CreateAndUpdate);
-            builder.MappingMode(Combined);
+            builder.{{call}};
 
-            builder.NullSourceHandling(NullSourceHandling.Default);
-            builder.NullSourceHandling(NullSourceHandling.ReturnNull);
-            builder.NullSourceHandling(NullSourceHandling.ReturnDestination);
-            builder.NullSourceHandling(NullSourceHandling.Throw);
-
-            builder.NullDestinationHandling(NullDestinationHandling.Default);
-            builder.NullDestinationHandling(NullDestinationHandling.Create);
-            builder.NullDestinationHandling(NullDestinationHandling.Throw);
-
-            builder.ConstructorSelection(ConstructorSelection.Default);
-            builder.ConstructorSelection(ConstructorSelection.Explicit);
-            builder.ConstructorSelection(ConstructorSelection.Parameterless);
-            builder.ConstructorSelection(ConstructorSelection.Single);
-            builder.ConstructorSelection(ConstructorSelection.Unambiguous);
-            builder.ConstructorSelection(ConstructorSelection.Greediest);
-            builder.ConstructorSelection(ConstructorSelection.Largest);
-
-            builder.MemberSelection(MemberSelection.Default);
-            builder.MemberSelection(MemberSelection.Auto);
-            builder.MemberSelection(MemberSelection.Explicit);
-
-            builder.Flattening(Flattening.Default);
-            builder.Flattening(Flattening.Auto);
-            builder.Flattening(Flattening.None);
-
-            builder.UnmappedMemberValidation(UnmappedMemberValidation.Default);
-            builder.UnmappedMemberValidation(UnmappedMemberValidation.None);
-            builder.UnmappedMemberValidation(UnmappedMemberValidation.Source);
-            builder.UnmappedMemberValidation(UnmappedMemberValidation.Destination);
-            builder.UnmappedMemberValidation(UnmappedMemberValidation.Strict);
-
-            builder.Map<Source, Destination>(Combined);
+            builder.Map<Source, Destination>(Combined)
+                .ConstructorSelection(ConstructorSelection.Unambiguous);
         }
     }
 }
@@ -280,7 +275,44 @@ namespace TestCase
     }
 
     [Test]
-    public void Final_Default_discards_an_earlier_invalid_call_at_each_CSharp_level()
+    public void Identical_repeats_in_a_connected_mapper_point_to_the_first_call_once()
+    {
+        const string source = """
+#nullable enable
+#pragma warning disable CS1591
+using Morphant;
+public abstract class Common : TypeMapper
+{
+    protected override void Configure(MapperBuilder builder)
+    {
+        builder.MappingMode(MappingMode.Create);
+        builder.MappingMode(MappingMode.Create);
+        builder.MappingMode(MappingMode.Update);
+    }
+}
+public sealed class Target { }
+[MorphantMapper]
+public partial class Mapper : Common
+{
+    protected override void Configure(MapperBuilder builder)
+    {
+        base.Configure(builder);
+        builder.Map<int, Target>(MappingMode.Create);
+        builder.Map<string, Target>(MappingMode.Update);
+    }
+}
+""";
+        var result = MappingSettingsDiagnosticsGeneratorTest.Run(source);
+        Assert.That(result.Diagnostics.Select(d => d.Id), Is.EqualTo(new[] { "MORPH0066", "MORPH0066" }));
+        Assert.That(result.Diagnostics.Select(d => MappingSettingsDiagnosticsGeneratorTest.Line(d.Location)),
+            Is.EqualTo(new[] { 9, 10 }));
+        Assert.That(result.Diagnostics.Select(d => MappingSettingsDiagnosticsGeneratorTest.Line(
+            d.AdditionalLocations.Single())), Is.EqualTo(new[] { 8, 8 }));
+        Assert.That(result.CompilerWarningsAndErrors, Is.Empty);
+    }
+
+    [Test]
+    public void Reports_repeated_defaults_at_mapper_and_mapping_levels()
     {
         // lang=c#
         const string source =
@@ -321,13 +353,23 @@ namespace TestCase
 
         Assert.Multiple(() =>
         {
-            Assert.That(result.Diagnostics, Is.Empty);
+            Assert.That(result.Diagnostics.Select(d => d.Id),
+                Is.EqualTo(new[] { "MORPH0066", "MORPH0066" }));
+            Assert.That(result.Diagnostics.Select(d =>
+                    MappingSettingsDiagnosticsGeneratorTest.SourceText(d.Location)),
+                Is.EqualTo(new[] { "MemberSelection", "NullSourceHandling" }));
+            Assert.That(result.Diagnostics.Select(d =>
+                    MappingSettingsDiagnosticsGeneratorTest.Line(d.AdditionalLocations.Single())),
+                Is.EqualTo(new[] { 21, 26 }));
+            Assert.That(result.Diagnostics.Select(d =>
+                    MappingSettingsDiagnosticsGeneratorTest.Line(d.Location)),
+                Is.EqualTo(new[] { 22, 27 }));
             Assert.That(result.CompilerWarningsAndErrors, Is.Empty);
         });
     }
 
     [Test]
-    public void Last_successfully_bound_call_wins_and_invalid_outer_origin_is_deduplicated()
+    public void Invalid_outer_origin_is_deduplicated()
     {
         // lang=c#
         const string source =
@@ -353,7 +395,6 @@ namespace TestCase
         {
             var invalid = MemberSelection.Auto;
 
-            builder.MemberSelection(MemberSelection.Explicit);
             builder.MemberSelection(invalid);
 
             builder.Map<SourceA, DestinationA>();

@@ -58,7 +58,6 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.MemberSelectionH
     {
         protected override void Configure(MapperBuilder builder)
         {
-            builder.MemberSelection(MemberSelection.Auto);
             builder.MemberSelection(MemberSelection.Explicit);
         }
     }

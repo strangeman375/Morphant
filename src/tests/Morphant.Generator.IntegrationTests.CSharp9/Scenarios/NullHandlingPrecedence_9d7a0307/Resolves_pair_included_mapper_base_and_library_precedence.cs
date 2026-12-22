@@ -82,11 +82,8 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.NullHandlingPrec
     {
         protected override void Configure(MapperBuilder builder)
         {
-            builder.NullSourceHandling(NullSourceHandling.ReturnNull);
             builder.NullSourceHandling(
                 NullSourceHandling.ReturnDestination);
-            builder.NullDestinationHandling(
-                NullDestinationHandling.Create);
             builder.NullDestinationHandling(
                 NullDestinationHandling.Throw);
         }

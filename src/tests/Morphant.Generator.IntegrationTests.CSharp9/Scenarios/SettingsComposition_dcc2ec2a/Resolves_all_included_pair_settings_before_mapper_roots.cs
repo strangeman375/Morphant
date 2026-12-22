@@ -99,13 +99,9 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.SettingsComposit
 
             builder.Map<Animal, AnimalDto>()
                 .IncludeBase<Entity, EntityDto>()
-                .NullSourceHandling(NullSourceHandling.Throw)
                 .NullSourceHandling(NullSourceHandling.Default)
-                .ConstructorSelection(ConstructorSelection.Explicit)
                 .ConstructorSelection(ConstructorSelection.Default)
-                .MemberSelection(MemberSelection.Explicit)
                 .MemberSelection(MemberSelection.Default)
-                .UnmappedMemberValidation(UnmappedMemberValidation.None)
                 .UnmappedMemberValidation(
                     UnmappedMemberValidation.Default);
         }
@@ -118,20 +114,12 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.SettingsComposit
         {
             base.Configure(builder);
 
-            builder.MappingMode(MappingMode.Create);
             builder.MappingMode(MappingMode.Default);
-            builder.NullSourceHandling(NullSourceHandling.Throw);
             builder.NullSourceHandling(NullSourceHandling.Default);
             builder.NullDestinationHandling(
-                NullDestinationHandling.Create);
-            builder.NullDestinationHandling(
                 NullDestinationHandling.Default);
-            builder.ConstructorSelection(ConstructorSelection.Explicit);
             builder.ConstructorSelection(ConstructorSelection.Default);
-            builder.MemberSelection(MemberSelection.Explicit);
             builder.MemberSelection(MemberSelection.Default);
-            builder.UnmappedMemberValidation(
-                UnmappedMemberValidation.None);
             builder.UnmappedMemberValidation(
                 UnmappedMemberValidation.Default);
 

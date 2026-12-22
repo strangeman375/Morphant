@@ -447,7 +447,7 @@ namespace TestCase
     }
 
     [Test]
-    public void Final_Default_is_the_single_inapplicable_manual_setting()
+    public void Repeated_setting_owns_the_error_even_on_a_manual_mapping()
     {
         // lang=c#
         const string source =
@@ -479,7 +479,7 @@ namespace TestCase
 
         Assert.Multiple(() =>
         {
-            Assert.That(diagnostic.Id, Is.EqualTo("MORPH0023"));
+            Assert.That(diagnostic.Id, Is.EqualTo("MORPH0066"));
             Assert.That(
                 MappingSettingsDiagnosticsGeneratorTest.Line(
                     diagnostic.Location),

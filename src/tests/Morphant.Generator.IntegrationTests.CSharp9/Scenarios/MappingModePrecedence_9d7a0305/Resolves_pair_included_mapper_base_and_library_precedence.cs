@@ -74,7 +74,6 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.MappingModePrece
     {
         protected override void Configure(MapperBuilder builder)
         {
-            builder.MappingMode(MappingMode.Create);
             builder.MappingMode(MappingMode.Update);
         }
     }

@@ -28,10 +28,9 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.SettingsInherita
         {
             base.Configure(builder);
             builder.Map<Animal, AnimalDto>().IncludeBase<Entity, EntityDto>()
-                .Flattening(Flattening.None).Flattening(Flattening.Default)
-                .UnknownDerivedTypeHandling(UnknownDerivedTypeHandling.UseBaseMapping)
+                .Flattening(Flattening.Default)
                 .UnknownDerivedTypeHandling(UnknownDerivedTypeHandling.Default)
-                .MemberSelection(MemberSelection.Explicit).MemberSelection(MemberSelection.Default);
+                .MemberSelection(MemberSelection.Default);
         }
     }
     [MorphantMapper]
@@ -78,7 +77,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.SettingsInherita
         protected override void Configure(MapperBuilder builder)
         {
             builder.MemberSelection(MemberSelection.Explicit);
-            builder.Map<Dog, DogDto>().MemberSelection(MemberSelection.Auto)
+            builder.Map<Dog, DogDto>()
                 .MemberSelection(MemberSelection.Default);
         }
     }
@@ -87,7 +86,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.SettingsInherita
     {
         protected override void Configure(MapperBuilder builder)
         {
-            builder.Map<Dog, DogDto>().MemberSelection(MemberSelection.Auto)
+            builder.Map<Dog, DogDto>()
                 .MemberSelection(MemberSelection.Default);
             builder.MemberSelection(MemberSelection.Explicit);
         }
@@ -133,7 +132,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.SettingsInherita
         {
             ITypeMapper<Dog, DogDto> mapper = settingsAfterRegistration ? new AfterMapper() : new BeforeMapper();
             if (mapper.Create(new Dog()).Value != 5)
-                throw new InvalidOperationException("Final pair Default must discard earlier Auto and inherit Explicit regardless of root call order.");
+                throw new InvalidOperationException("Pair Default must inherit Explicit regardless of root call order.");
         }
     }
 }
