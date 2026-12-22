@@ -60,6 +60,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.ByConvention_7ef
     {
         protected override void Configure(MapperBuilder builder)
         {
+            builder.ConstructorSelection(ConstructorSelection.Explicit);
             builder.Map<Source, ParameterlessDestination>()
                 .ConstructorSelection(
                     ConstructorSelection.Parameterless)
@@ -68,7 +69,6 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.ByConvention_7ef
                 .ConstructorSelection(ConstructorSelection.Explicit)
                 .Construct(_ => new(ByConvention()));
             builder.Map<Source, ExplicitConstructDestination>()
-                .ConstructorSelection(ConstructorSelection.Explicit)
                 .Construct(source => new(source.Id));
         }
     }
