@@ -32,6 +32,36 @@ public partial class Mapper : TypeMapper
 }
 """;
 
+    [TestCase("ConstructUsing(s =>")]
+    [TestCase("ResolveUsing((s, p) =>")]
+    public void Factory_excludes_init_only_members_from_implicit_conventions(string factory)
+    {
+        var source = $$"""
+#nullable enable
+#pragma warning disable CS1591
+using Morphant;
+public sealed class Source { public long Value { get; set; } }
+public sealed class Destination { public int Value { get; init; } }
+[MorphantMapper]
+public partial class Mapper : TypeMapper
+{
+    protected override void Configure(MapperBuilder b) =>
+        b.Map<Source, Destination>().{{factory}} new Destination { Value = (int)s.Value });
+}
+""";
+        var created = MappingCompletenessDiagnosticsGeneratorTest.Run(source);
+        Assert.That(created.CompilerWarningsAndErrors, Is.Empty);
+        Assert.That(created.EffectiveDiagnostics, Is.Empty);
+
+        var writable = MappingCompletenessDiagnosticsGeneratorTest.Run(
+            source.Replace("get; init;", "get; set;"), driver: created.Driver);
+        Assert.That(writable.CompilerWarningsAndErrors, Is.Empty);
+        Assert.That(writable.EffectiveDiagnostics.Single().Id, Is.EqualTo("MORPH0067"));
+        var restored = MappingCompletenessDiagnosticsGeneratorTest.Run(source, driver: writable.Driver);
+        Assert.That(restored.CompilerWarningsAndErrors, Is.Empty);
+        Assert.That(restored.EffectiveDiagnostics, Is.Empty);
+    }
+
     [Test]
     public void Reports_case_nullability_and_flattening_but_respects_constructor_coverage()
     {

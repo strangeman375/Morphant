@@ -3,6 +3,46 @@ namespace Morphant.Generator.UnitTests.MappingSettingsDiagnosticsTests;
 [TestFixture]
 internal sealed class ApplicabilityTests
 {
+    [TestCase("Update", ".NullDestinationHandling(NullDestinationHandling.Throw)",
+        ".Resolve((s, p) => { if (!p.HasValue) return new(ByConvention()); return p.Value; })", true)]
+    [TestCase("Update", ".NullDestinationHandling(NullDestinationHandling.Throw)",
+        ".Resolve((s, p) => { if (p.HasValue) return new(ByConvention()); return new(5); })", false)]
+    [TestCase("Update", "", ".Resolve((s, p) => { if (!p.HasValue) return new(ByConvention()); return p.Value; })", false)]
+    [TestCase("Create", "", ".Resolve((s, p) => { if (p.HasValue) return new(ByConvention()); return new(5); })", true)]
+    [TestCase("Create", "", ".Construct((s, c) => { if (c.Operation == MappingOperation.Update) return new(ByConvention()); return new(5); })", true)]
+    [TestCase("Update", "", ".Construct((s, c) => { if (c.Operation == MappingOperation.Update) return new(ByConvention()); return new(5); })", false)]
+    [TestCase("Create", "", ".Construct(s => { if (s.Id > 0) return new(ByConvention()); return new(5); })", false)]
+    public void Constructor_selection_needs_a_reachable_convention_branch(
+        string mode, string handling, string policy, bool inapplicable)
+    {
+        var source = $$"""
+#nullable enable
+#pragma warning disable CS1591
+using Morphant;
+using Morphant.Context;
+public sealed class Source { public int Id => 9; }
+public sealed class Destination { public Destination(int id) { } }
+[MorphantMapper]
+public partial class Mapper : TypeMapper
+{
+    protected override void Configure(MapperBuilder b) =>
+        b.Map<Source, Destination>(MappingMode.{{mode}}){{handling}}
+            .ConstructorSelection(ConstructorSelection.Single){{policy}};
+}
+""";
+        var result = MappingSettingsDiagnosticsGeneratorTest.Run(source);
+        Assert.That(result.CompilerWarningsAndErrors, Is.Empty);
+        if (inapplicable)
+        {
+            var diagnostic = result.EffectiveDiagnostics.Single();
+            Assert.That(diagnostic.Id, Is.EqualTo("MORPH0023"));
+            Assert.That(MappingSettingsDiagnosticsGeneratorTest.SourceText(diagnostic.Location),
+                Is.EqualTo("ConstructorSelection"));
+        }
+        else
+            Assert.That(result.EffectiveDiagnostics, Is.Empty);
+    }
+
     [Test]
     public void Every_explicit_non_mode_setting_is_inapplicable_to_local_Convert()
     {

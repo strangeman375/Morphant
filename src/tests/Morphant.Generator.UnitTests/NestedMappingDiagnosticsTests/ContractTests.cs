@@ -242,6 +242,47 @@ public partial class Parent : TypeMapper
 """), null);
     }
 
+    [TestCase(".ConstructUsing(s => new Destination())", "private get; set;")]
+    [TestCase(".ResolveUsing((s, p) => new Destination())", "private get; set;")]
+    [TestCase(".ConstructUsing(s => new Destination())", "set { }")]
+    public void Unreadable_factory_member_uses_nested_Create(string factory, string accessors)
+    {
+        var outer = Outer.Replace(".Members", factory + ".Members");
+        var source = Mapper(outer + "builder.Map<Input, Child>(MappingMode.Update);")
+            .Replace("Child Child { get; set; } = new();", "Child Child { " + accessors + " }" +
+                (accessors.Contains("get;") ? " = new();" : ""));
+        var invalid = Check(source, "MORPH0070");
+        var create = source.Replace("MappingMode.Update", "MappingMode.Create");
+        var valid = Check(create, null, driver: invalid.Driver);
+        Check(create.Replace("Input Child", "Input? Child"), "MORPH0071", driver: valid.Driver);
+    }
+
+    [Test]
+    public void A_conditional_post_assignment_without_a_getter_still_calls_the_connected_template()
+    {
+        var outer = Outer.Replace("s => new() { Child = Map() }",
+            "s => { if (s.Child.Value > 0) return new() { Child = Map() }; return new() { Child = Ignore() }; }");
+        var source = Mapper("base.Configure(builder);" + outer, "Parent", """
+public abstract class Parent : TypeMapper
+{
+    protected override void Configure(MapperBuilder builder) => builder.Map<Input, Child>();
+}
+""").Replace("Child Child { get; set;", "Child Child { private get; set;");
+        Check(source, "MORPH0069");
+    }
+
+    [TestCase("if (p.HasValue) return p.Value; return new();", "MORPH0072")]
+    [TestCase("if (p.TryGetValue(out var child)) return child; return new();", "MORPH0072")]
+    [TestCase("if (p.HasValue && s.Value == 0) return p.Value; return new();", null)]
+    [TestCase("return new();", null)]
+    public void Resolve_warns_only_for_proven_reuse_of_immutable_values(string body, string? expected)
+    {
+        var source = Mapper(Outer + "builder.Map<Input, Child>().Resolve((s, p) => { " + body + " });")
+            .Replace("class Child { public int Value { get; set;", "class Child { public int Value { get; init;");
+        var result = Check(source, expected);
+        Check(source.Replace("Child = Map()", "Child = Create(s.Child)"), null, driver: result.Driver);
+    }
+
     [Test]
     public void Mode_edits_match_a_clean_run_and_recover_without_changing_caller_code()
     {
