@@ -30,7 +30,7 @@ internal sealed record NestedMappingContracts(
             var key = new MappingPairKey(identity.Source.Key, identity.Destination.Key);
             pairs.Add(new NestedPairContract(key, mapping.EffectiveSettings,
                 NameLocation(mapping.AnalysisContext.Registration.Syntax), mapping.Failure is null,
-                mapping.ManualMapping is not null));
+                mapping.ManualMapping is not null, mapping.CompletenessObservation?.OnlyCreationValues == true));
 
             if (mapping.CompletenessObservation is not { NestedCalls.IsDefaultOrEmpty: false } observation ||
                 mapping.Failure is not null)
@@ -66,7 +66,10 @@ internal sealed record NestedMappingContracts(
                     operation, NameLocation(call.Producer), bases.ToImmutable(),
                     call.SourceMayBeNull && call.DestinationOrigin != NestedDestinationOrigin.ReadOnlyProxy &&
                     call.TargetType is { IsReferenceType: true, NullableAnnotation: NullableAnnotation.NotAnnotated },
-                    call.DestinationMayBeNull));
+                    call.DestinationMayBeNull,
+                    (call.Paths & MappingExecutionPathSet.Create) != 0 &&
+                    call.DestinationOrigin == NestedDestinationOrigin.GeneratedCurrent &&
+                    call.TargetSymbol is IPropertySymbol or IFieldSymbol));
             }
         }
 
@@ -181,17 +184,23 @@ internal sealed record NestedMappingContracts(
                 return Diagnostic.Create(NestedMappingDiagnosticDescriptors.NullableResult,
                     call.Location, [pair.Location], properties: null, call.Operation, call.Contract, policy);
 
+            if (call.UsesPreparedMember && pair.OnlyCreationValues &&
+                seen.Add((call.Location, pair.Location, "reuse", call.Contract)))
+                return Diagnostic.Create(NestedMappingDiagnosticDescriptors.CreationOnly,
+                    call.Location, [pair.Location], properties: null, call.Contract);
+
             return null;
         }
     }
 }
 
 internal sealed record NestedPairContract(
-    MappingPairKey Key, EffectiveMappingSettings Settings, Location Location, bool Valid, bool Manual);
+    MappingPairKey Key, EffectiveMappingSettings Settings, Location Location,
+    bool Valid, bool Manual, bool OnlyCreationValues);
 
 internal sealed record BasePair(string Mapper, MappingPairKey Key, bool Abstract, Location Location);
 
 internal sealed record NestedCall(
     MappingPairKey Caller, MappingPairKey Target, string Contract,
     DeclarativeNestedMapOperation Operation, Location Location, ImmutableArray<BasePair> Connected,
-    bool NullableSourceToRequiredTarget, bool DestinationMayBeNull);
+    bool NullableSourceToRequiredTarget, bool DestinationMayBeNull, bool UsesPreparedMember);

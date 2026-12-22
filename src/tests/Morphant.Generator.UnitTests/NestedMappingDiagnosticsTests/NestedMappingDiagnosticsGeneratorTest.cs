@@ -46,6 +46,7 @@ internal sealed record NestedMappingDiagnosticsGeneratorResult :
                 "MORPH0046" or
                 "MORPH0069" or
                 "MORPH0070" or
-                "MORPH0071")
+                "MORPH0071" or
+                "MORPH0072")
             .ToImmutableArray();
 }

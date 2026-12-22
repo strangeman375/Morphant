@@ -397,4 +397,5 @@ internal sealed record CompletenessPlanningObservation(
     ImmutableArray<DestinationOccupancyObservation> DestinationOccupancy,
     ImmutableArray<ISymbol> ErrorDerivedUncertainty,
     ImmutableArray<ConventionMismatch> ConventionMismatches,
-    ImmutableArray<NestedMappingObservation> NestedCalls);
+    ImmutableArray<NestedMappingObservation> NestedCalls,
+    bool OnlyCreationValues);

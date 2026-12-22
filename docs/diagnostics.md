@@ -78,6 +78,7 @@ break existing suppressions and `dotnet_diagnostic.<ID>.severity` settings.
 | [MORPH0069](diagnostics/MORPH0069.md) | NestedMapping | Warning | A nested call refers to a base template without an implementation on the current mapper. |
 | [MORPH0070](diagnostics/MORPH0070.md) | NestedMapping | Error | A nested call requires an operation disabled on the selected pair. |
 | [MORPH0071](diagnostics/MORPH0071.md) | NestedMapping | Warning | A nullable source can produce a null result for a non-nullable target. |
+| [MORPH0072](diagnostics/MORPH0072.md) | NestedMapping | Warning | Adaptive Map can reuse an instance whose mapped values are set only during construction. |
 
 ## Removed diagnostics
 

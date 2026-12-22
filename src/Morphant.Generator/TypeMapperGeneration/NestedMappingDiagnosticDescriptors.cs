@@ -45,6 +45,13 @@ internal static class NestedMappingDiagnosticDescriptors
         Category, DiagnosticSeverity.Warning, isEnabledByDefault: true,
         helpLinkUri: DiagnosticHelpLink.For("MORPH0071"));
 
+    public static readonly DiagnosticDescriptor CreationOnly = new(
+        "MORPH0072", "Nested Update cannot apply creation values",
+        "During Create, Map can reuse a prepared value for '{0}'. Update applies no mapped values " +
+        "to that instance. Use Create to replace it or Update to keep it explicitly.",
+        Category, DiagnosticSeverity.Warning, isEnabledByDefault: true,
+        helpLinkUri: DiagnosticHelpLink.For("MORPH0072"));
+
     private static DiagnosticDescriptor Create(
         string id,
         string title,

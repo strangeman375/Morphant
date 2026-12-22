@@ -595,8 +595,29 @@ internal static class MappingCompletenessObservationBuilder
                 occupancy.ToImmutable(),
                 errorDerivedUncertainty.ToImmutable(),
                 mismatches.ToImmutable(),
-                ReachableNestedCalls(slices, unreachableRuleOrigins, cancellationToken))
+                ReachableNestedCalls(slices, unreachableRuleOrigins, cancellationToken),
+                HasOnlyCreationValues())
         };
+
+        bool HasOnlyCreationValues()
+        {
+            if (!effectiveSettings.SupportsUpdate || mapping.UpdateOperationFailure is not null ||
+                !mapping.DerivedMappings.IsDefaultOrEmpty ||
+                configuration.Declarative.ResultPolicies.Any(static policy =>
+                    policy.Kind is ResultPolicyKind.Resolve or ResultPolicyKind.ResolveUsing or
+                        ResultPolicyKind.ConstructUsing) ||
+                slices.Any(static slice => slice.Mapping.UpdateFailure is not null ||
+                    !slice.Mapping.UpdateMemberMappings.IsDefaultOrEmpty ||
+                    slice.Mapping.PostMemberControlFlow is not null) ||
+                supportedDestinationMembers.Any(static member => member is
+                    IPropertySymbol { SetMethod.IsInitOnly: false } or IFieldSymbol { IsReadOnly: false }))
+                return false;
+
+            return constructions.Any(static creation =>
+                !creation.CreateMemberMappings.IsDefaultOrEmpty ||
+                creation.CreateConstructor is { } constructor && constructor.Arguments.Any(static argument =>
+                    !argument.IsEvaluationOnly && SuppliesValue(argument.RuleOrigin)));
+        }
     }
 
     private static ImmutableArray<NestedMappingObservation> ReachableNestedCalls(

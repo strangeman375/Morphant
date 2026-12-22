@@ -10,6 +10,8 @@ See [current limitations](docs/limitations.md) for features not yet included.
 
 ### Added
 
+- [`MORPH0072`](docs/diagnostics/MORPH0072.md) warns when an adaptive
+  nested call can reuse a prepared object and lose its construction inputs.
 - [`MORPH0071`](docs/diagnostics/MORPH0071.md) warns when a nested call
   can assign null to a non-nullable reference under its null-source policy.
 - [`MORPH0068`](docs/diagnostics/MORPH0068.md) warns when a local mapping

@@ -69,8 +69,12 @@ When `Resolve` or `ResolveUsing` selects a replacement, nested member rules use
 the replacement's member values. The returned nested result is assigned back
 to the writable member.
 
-Use explicit `Create` or `Update` when the operation must not be selected this
-way.
+If the child only accepts mapped values during construction, updating a
+prepared instance leaves those values unchanged. For example, a child
+record initialized with an empty name can keep that name even when the
+source provides one. [`MORPH0072`](diagnostics/MORPH0072.md) warns about
+this risk on outer Create. Use `Create(source.Child)` to replace the child
+or `Update(source.Child, result.Child)` to request reuse explicitly.
 
 ## Read-only members
 

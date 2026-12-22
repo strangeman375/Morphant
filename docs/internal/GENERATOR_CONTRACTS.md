@@ -205,6 +205,10 @@ each callback and the boundary between mapping rules and C# expressions.
   the known nested policy (`MORPH0071`). A null source returns null under
   `ReturnNull`, or under `ReturnDestination` on Create or Update with a
   possibly null destination. Skip standalone updates and manual conversions.
+- On Create, warn when adaptive `Map` passes a prepared member to a known
+  Update that cannot apply any of the constructor or init-only inputs on reuse
+  (`MORPH0072`). Exclude mixed mutability, replacement policies, manual
+  conversions, polymorphic plans and explicit operations.
 - Bind each nested context to the executing mapper and the operation actually
   invoked. Reuse its bound mapper for local calls. All bound mappers share
   the lifetime of the top-level call, including when it throws.

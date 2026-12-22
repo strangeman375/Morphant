@@ -13,6 +13,7 @@ MORPH0068 | Morphant.Inheritance | Warning | Mapping hides base configuration
 MORPH0069 | Morphant.NestedMapping | Warning | Nested mapping refers to a base template
 MORPH0070 | Morphant.NestedMapping | Error | Nested mapping operation is disabled
 MORPH0071 | Morphant.NestedMapping | Warning | Nested mapping may assign null
+MORPH0072 | Morphant.NestedMapping | Warning | Nested Update cannot apply creation values
 
 ### Removed Rules
 

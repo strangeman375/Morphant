@@ -100,6 +100,34 @@ public partial class TestMapper : {{parent}}
             .Replace("Input Child", "Input? Child").Replace("Child Child", "Child? Child"), null);
     }
 
+    [TestCase("Map()", "Create", "MORPH0072")]
+    [TestCase("Map(s.Child)", "CreateAndUpdate", "MORPH0072")]
+    [TestCase("Map()", "Update", null)]
+    [TestCase("Create(s.Child)", "Create", null)]
+    [TestCase("Update(s.Child, new Child())", "Create", null)]
+    public void Only_adaptive_use_of_a_prepared_immutable_child_warns(
+        string expression, string mode, string? expected)
+    {
+        var source = Mapper(Outer.Replace("Map()", expression).Replace("MappingMode.Create", "MappingMode." + mode) +
+                "builder.Map<Input, Child>();")
+            .Replace("class Child { public int Value { get; set;", "class Child { public int Value { get; init;");
+        Check(source, expected);
+    }
+
+    [Test]
+    public void Positional_records_have_creation_values_but_mixed_and_empty_children_are_excluded()
+    {
+        var source = Mapper(Outer + "builder.Map<Input, Child>();");
+        const string declaration = "class Child { public int Value { get; set; } }";
+        Check(source.Replace(declaration, "record Child(int Value);")
+            .Replace("Child Child { get; set; } = new();", "Child Child { get; set; } = new(0);"), "MORPH0072");
+        Check(source.Replace(declaration,
+            "class Child { public int Value { get; init; } public int More { get; set; } }"), null);
+        Check(source.Replace(declaration, "class Child { }"), null);
+        Check(source.Replace(declaration, "class Child { public int Value { get; init; } }")
+            .Replace("builder.Map<Input, Child>();", "builder.Map<Input, Child>().Resolve((s, _) => new());"), null);
+    }
+
     [Test]
     public void Constructor_and_init_only_member_do_not_use_a_prepared_value()
     {
