@@ -10,6 +10,8 @@ See [current limitations](docs/limitations.md) for features not yet included.
 
 ### Added
 
+- [`MORPH0076`](docs/diagnostics/MORPH0076.md) warns about reordered tuple
+  elements in direct calls and conversions involving a local generated mapper.
 - [`MORPH0075`](docs/diagnostics/MORPH0075.md) warns when an Update call
   discards its result for a value type or a null or default destination.
 - [`MORPH0072`](docs/diagnostics/MORPH0072.md) warns when an adaptive

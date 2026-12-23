@@ -31,8 +31,14 @@ public sealed class MorphantAnalyzer : DiagnosticAnalyzer
         "Morphant.Usage", DiagnosticSeverity.Warning, isEnabledByDefault: true,
         helpLinkUri: HelpRoot + "MORPH0075.md");
 
+    internal static readonly DiagnosticDescriptor TupleOrder = new(
+        "MORPH0076", "Tuple elements are out of order",
+        "The {0} tuple '{1}' has a different element order from the generated mapping '{2}'",
+        "Morphant.Usage", DiagnosticSeverity.Warning, isEnabledByDefault: true,
+        helpLinkUri: HelpRoot + "MORPH0076.md");
+
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
-        ImmutableArray.Create(MissingAttribute, DslOutsideConfigure, IgnoredUpdate);
+        ImmutableArray.Create(MissingAttribute, DslOutsideConfigure, IgnoredUpdate, TupleOrder);
 
     public override void Initialize(AnalysisContext context)
     {
@@ -55,6 +61,7 @@ public sealed class MorphantAnalyzer : DiagnosticAnalyzer
 
             var usage = new RuntimeUsage(runtime);
             start.RegisterOperationAction(usage.CheckUpdate, OperationKind.Invocation);
+            start.RegisterOperationAction(usage.CheckTupleOrder, OperationKind.Conversion);
         });
     }
 

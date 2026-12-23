@@ -53,6 +53,11 @@ needs it.
 
 ## Named and unnamed elements
 
+Keep the declared order when passing a tuple or converting a mapper to
+`ITypeMapper`. C# passes tuple elements by position even if their names
+are reversed. [`MORPH0076`](diagnostics/MORPH0076.md) can catch a
+permutation when the concrete generated mapper is visible at the call site.
+
 A named destination element follows the normal member convention: it needs one
 compatible source member with the exact, case-sensitive name. Constructor
 conventions also allow the normal unique case-insensitive match.

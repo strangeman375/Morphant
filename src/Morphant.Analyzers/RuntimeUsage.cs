@@ -1,4 +1,5 @@
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
 
@@ -60,5 +61,118 @@ internal sealed class RuntimeUsage(IAssemblySymbol runtime)
             expression = access;
 
         return expression.Parent is IExpressionStatementOperation ? expression : null;
+    }
+
+    public void CheckTupleOrder(OperationAnalysisContext context)
+    {
+        var conversion = (IConversionOperation)context.Operation;
+        if (conversion.Type is not INamedTypeSymbol { TypeKind: TypeKind.Interface, Arity: 2 } target ||
+            !Same(target.OriginalDefinition, _contract) ||
+            conversion.Operand.Type is not INamedTypeSymbol { TypeKind: TypeKind.Class, IsAbstract: false } mapper ||
+            !Same(mapper.ContainingAssembly, context.Compilation.Assembly) ||
+            !conversion.Conversion.IsReference ||
+            (Tuple(target.TypeArguments[0]) is null && Tuple(target.TypeArguments[1]) is null))
+            return;
+
+        // Extension calls convert their receiver to ITypeMapper too. Inference can
+        // erase tuple names, so keep the original argument types as well.
+        var call = DirectCall(conversion);
+        foreach (var implemented in mapper.AllInterfaces)
+        {
+            context.CancellationToken.ThrowIfCancellationRequested();
+            if (!Same(implemented.OriginalDefinition, _contract) ||
+                !context.Compilation.ClassifyCommonConversion(implemented, target).IsIdentity)
+                continue;
+
+            if (!IsGeneratedImplementation(mapper, implemented))
+                return;
+
+            for (var index = 0; index < 2; index++)
+            {
+                if (Tuple(implemented.TypeArguments[index]) is not { } expected)
+                    continue;
+
+                var name = index == 0 ? "source" : "destination";
+                var supplied = Tuple(target.TypeArguments[index]);
+                var location = conversion.IsImplicit && call is not null ? call.Syntax : conversion.Syntax;
+                if (!Reordered(expected, supplied))
+                {
+                    var argument = call?.Arguments.FirstOrDefault(a => a.Parameter?.Name == name);
+                    if (argument is null)
+                        continue;
+
+                    var value = argument.Value;
+                    while (value is IConversionOperation { IsImplicit: true, OperatorMethod: null } implicitValue)
+                        value = implicitValue.Operand;
+
+                    // C# already reports CS8123 when an explicit tuple literal's
+                    // labels are discarded by the target type.
+                    if (value.Syntax is TupleExpressionSyntax literal &&
+                        literal.Arguments.Any(static element => element.NameColon is not null))
+                        continue;
+
+                    supplied = Tuple(value.Type);
+                    if (!Reordered(expected, supplied))
+                        continue;
+                    location = value.Syntax;
+                }
+
+                context.ReportDiagnostic(Diagnostic.Create(MorphantAnalyzer.TupleOrder,
+                    location.GetLocation(), name, supplied, expected));
+            }
+            return;
+        }
+    }
+
+    private IInvocationOperation? DirectCall(IConversionOperation conversion)
+    {
+        if (conversion.Parent is IArgumentOperation
+            { Parameter.Ordinal: 0, Parent: IInvocationOperation extension } &&
+            Same(extension.TargetMethod.ContainingType, _extensions))
+            return extension;
+
+        return conversion.Parent is IInvocationOperation call && call.Instance == conversion &&
+            Same(call.TargetMethod.ContainingType.OriginalDefinition, _contract) ? call : null;
+    }
+
+    private static bool IsGeneratedImplementation(INamedTypeSymbol mapper, INamedTypeSymbol contract)
+    {
+        var create = contract.GetMembers("Create").OfType<IMethodSymbol>().FirstOrDefault();
+        return create is not null && mapper.FindImplementationForInterfaceMember(create) is { } implementation &&
+            implementation.DeclaringSyntaxReferences.Any(static reference =>
+                Path.GetFileName(reference.SyntaxTree.FilePath) is { } file &&
+                file.StartsWith("Morphant.Generated.TypeMapper.", StringComparison.Ordinal) &&
+                file.EndsWith(".g.cs", StringComparison.Ordinal));
+    }
+
+    private static INamedTypeSymbol? Tuple(ITypeSymbol? type)
+    {
+        if (type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable)
+            type = nullable.TypeArguments[0];
+        return type is INamedTypeSymbol { IsTupleType: true } tuple ? tuple : null;
+    }
+
+    private static bool Reordered(INamedTypeSymbol expected, INamedTypeSymbol? supplied)
+    {
+        if (supplied is null || expected.TupleElements.Length != supplied.TupleElements.Length)
+            return false;
+
+        HashSet<string>? declared = null;
+        HashSet<string>? actual = null;
+        for (var i = 0; i < expected.TupleElements.Length; i++)
+        {
+            var left = expected.TupleElements[i];
+            var right = supplied.TupleElements[i];
+            if (!left.IsExplicitlyNamedTupleElement || !right.IsExplicitlyNamedTupleElement ||
+                StringComparer.OrdinalIgnoreCase.Equals(left.Name, right.Name))
+                continue;
+
+            declared ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            actual ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (!declared.Add(left.Name) || !actual.Add(right.Name))
+                return false;
+        }
+
+        return declared is { Count: > 1 } && declared.SetEquals(actual!);
     }
 }
