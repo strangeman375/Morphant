@@ -114,10 +114,12 @@ public sealed class MorphantAnalyzer : DiagnosticAnalyzer
 
             var token = context.CancellationToken;
             var configure = type.GetMembers("Configure").OfType<IMethodSymbol>().FirstOrDefault(IsConfigure);
-            if (configure?.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax(token).Parent is ClassDeclarationSyntax owner)
+            if (configure?.DeclaringSyntaxReferences.FirstOrDefault() is { } method && !IsGenerated(method) &&
+                method.GetSyntax(token).Parent is ClassDeclarationSyntax owner)
                 return owner.Identifier.GetLocation();
 
-            foreach (var part in type.DeclaringSyntaxReferences)
+            // Both a generated companion and user code can specify the same base class.
+            foreach (var part in type.DeclaringSyntaxReferences.OrderBy(IsGenerated))
             {
                 if (part.GetSyntax(token) is not ClassDeclarationSyntax { BaseList.Types.Count: > 0 } declaration)
                     continue;
@@ -128,6 +130,14 @@ public sealed class MorphantAnalyzer : DiagnosticAnalyzer
             }
 
             return type.Locations[0];
+
+            bool IsGenerated(SyntaxReference part) =>
+                context.Compilation.Options.SyntaxTreeOptionsProvider?.IsGenerated(part.SyntaxTree, token) switch
+                {
+                    GeneratedKind.MarkedGenerated => true,
+                    GeneratedKind.NotGenerated => false,
+                    _ => part.SyntaxTree.FilePath.EndsWith(".g.cs", StringComparison.OrdinalIgnoreCase)
+                };
         }
 
         private bool IsConfigure(IMethodSymbol method)

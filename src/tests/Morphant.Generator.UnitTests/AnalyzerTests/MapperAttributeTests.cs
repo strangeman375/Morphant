@@ -14,6 +14,9 @@ internal sealed class MapperAttributeTests
     public async Task Partial_mappers_report_in_the_user_document_that_declares_the_mapping(string first)
     {
         var result = GeneratorTestDriver.Run("Consumer", [
+            new GeneratorTestSourceFile("Repeated.g.cs", """
+                internal partial class Inherited : Template { }
+                """),
             new GeneratorTestSourceFile(first, """
                 internal interface IMarker { }
                 internal partial class Missing : IMarker { }
