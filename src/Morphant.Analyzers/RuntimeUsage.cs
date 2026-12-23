@@ -104,10 +104,8 @@ internal sealed class RuntimeUsage(IAssemblySymbol runtime)
                     while (value is IConversionOperation { IsImplicit: true, OperatorMethod: null } implicitValue)
                         value = implicitValue.Operand;
 
-                    // C# already reports CS8123 when an explicit tuple literal's
-                    // labels are discarded by the target type.
-                    if (value.Syntax is TupleExpressionSyntax literal &&
-                        literal.Arguments.Any(static element => element.NameColon is not null))
+                    if (value.Syntax is TupleExpressionSyntax literal && supplied is not null &&
+                        DropsExplicitLabel(literal, supplied))
                         continue;
 
                     supplied = Tuple(value.Type);
@@ -163,6 +161,17 @@ internal sealed class RuntimeUsage(IAssemblySymbol runtime)
         if (type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable)
             type = nullable.TypeArguments[0];
         return type is INamedTypeSymbol { IsTupleType: true } tuple ? tuple : null;
+    }
+
+    private static bool DropsExplicitLabel(TupleExpressionSyntax literal, INamedTypeSymbol target)
+    {
+        // CS8123 covers discarded labels, but not inferred names next to a retained label.
+        for (var i = 0; i < literal.Arguments.Count && i < target.TupleElements.Length; i++)
+            if (literal.Arguments[i].NameColon is { } label &&
+                label.Name.Identifier.ValueText != target.TupleElements[i].Name)
+                return true;
+
+        return false;
     }
 
     private static bool Reordered(INamedTypeSymbol expected, INamedTypeSymbol? supplied)

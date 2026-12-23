@@ -44,6 +44,30 @@ internal sealed class TupleOrderTests
             """);
 
     [Test]
+    public Task A_retained_explicit_label_does_not_hide_reordered_inferred_names() =>
+        AnalyzerTest.Verify("""
+            #nullable enable
+            #pragma warning disable CS1591
+            using Morphant;
+            [MorphantMapper]
+            public partial class Projection : TypeMapper
+            {
+                protected override void Configure(MapperBuilder b) =>
+                    b.Map<(int First, int Last, int Key), int>().Convert(s => s.Last);
+            }
+            public class Consumer
+            {
+                public void Map(Projection mapper, int Last, int Key)
+                {
+                    _ = mapper.Create((First: 1, Last, Key));
+                    _ = mapper.Create({|MORPH0076:(First: 1, Key, Last)|});
+                    _ = mapper.Create<(int First, int Last, int Key), int>({|MORPH0076:(First: 1, Key, Last)|});
+                    _ = mapper.Create((First: 1, {|CS8123:Key: 2|}, {|CS8123:Last: 3|}));
+                }
+            }
+            """);
+
+    [Test]
     public Task Direct_calls_check_the_selected_implementation_when_only_one_operation_is_generated() =>
         AnalyzerTest.Verify("""
             #nullable enable
