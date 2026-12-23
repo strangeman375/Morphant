@@ -101,24 +101,30 @@ public sealed class MorphantAnalyzer : DiagnosticAnalyzer
 
                 if (!IsMarked(type) && !HasMarkedBase(type))
                     context.ReportDiagnostic(Diagnostic.Create(MissingAttribute,
-                        MapperLocation(type, context.CancellationToken), type.Name));
+                        MapperLocation(type, context), type.Name));
                 return;
             }
         }
 
-        private Location MapperLocation(INamedTypeSymbol type, CancellationToken cancellationToken)
+        private Location MapperLocation(INamedTypeSymbol type, SymbolAnalysisContext context)
         {
             // A generated partial declaration can come first. Diagnostics there are suppressed.
-            if (type.Locations.Length > 1)
-            {
-                var configure = type.GetMembers("Configure").OfType<IMethodSymbol>().FirstOrDefault(IsConfigure);
-                if (configure?.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax(cancellationToken)
-                    .Parent is ClassDeclarationSyntax owner)
-                    return owner.Identifier.GetLocation();
+            if (type.Locations.Length == 1)
+                return type.Locations[0];
 
-                foreach (var part in type.DeclaringSyntaxReferences)
-                    if (part.GetSyntax(cancellationToken) is ClassDeclarationSyntax { BaseList: not null } declaration)
-                        return declaration.Identifier.GetLocation();
+            var token = context.CancellationToken;
+            var configure = type.GetMembers("Configure").OfType<IMethodSymbol>().FirstOrDefault(IsConfigure);
+            if (configure?.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax(token).Parent is ClassDeclarationSyntax owner)
+                return owner.Identifier.GetLocation();
+
+            foreach (var part in type.DeclaringSyntaxReferences)
+            {
+                if (part.GetSyntax(token) is not ClassDeclarationSyntax { BaseList.Types.Count: > 0 } declaration)
+                    continue;
+
+                if (type.Interfaces.IsEmpty || Same(type.BaseType, context.Compilation.GetSemanticModel(part.SyntaxTree)
+                    .GetTypeInfo(declaration.BaseList.Types[0].Type, token).Type))
+                    return declaration.Identifier.GetLocation();
             }
 
             return type.Locations[0];

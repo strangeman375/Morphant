@@ -17,11 +17,12 @@ internal sealed class MapperAttributeTests
             new GeneratorTestSourceFile(first, """
                 internal interface IMarker { }
                 internal partial class Missing : IMarker { }
-                internal partial class Inherited { }
+                internal partial class Inherited : IMarker { }
                 internal partial class Own : Root { }
                 """),
             new GeneratorTestSourceFile("Mappings.cs", """
                 using Morphant;
+                using Parent = Template;
                 internal partial class Missing : TypeMapper
                 {
                     protected override void Configure(MapperBuilder b) => b.Map<int, int>();
@@ -30,7 +31,7 @@ internal sealed class MapperAttributeTests
                 {
                     protected override void Configure(MapperBuilder b) => b.Map<int, int>();
                 }
-                internal partial class Inherited : Template { }
+                internal partial class Inherited : Parent { }
                 internal partial class Own
                 {
                     protected override void Configure(MapperBuilder b) => b.Map<string, string>();
