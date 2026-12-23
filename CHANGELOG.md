@@ -28,6 +28,10 @@ See [current limitations](docs/limitations.md) for features not yet included.
 
 ### Changed
 
+- [`MORPH0073`](docs/diagnostics/MORPH0073.md) requires `[MorphantMapper]`
+  on concrete mappers, including subclasses that declare their own mappings.
+  Mark these classes `partial` and add the attribute, or make configuration
+  templates abstract. Subclasses that only inherit implementations are exempt.
 - [Nested mappings](docs/nested-mapping.md) warn for a connected abstract
   template without an implementation (`MORPH0069`). Calls to a disabled
   operation of a known mapping now produce `MORPH0070`. Enable the operation

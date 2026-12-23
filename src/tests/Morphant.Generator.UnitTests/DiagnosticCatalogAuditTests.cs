@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis;
+using Morphant.Analyzers;
 
 namespace Morphant.Generator.UnitTests;
 
@@ -80,7 +81,8 @@ internal sealed class DiagnosticCatalogAuditTests
         new("MORPH0069", "Morphant.NestedMapping", DiagnosticSeverity.Warning),
         new("MORPH0070", "Morphant.NestedMapping", DiagnosticSeverity.Error),
         new("MORPH0071", "Morphant.NestedMapping", DiagnosticSeverity.Warning),
-        new("MORPH0072", "Morphant.NestedMapping", DiagnosticSeverity.Warning)
+        new("MORPH0072", "Morphant.NestedMapping", DiagnosticSeverity.Warning),
+        new("MORPH0073", "Morphant.Declaration", DiagnosticSeverity.Error)
     };
 
     // Help links of earlier releases point to main, so removed IDs keep a page.
@@ -104,6 +106,7 @@ internal sealed class DiagnosticCatalogAuditTests
                 field.FieldType == typeof(DiagnosticDescriptor))
             .Select(static field =>
                 (DiagnosticDescriptor)field.GetValue(null)!)
+            .Concat(new MorphantAnalyzer().SupportedDiagnostics)
             .ToArray();
         var actual = descriptors
             .Select(static descriptor => new CatalogEntry(

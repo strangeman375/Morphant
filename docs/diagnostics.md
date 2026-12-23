@@ -1,7 +1,7 @@
 # Compile-time diagnostics
 
-Morphant reports configuration problems while the consumer project is being
-compiled. The catalog lists each rule’s default severity.
+The Morphant package includes a generator and a C# analyzer. They report
+problems at compile time. The catalog lists each rule’s default severity.
 
 Published diagnostic IDs are never renumbered or reused. Changing an ID would
 break existing suppressions and `dotnet_diagnostic.<ID>.severity` settings.
@@ -79,6 +79,7 @@ break existing suppressions and `dotnet_diagnostic.<ID>.severity` settings.
 | [MORPH0070](diagnostics/MORPH0070.md) | NestedMapping | Error | A nested call requires an operation disabled on the selected pair. |
 | [MORPH0071](diagnostics/MORPH0071.md) | NestedMapping | Warning | A nullable source can produce a null result for a non-nullable target. |
 | [MORPH0072](diagnostics/MORPH0072.md) | NestedMapping | Warning | Adaptive Map can reuse an instance whose mapped values are set only during construction. |
+| [MORPH0073](diagnostics/MORPH0073.md) | Declaration | Error | A concrete mapper requires its own `[MorphantMapper]` attribute. |
 
 ## Removed diagnostics
 

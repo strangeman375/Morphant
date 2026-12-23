@@ -44,6 +44,11 @@ A base class marked `[MorphantMapper]` also supplies its implemented mapping
 pairs through ordinary inheritance. A nested call from either class uses the
 derived instance's implementation when the derived mapper redeclares a pair.
 
+A concrete subclass can use inherited mappings without another attribute.
+If it registers any mappings of its own, mark it `[MorphantMapper]` and
+declare it `partial`. Use an abstract class for configuration templates
+([MORPH0073](diagnostics/MORPH0073.md)).
+
 When you redeclare a pair with explicit base configuration, use
 `IncludeBase` for that pair to reuse the rules. Otherwise the new mapping
 hides them and [`MORPH0068`](diagnostics/MORPH0068.md) warns about the
