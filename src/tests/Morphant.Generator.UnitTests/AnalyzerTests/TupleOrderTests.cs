@@ -44,6 +44,34 @@ internal sealed class TupleOrderTests
             """);
 
     [Test]
+    public Task A_nullable_tuple_mapping_is_checked_alongside_an_ordinary_pair() =>
+        AnalyzerTest.Verify("""
+            #nullable enable
+            #pragma warning disable CS1591
+            using Morphant;
+            [MorphantMapper]
+            public partial class Mixed : TypeMapper
+            {
+                protected override void Configure(MapperBuilder b)
+                {
+                    b.Map<int, int>().Convert(s => s);
+                    b.Map<(int Id, int Count)?, int>().Convert(s => s?.Id ?? 0);
+                }
+            }
+            public class Consumer
+            {
+                public void Map(Mixed mapper)
+                {
+                    ITypeMapper<int, int> plain = mapper;
+                    ITypeMapper<(int Id, int Count)?, int> correct = mapper;
+                    ITypeMapper<(int Count, int Id)?, int> reversed = {|MORPH0076:mapper|};
+                    (int Count, int Id)? wrong = (5, 1);
+                    _ = mapper.Create<(int Id, int Count)?, int>({|MORPH0076:wrong|});
+                }
+            }
+            """);
+
+    [Test]
     public Task A_retained_explicit_label_does_not_hide_reordered_inferred_names() =>
         AnalyzerTest.Verify("""
             #nullable enable

@@ -73,7 +73,7 @@ internal sealed class RuntimeUsage(IAssemblySymbol runtime)
             conversion.Operand.Type is not INamedTypeSymbol { TypeKind: TypeKind.Class, IsAbstract: false } mapper ||
             !Same(mapper.ContainingAssembly, context.Compilation.Assembly) ||
             !conversion.Conversion.IsReference ||
-            (Tuple(target.TypeArguments[0]) is null && Tuple(target.TypeArguments[1]) is null))
+            !HasTuple(target))
             return;
 
         // Extension calls convert their receiver to ITypeMapper too. Inference can
@@ -82,7 +82,7 @@ internal sealed class RuntimeUsage(IAssemblySymbol runtime)
         foreach (var implemented in mapper.AllInterfaces)
         {
             context.CancellationToken.ThrowIfCancellationRequested();
-            if (!Same(implemented.OriginalDefinition, _contract) ||
+            if (!Same(implemented.OriginalDefinition, _contract) || !HasTuple(implemented) ||
                 !context.Compilation.ClassifyCommonConversion(implemented, target).IsIdentity)
                 continue;
 
@@ -155,6 +155,9 @@ internal sealed class RuntimeUsage(IAssemblySymbol runtime)
 
         return false;
     }
+
+    private static bool HasTuple(INamedTypeSymbol contract) =>
+        Tuple(contract.TypeArguments[0]) is not null || Tuple(contract.TypeArguments[1]) is not null;
 
     private static INamedTypeSymbol? Tuple(ITypeSymbol? type)
     {
