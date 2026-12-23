@@ -18,7 +18,7 @@ internal sealed class RuntimeUsage(IAssemblySymbol runtime)
     {
         var call = (IInvocationOperation)context.Operation;
         var method = call.TargetMethod;
-        if (method.Name is not ("Map" or "Update") || !IsDiscarded(call))
+        if (method.Name is not ("Map" or "Update") || DiscardedExpression(call) is not { } expression)
             return;
 
         var owner = (method.ReducedFrom ?? method).ContainingType?.OriginalDefinition;
@@ -37,18 +37,18 @@ internal sealed class RuntimeUsage(IAssemblySymbol runtime)
                 argument.Value is IDefaultValueOperation)
             {
                 context.ReportDiagnostic(Diagnostic.Create(MorphantAnalyzer.IgnoredUpdate,
-                    call.Syntax.GetLocation()));
+                    expression.Syntax.GetLocation()));
             }
             return;
         }
     }
 
-    private static bool IsDiscarded(IInvocationOperation call)
+    private static IOperation? DiscardedExpression(IInvocationOperation call)
     {
         IOperation expression = call;
         while (expression.Parent is IConditionalAccessOperation access && access.WhenNotNull == expression)
             expression = access;
 
-        return expression.Parent is IExpressionStatementOperation;
+        return expression.Parent is IExpressionStatementOperation ? expression : null;
     }
 }
