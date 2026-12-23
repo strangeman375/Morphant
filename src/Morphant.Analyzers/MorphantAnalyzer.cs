@@ -19,7 +19,7 @@ public sealed class MorphantAnalyzer : DiagnosticAnalyzer
         helpLinkUri: HelpRoot + "MORPH0073.md");
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
-        [MissingAttribute];
+        ImmutableArray.Create(MissingAttribute);
 
     public override void Initialize(AnalysisContext context)
     {
