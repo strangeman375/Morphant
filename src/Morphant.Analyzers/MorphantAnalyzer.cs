@@ -100,9 +100,28 @@ public sealed class MorphantAnalyzer : DiagnosticAnalyzer
                     continue;
 
                 if (!IsMarked(type) && !HasMarkedBase(type))
-                    context.ReportDiagnostic(Diagnostic.Create(MissingAttribute, type.Locations[0], type.Name));
+                    context.ReportDiagnostic(Diagnostic.Create(MissingAttribute,
+                        MapperLocation(type, context.CancellationToken), type.Name));
                 return;
             }
+        }
+
+        private Location MapperLocation(INamedTypeSymbol type, CancellationToken cancellationToken)
+        {
+            // A generated partial declaration can come first. Diagnostics there are suppressed.
+            if (type.Locations.Length > 1)
+            {
+                var configure = type.GetMembers("Configure").OfType<IMethodSymbol>().FirstOrDefault(IsConfigure);
+                if (configure?.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax(cancellationToken)
+                    .Parent is ClassDeclarationSyntax owner)
+                    return owner.Identifier.GetLocation();
+
+                foreach (var part in type.DeclaringSyntaxReferences)
+                    if (part.GetSyntax(cancellationToken) is ClassDeclarationSyntax { BaseList: not null } declaration)
+                        return declaration.Identifier.GetLocation();
+            }
+
+            return type.Locations[0];
         }
 
         private bool IsConfigure(IMethodSymbol method)
@@ -137,7 +156,9 @@ public sealed class MorphantAnalyzer : DiagnosticAnalyzer
                 if (operation is IInvocationOperation { TargetMethod: { Name: "Map" } target } &&
                     Same(target.ContainingType, builder))
                 {
-                    context.ReportDiagnostic(Diagnostic.Create(MissingAttribute, type.Locations[0], type.Name));
+                    var declaration = context.Operation.Syntax.FirstAncestorOrSelf<ClassDeclarationSyntax>();
+                    context.ReportDiagnostic(Diagnostic.Create(MissingAttribute,
+                        declaration?.Identifier.GetLocation() ?? method.Locations[0], type.Name));
                     return;
                 }
             }

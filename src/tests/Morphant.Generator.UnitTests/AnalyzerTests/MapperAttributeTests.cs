@@ -1,3 +1,7 @@
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.Diagnostics;
+using Morphant.Analyzers;
 using Morphant.Generator.UnitTests.TestUtils;
 
 namespace Morphant.Generator.UnitTests.AnalyzerTests;
@@ -5,6 +9,58 @@ namespace Morphant.Generator.UnitTests.AnalyzerTests;
 [TestFixture]
 internal sealed class MapperAttributeTests
 {
+    [TestCase("First.g.cs")]
+    [TestCase("First.cs")]
+    public async Task Partial_mappers_report_in_the_user_document_that_declares_the_mapping(string first)
+    {
+        var result = GeneratorTestDriver.Run("Consumer", [
+            new GeneratorTestSourceFile(first, """
+                internal interface IMarker { }
+                internal partial class Missing : IMarker { }
+                internal partial class Inherited { }
+                internal partial class Own : Root { }
+                """),
+            new GeneratorTestSourceFile("Mappings.cs", """
+                using Morphant;
+                internal partial class Missing : TypeMapper
+                {
+                    protected override void Configure(MapperBuilder b) => b.Map<int, int>();
+                }
+                internal abstract class Template : TypeMapper
+                {
+                    protected override void Configure(MapperBuilder b) => b.Map<int, int>();
+                }
+                internal partial class Inherited : Template { }
+                internal partial class Own
+                {
+                    protected override void Configure(MapperBuilder b) => b.Map<string, string>();
+                }
+                """)
+        ], LanguageVersion.CSharp9, additionalReferences: [GeneratorTestDriver.CompileReference("Library", """
+            using Morphant;
+            [MorphantMapper]
+            public class Root : TypeMapper
+            {
+                protected override void Configure(MapperBuilder b) { }
+            }
+            """)]);
+
+        var compilation = result.OutputCompilation;
+        var tree = compilation.SyntaxTrees.Single(t => t.FilePath == "Mappings.cs");
+        var build = await compilation.WithAnalyzers([new MorphantAnalyzer()]).GetAllDiagnosticsAsync();
+        var editor = await compilation.WithAnalyzers([new MorphantAnalyzer()])
+            .GetAnalyzerSemanticDiagnosticsAsync(compilation.GetSemanticModel(tree), null, default);
+        foreach (var diagnostics in new[] { build, editor })
+        {
+            var errors = diagnostics.Where(d => d.Severity is DiagnosticSeverity.Error or DiagnosticSeverity.Warning)
+                .OrderBy(d => d.Location.SourceSpan.Start).ToArray();
+            Assert.That(errors.Select(d => d.Id), Is.EqualTo(new[] { "MORPH0073", "MORPH0073", "MORPH0073" }));
+            Assert.That(errors.All(d => d.Location.SourceTree == tree), Is.True);
+            Assert.That(errors.Select(d => tree.GetText().ToString(d.Location.SourceSpan)),
+                Is.EqualTo(new[] { "Missing", "Inherited", "Own" }));
+        }
+    }
+
     [Test]
     public Task Concrete_mappers_without_a_marked_base_need_an_attribute_once_per_type() =>
         AnalyzerTest.Verify("""
