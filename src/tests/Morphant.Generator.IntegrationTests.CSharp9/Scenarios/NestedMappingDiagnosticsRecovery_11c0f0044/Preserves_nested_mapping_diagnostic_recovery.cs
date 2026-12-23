@@ -490,7 +490,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.NestedMappingDia
             TestMapper.Reset();
             child.Calls.Clear();
             ExpectConfiguration(() => mapper.Map<Source, RuntimeAdaptiveDestination>(source));
-            ExpectConfiguration(() => mapper.Map<Source, RuntimeAdaptiveDestination>(source, null));
+            ExpectConfiguration(() => _ = mapper.Map<Source, RuntimeAdaptiveDestination>(source, null));
 
             if (TestMapper.ChildArgumentReads != 0 || child.Calls.Count != 0)
             {
@@ -520,7 +520,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.NestedMappingDia
             TestMapper.Reset();
             child.Calls.Clear();
             ExpectConfiguration(() => mapper.Map<Source, AmbiguousDestination>(source));
-            ExpectConfiguration(() => mapper.Map<Source, AmbiguousDestination>(source, null));
+            ExpectConfiguration(() => _ = mapper.Map<Source, AmbiguousDestination>(source, null));
 
             if (TestMapper.ChildArgumentReads != 0 || child.Calls.Count != 0)
             {

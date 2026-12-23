@@ -188,7 +188,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.ConstructorMembe
             Equal(creationOnly ? 0 : 1, source.RuleCalls, "Update rule calls");
 
             ExpectRuleException(() => mapper.Create(new Source { ThrowRule = true }));
-            ExpectRuleException(() => mapper.Update(new Source { ThrowRule = true }, null));
+            ExpectRuleException(() => _ = mapper.Update(new Source { ThrowRule = true }, null));
         }
 
         private static void VerifyCreated(IObservedDestination result, Source source, ConstructionRoute route)

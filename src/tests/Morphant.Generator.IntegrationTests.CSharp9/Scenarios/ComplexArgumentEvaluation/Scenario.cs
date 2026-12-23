@@ -91,7 +91,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.ComplexArgumentE
             var destination = new Destination(source, 7);
 
             ExpectFailure(() => mapper.Create(source));
-            ExpectFailure(() => mapper.Update(source, null));
+            ExpectFailure(() => _ = mapper.Update(source, null));
 
             if (!ReferenceEquals(destination, mapper.Update(source, destination)) || source.Value != 5)
                 throw new InvalidOperationException("Reusing the destination should skip Construct.");

@@ -52,7 +52,7 @@ namespace Morphant.Generator.IntegrationTests.AssemblySettings.Scenarios.NullHan
             Expect<NullSourceException>(
                 () => configured.Update(null, new Destination()));
             Expect<NullDestinationException>(
-                () => configured.Update(new Source(), null));
+                () => _ = configured.Update(new Source(), null));
 
             var overridden =
                 (ITypeMapper<Source, OverrideDestination>)mapper;

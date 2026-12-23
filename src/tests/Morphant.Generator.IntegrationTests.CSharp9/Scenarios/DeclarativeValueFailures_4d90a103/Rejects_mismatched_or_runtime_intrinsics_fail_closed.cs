@@ -138,6 +138,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.DeclarativeValue
                 .ConstructUsing(_ => BuildIndirect(ValueFactory));
         }
 
+#pragma warning disable MORPH0074 // Exercise recovery when runtime helpers use DSL markers.
         private static Func<int, ValueMarker<int>> ValueFactory =>
             Value<int>;
 
@@ -150,6 +151,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.DeclarativeValue
         }
 
         private static AutoMarker<int> Automatic() => Auto<int>();
+#pragma warning restore MORPH0074
 
         private static BadRuntimeMethodGroup Build(
             Func<int, ValueMarker<int>> value)

@@ -27,7 +27,9 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.ConfigurationRoo
 
         private static void RegisterHidden(MapperBuilder builder)
         {
+#pragma warning disable MORPH0074 // Exercise generator recovery for a builder escaping Configure.
             builder.Map<HiddenSource, HiddenDestination>();
+#pragma warning restore MORPH0074
         }
     }
 

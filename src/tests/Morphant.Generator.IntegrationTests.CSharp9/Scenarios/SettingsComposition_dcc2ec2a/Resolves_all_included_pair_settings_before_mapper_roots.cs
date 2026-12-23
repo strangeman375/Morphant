@@ -163,7 +163,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.SettingsComposit
             ExpectNotSupported(() =>
                 root.Create(new RootSource { Value = 17 }, default));
             ExpectArgumentNull(() =>
-                root.Update(
+                _ = root.Update(
                     new RootSource { Value = 17 },
                     null,
                     default));

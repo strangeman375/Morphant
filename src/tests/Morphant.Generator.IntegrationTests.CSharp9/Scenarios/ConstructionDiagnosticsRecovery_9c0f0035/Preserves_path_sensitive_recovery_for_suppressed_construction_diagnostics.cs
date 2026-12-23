@@ -143,7 +143,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.ConstructionDiag
 
             ExpectConfiguration(() => missingMapper.Create(source, context));
             ExpectConfiguration(() =>
-                missingMapper.Update(source, null, context));
+                _ = missingMapper.Update(source, null, context));
 
             var convention = new ConventionDestination();
             var conventionMapper =

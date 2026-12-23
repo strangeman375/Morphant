@@ -65,7 +65,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.NullHandlingInva
                 typeof(InvalidDestination),
                 "NullSourceHandling");
             ExpectInvalid(
-                () => invalid.Update(source, new InvalidDestination()),
+                () => _ = invalid.Update(source, new InvalidDestination()),
                 MappingOperation.Update,
                 typeof(InvalidDestination),
                 "NullSourceHandling");
@@ -82,7 +82,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.NullHandlingInva
             }
 
             ExpectInvalid(
-                () => sourceOverride.Update(
+                () => _ = sourceOverride.Update(
                     source,
                     new SourceOverrideDestination()),
                 MappingOperation.Update,

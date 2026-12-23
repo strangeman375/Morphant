@@ -177,7 +177,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.SettingsRecovery
                     "Invalid ConstructorSelection blocked existing Update.");
             }
 
-            ExpectConfigurationFailure(() => constructor.Update(
+            ExpectConfigurationFailure(() => _ = constructor.Update(
                 new ConstructorSource { Value = 41 },
                 null,
                 context));

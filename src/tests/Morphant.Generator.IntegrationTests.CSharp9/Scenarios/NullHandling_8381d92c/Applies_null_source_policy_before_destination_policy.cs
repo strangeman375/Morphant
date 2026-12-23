@@ -90,14 +90,14 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.NullHandling_838
             }
 
             ExpectFailure<global::Morphant.Exceptions.NullDestinationException>(
-                () => returnNull.Update(
+                () => _ = returnNull.Update(
                     new Source(),
                     null,
                     context));
             ExpectFailure<global::Morphant.Exceptions.NullSourceException>(
                 () => throwMapper.Create(null, context));
             ExpectFailure<global::Morphant.Exceptions.NullSourceException>(
-                () => throwMapper.Update(null, null, context));
+                () => _ = throwMapper.Update(null, null, context));
 
             var created = throwMapper.Update(
                 new Source { Value = 23 },

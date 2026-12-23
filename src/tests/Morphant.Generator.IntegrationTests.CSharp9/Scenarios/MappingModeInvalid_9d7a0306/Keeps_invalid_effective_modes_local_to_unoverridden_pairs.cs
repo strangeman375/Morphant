@@ -50,7 +50,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.MappingModeInval
                 () => invalid.Create(source),
                 MappingOperation.Create);
             ExpectInvalid(
-                () => invalid.Update(source, new InvalidDestination()),
+                () => _ = invalid.Update(source, new InvalidDestination()),
                 MappingOperation.Update);
 
             var overridden =

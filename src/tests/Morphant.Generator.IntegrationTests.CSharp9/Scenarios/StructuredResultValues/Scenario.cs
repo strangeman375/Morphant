@@ -169,9 +169,9 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.StructuredResult
                 !ReferenceEquals(previous, construct.Update(source, previous)))
                 throw new InvalidOperationException("A valid reuse path was lost after diagnostic suppression.");
             ExpectConfiguration(() => resolve.Create(source));
-            ExpectConfiguration(() => resolve.Update(source, null));
+            ExpectConfiguration(() => _ = resolve.Update(source, null));
             ExpectConfiguration(() => construct.Create(source));
-            ExpectConfiguration(() => construct.Update(source, null));
+            ExpectConfiguration(() => _ = construct.Update(source, null));
             if (ReferenceDestination.Constructions != 0)
                 throw new InvalidOperationException("An invalid structured result was evaluated.");
         }
@@ -183,7 +183,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.StructuredResult
             var previous = new ReferenceDestination(5);
             ReferenceDestination.Constructions = 0;
             ExpectConfiguration(() => mapper.Create(source));
-            ExpectConfiguration(() => mapper.Update(source, null));
+            ExpectConfiguration(() => _ = mapper.Update(source, null));
             if (ReferenceDestination.Constructions != 0)
                 throw new InvalidOperationException("Unavailable reads reached construction.");
             var replacement = mapper.Update(source, previous);

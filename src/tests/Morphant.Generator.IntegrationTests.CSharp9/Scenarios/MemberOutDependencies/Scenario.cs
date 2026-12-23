@@ -65,7 +65,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.MemberOutDepende
             var previous = new Destination(9);
             var invalid = new Source { Replace = true };
             ExpectConflict(() => mapper.Create(invalid), MappingOperation.Create);
-            ExpectConflict(() => mapper.Update(invalid, null), MappingOperation.Update);
+            ExpectConflict(() => _ = mapper.Update(invalid, null), MappingOperation.Update);
             ExpectConflict(() => mapper.Update(invalid, previous), MappingOperation.Update);
             if (invalid.Reads != 0 || previous.Ok || previous.Value != 9)
                 throw new InvalidOperationException("A rejected rule ran before the mapping failed.");

@@ -37,7 +37,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.InvalidMemberSel
             var source = new Source { Value = 17 };
 
             ExpectInvalid(() => mapper.Create(source, context));
-            ExpectInvalid(() => mapper.Update(
+            ExpectInvalid(() => _ = mapper.Update(
                 source,
                 new Destination { Value = 41 },
                 context));

@@ -88,7 +88,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.SettingsInapplic
             ExpectConfigurationFailure(() =>
                 opaque.Create(new OpaqueSource(), context));
             ExpectConfigurationFailure(() =>
-                opaque.Update(new OpaqueSource(), 17, context));
+                _ = opaque.Update(new OpaqueSource(), 17, context));
 
             var selected = (ITypeMapper<ValidSource, SelectedDestination>)mapper;
             ExpectConfigurationFailure(() =>

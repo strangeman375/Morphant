@@ -169,7 +169,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.NullHandlingPrec
                 typeof(LocalSource),
                 typeof(LocalDestination));
             Expect<NullDestinationException>(
-                () => local.Update(new LocalSource(), null),
+                () => _ = local.Update(new LocalSource(), null),
                 MappingOperation.Update,
                 typeof(LocalSource),
                 typeof(LocalDestination));
@@ -190,7 +190,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.NullHandlingPrec
             }
 
             Expect<NullDestinationException>(
-                () => fromBase.Update(new Source(), null),
+                () => _ = fromBase.Update(new Source(), null),
                 MappingOperation.Update,
                 typeof(Source),
                 typeof(BaseRootDestination));
@@ -220,7 +220,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.NullHandlingPrec
                 typeof(Source),
                 typeof(DefaultPairDestination));
             Expect<NullDestinationException>(
-                () => mapper.Update(new Source(), null),
+                () => _ = mapper.Update(new Source(), null),
                 MappingOperation.Update,
                 typeof(Source),
                 typeof(DefaultPairDestination));
