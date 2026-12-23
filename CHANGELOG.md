@@ -28,6 +28,10 @@ See [current limitations](docs/limitations.md) for features not yet included.
 
 ### Changed
 
+- [`MORPH0074`](docs/diagnostics/MORPH0074.md) rejects configuration calls,
+  method references and conversions to member or constructor rules outside
+  `Configure`. Move the rule into the override and keep helper methods
+  responsible for computing ordinary values.
 - [`MORPH0073`](docs/diagnostics/MORPH0073.md) requires `[MorphantMapper]`
   on concrete mappers, including subclasses that declare their own mappings.
   Mark these classes `partial` and add the attribute, or make configuration

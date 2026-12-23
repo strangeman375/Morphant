@@ -80,6 +80,7 @@ break existing suppressions and `dotnet_diagnostic.<ID>.severity` settings.
 | [MORPH0071](diagnostics/MORPH0071.md) | NestedMapping | Warning | A nullable source can produce a null result for a non-nullable target. |
 | [MORPH0072](diagnostics/MORPH0072.md) | NestedMapping | Warning | Adaptive Map can reuse an instance whose mapped values are set only during construction. |
 | [MORPH0073](diagnostics/MORPH0073.md) | Declaration | Error | A concrete mapper requires its own `[MorphantMapper]` attribute. |
+| [MORPH0074](diagnostics/MORPH0074.md) | Configuration | Error | A configuration API is used outside the Configure override. |
 
 ## Removed diagnostics
 

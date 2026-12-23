@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
 
@@ -18,8 +19,14 @@ public sealed class MorphantAnalyzer : DiagnosticAnalyzer
         "Morphant.Declaration", DiagnosticSeverity.Error, isEnabledByDefault: true,
         helpLinkUri: HelpRoot + "MORPH0073.md");
 
+    private static readonly DiagnosticDescriptor DslOutsideConfigure = new(
+        "MORPH0074", "Configuration API used outside Configure",
+        "Use '{0}' only inside the TypeMapper.Configure override",
+        "Morphant.Configuration", DiagnosticSeverity.Error, isEnabledByDefault: true,
+        helpLinkUri: HelpRoot + "MORPH0074.md");
+
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
-        ImmutableArray.Create(MissingAttribute);
+        ImmutableArray.Create(MissingAttribute, DslOutsideConfigure);
 
     public override void Initialize(AnalysisContext context)
     {
@@ -37,12 +44,19 @@ public sealed class MorphantAnalyzer : DiagnosticAnalyzer
             var symbols = new MapperSymbols(mapper, attribute, builder);
             start.RegisterSymbolAction(symbols.CheckDeclaration, SymbolKind.NamedType);
             start.RegisterOperationAction(symbols.CheckInheritedRegistration, OperationKind.MethodBodyOperation);
+            start.RegisterOperationAction(symbols.CheckDslUse, OperationKind.Invocation, OperationKind.MethodReference);
+            start.RegisterOperationAction(symbols.CheckDslConversion, OperationKind.Conversion);
         });
     }
 
     private sealed class MapperSymbols(
         INamedTypeSymbol mapper, INamedTypeSymbol attribute, INamedTypeSymbol builder)
     {
+        private readonly INamedTypeSymbol? _settings = mapper.ContainingAssembly.GetTypeByMetadataName("Morphant.MapperBuilderBase`1");
+        private readonly INamedTypeSymbol? _pair = mapper.ContainingAssembly.GetTypeByMetadataName("Morphant.MappingBuilder`2");
+        private readonly INamedTypeSymbol? _member = mapper.ContainingAssembly.GetTypeByMetadataName("Morphant.Members.Member`1");
+        private readonly INamedTypeSymbol? _parameter = mapper.ContainingAssembly.GetTypeByMetadataName("Morphant.Members.ConstructorParameter`1");
+
         private static bool Same(ISymbol? left, ISymbol? right) =>
             SymbolEqualityComparer.Default.Equals(left, right);
 
@@ -111,6 +125,93 @@ public sealed class MorphantAnalyzer : DiagnosticAnalyzer
                     return;
                 }
             }
+        }
+
+        public void CheckDslUse(OperationAnalysisContext context)
+        {
+            var (method, receiver) = context.Operation switch
+            {
+                IInvocationOperation call => (call.TargetMethod, call.Instance ??
+                    (call.TargetMethod.IsExtensionMethod && !call.Arguments.IsEmpty
+                        ? call.Arguments[0].Value : null)),
+                IMethodReferenceOperation reference => (reference.Method, reference.Instance),
+                _ => default
+            };
+            if (method is null || !IsDslMethod(method) || InConfiguration(context))
+                return;
+
+            // Report the first DSL call in a fluent chain.
+            if (receiver is IInvocationOperation previous && IsDslMethod(previous.TargetMethod))
+                return;
+
+            var expression = context.Operation.Syntax is InvocationExpressionSyntax invocation
+                ? invocation.Expression : context.Operation.Syntax;
+            var location = expression switch
+            {
+                MemberAccessExpressionSyntax access => access.Name.Identifier.GetLocation(),
+                MemberBindingExpressionSyntax binding => binding.Name.Identifier.GetLocation(),
+                SimpleNameSyntax name => name.Identifier.GetLocation(),
+                _ => expression.GetLocation()
+            };
+            context.ReportDiagnostic(Diagnostic.Create(DslOutsideConfigure, location, method.Name));
+        }
+
+        private bool IsDslMethod(IMethodSymbol method)
+        {
+            method = method.ReducedFrom ?? method;
+            if (method.ContainingType is not { } type)
+                return false;
+
+            if (Same(type.ContainingAssembly, mapper.ContainingAssembly))
+                return (method.IsStatic && Same(type, mapper)) || Same(type, builder) ||
+                    Same(type.OriginalDefinition, _settings) || Same(type.OriginalDefinition, _pair);
+
+            if (!method.IsExtensionMethod || type.Name != "MorphantGeneratedMappingExtensions" ||
+                type.ContainingType is not null || type.ContainingNamespace.Name != "Morphant" ||
+                !type.ContainingNamespace.ContainingNamespace.IsGlobalNamespace ||
+                method.Parameters.Length != 2 || !Same(method.ReturnType.OriginalDefinition, _pair) ||
+                !Same(method.Parameters[0].Type, method.ReturnType) ||
+                method.Parameters[1].Type.TypeKind != TypeKind.Delegate ||
+                method.Name is not ("Members" or "Construct" or "Resolve" or "Convert" or
+                    "ConstructUsing" or "ResolveUsing" or "IncludeMembers"))
+                return false;
+
+            // Friend assemblies expose metadata only. In source distinguish generated
+            // methods from user extensions in the same partial container.
+            return method.DeclaringSyntaxReferences.IsEmpty || method.DeclaringSyntaxReferences.Any(
+                static reference => Path.GetFileName(reference.SyntaxTree.FilePath) is { } file &&
+                    (file.StartsWith("Morphant.Generated.MappingExtension.", StringComparison.Ordinal) ||
+                     file.StartsWith("Morphant.Generated.MemberExtension.", StringComparison.Ordinal)) &&
+                    file.EndsWith(".g.cs", StringComparison.Ordinal));
+        }
+
+        public void CheckDslConversion(OperationAnalysisContext context)
+        {
+            var conversion = (IConversionOperation)context.Operation;
+            if (conversion.OperatorMethod?.ContainingType.OriginalDefinition is not { } type ||
+                (!Same(type, _member) && !Same(type, _parameter)) || InConfiguration(context))
+                return;
+
+            IOperation value = conversion.Operand;
+            while (value is IConversionOperation { IsImplicit: true, OperatorMethod: null } implicitConversion)
+                value = implicitConversion.Operand;
+            if (value is IInvocationOperation call && IsDslMethod(call.TargetMethod))
+                return;
+
+            context.ReportDiagnostic(Diagnostic.Create(DslOutsideConfigure, conversion.Syntax.GetLocation(), type.Name));
+        }
+
+        private bool InConfiguration(OperationAnalysisContext context)
+        {
+            for (var symbol = context.ContainingSymbol; symbol is IMethodSymbol method; symbol = symbol.ContainingSymbol)
+                if (IsConfigure(method))
+                    return true;
+
+            for (var parent = context.Operation.Parent; parent is not null; parent = parent.Parent)
+                if (parent is INameOfOperation)
+                    return true;
+
+            return false;
         }
     }
 }

@@ -14,6 +14,8 @@ When conventions are not enough, use [`Construct`](api/construct.md) or
 `Configure` is analyzed at compile time. Keep mapper settings and `Map`
 registrations in an unconditional sequence, and keep each mapping on the
 fluent chain returned by `Map`; do not store or pass either builder.
+Calling [configuration methods outside the override](diagnostics/MORPH0074.md)
+causes a compile-time error. Helpers can compute ordinary C# values.
 
 ## Choose the destination
 
