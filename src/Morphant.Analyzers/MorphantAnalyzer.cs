@@ -147,9 +147,7 @@ public sealed class MorphantAnalyzer : DiagnosticAnalyzer
         {
             var (method, receiver) = context.Operation switch
             {
-                IInvocationOperation call => (call.TargetMethod, call.Instance ??
-                    (call.TargetMethod.IsExtensionMethod && !call.Arguments.IsEmpty
-                        ? call.Arguments[0].Value : null)),
+                IInvocationOperation call => (call.TargetMethod, call.Instance),
                 IMethodReferenceOperation reference => (reference.Method, reference.Instance),
                 _ => default
             };
@@ -157,6 +155,22 @@ public sealed class MorphantAnalyzer : DiagnosticAnalyzer
                 return;
 
             // Report the first DSL call in a fluent chain.
+            if (receiver is null && method.IsExtensionMethod && context.Operation is IInvocationOperation extension)
+                receiver = extension.Arguments.FirstOrDefault(static a => a.Parameter?.Ordinal == 0)?.Value;
+            if (receiver is IConditionalAccessInstanceOperation)
+            {
+                // In a?.B()?.C(), the receiver of B belongs to the outer access.
+                for (var child = receiver; child.Parent is { } parent; child = parent)
+                {
+                    if (parent is IConditionalAccessOperation access && access.WhenNotNull == child)
+                    {
+                        receiver = access.Operation;
+                        break;
+                    }
+                }
+            }
+            while (receiver is IConditionalAccessOperation nested)
+                receiver = nested.WhenNotNull;
             if (receiver is IInvocationOperation previous && IsDslMethod(previous.TargetMethod))
                 return;
 

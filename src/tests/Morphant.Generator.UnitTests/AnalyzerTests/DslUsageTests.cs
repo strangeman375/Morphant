@@ -62,6 +62,11 @@ internal sealed class DslUsageTests
                     pair.{|MORPH0074:Convert|}(s => new D());
                     Func<MappingMode, MappingBuilder<S, D>> registration = b.{|MORPH0074:Map|}<S, D>;
                     MorphantGeneratedMappingExtensions.{|MORPH0074:Members|}(pair, s => new());
+                    MorphantGeneratedMappingExtensions.Members(members: s => new(), builder: b.{|MORPH0074:Map|}<S, D>());
+                    b.{|MORPH0074:Map|}<S, D>()?.MemberSelection(MemberSelection.Explicit)?.Members(s => new());
+                    pair?.{|MORPH0074:Members|}(s => new());
+                    (b?.{|MORPH0074:Map|}<S, D>())?.Members(s => new());
+                    b?.{|MORPH0074:MappingMode|}(MappingMode.Create)?.Map<S, D>();
                     new Other().Map();
                 }
             }
