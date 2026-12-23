@@ -76,7 +76,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.RuntimePolymorph
             ExpectNullDestination(() =>
             {
                 if (updateNull)
-                    mapper.Update(source, null);
+                    _ = mapper.Update(source, null);
                 else
                     mapper.Create(source);
             });

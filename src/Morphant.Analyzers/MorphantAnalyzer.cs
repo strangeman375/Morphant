@@ -25,8 +25,14 @@ public sealed class MorphantAnalyzer : DiagnosticAnalyzer
         "Morphant.Configuration", DiagnosticSeverity.Error, isEnabledByDefault: true,
         helpLinkUri: HelpRoot + "MORPH0074.md");
 
+    internal static readonly DiagnosticDescriptor IgnoredUpdate = new(
+        "MORPH0075", "Update result is discarded",
+        "Keep the value returned by Update or explicitly discard it with '_ ='",
+        "Morphant.Usage", DiagnosticSeverity.Warning, isEnabledByDefault: true,
+        helpLinkUri: HelpRoot + "MORPH0075.md");
+
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
-        ImmutableArray.Create(MissingAttribute, DslOutsideConfigure);
+        ImmutableArray.Create(MissingAttribute, DslOutsideConfigure, IgnoredUpdate);
 
     public override void Initialize(AnalysisContext context)
     {
@@ -46,6 +52,9 @@ public sealed class MorphantAnalyzer : DiagnosticAnalyzer
             start.RegisterOperationAction(symbols.CheckInheritedRegistration, OperationKind.MethodBodyOperation);
             start.RegisterOperationAction(symbols.CheckDslUse, OperationKind.Invocation, OperationKind.MethodReference);
             start.RegisterOperationAction(symbols.CheckDslConversion, OperationKind.Conversion);
+
+            var usage = new RuntimeUsage(runtime);
+            start.RegisterOperationAction(usage.CheckUpdate, OperationKind.Invocation);
         });
     }
 

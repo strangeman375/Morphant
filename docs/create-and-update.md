@@ -15,6 +15,10 @@ value.
 destination = mapper.Map(source, destination);
 ```
 
+[`MORPH0075`](diagnostics/MORPH0075.md) warns about discarded Update
+results for value types and calls with a null or default destination.
+Keep the result for reference types too, since Update can replace an object.
+
 ## Choosing the destination
 
 - [`Construct`](api/construct.md) and

@@ -104,7 +104,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.RuntimePolymorph
 
             try
             {
-                mapper.Update(source, null);
+                _ = mapper.Update(source, null);
                 throw new InvalidOperationException(
                     "A null non-nullable value destination was accepted.");
             }

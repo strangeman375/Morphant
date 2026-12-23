@@ -65,7 +65,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.RuntimePolymorph
 
             try
             {
-                animalMapper.Update(new Dog(), null);
+                _ = animalMapper.Update(new Dog(), null);
                 throw new InvalidOperationException(
                     "The derived null-destination policy was bypassed.");
             }

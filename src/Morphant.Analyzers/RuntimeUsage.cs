@@ -1,0 +1,54 @@
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.Diagnostics;
+using Microsoft.CodeAnalysis.Operations;
+
+namespace Morphant.Analyzers;
+
+internal sealed class RuntimeUsage(IAssemblySymbol runtime)
+{
+    private readonly INamedTypeSymbol? _facade = runtime.GetTypeByMetadataName("Morphant.IMapper");
+    private readonly INamedTypeSymbol? _mapper = runtime.GetTypeByMetadataName("Morphant.Mapper");
+    private readonly INamedTypeSymbol? _contract = runtime.GetTypeByMetadataName("Morphant.ITypeMapper`2");
+    private readonly INamedTypeSymbol? _extensions = runtime.GetTypeByMetadataName("Morphant.TypeMapperExtensions");
+
+    private static bool Same(ISymbol? left, ISymbol? right) =>
+        SymbolEqualityComparer.Default.Equals(left, right);
+
+    public void CheckUpdate(OperationAnalysisContext context)
+    {
+        var call = (IInvocationOperation)context.Operation;
+        var method = call.TargetMethod;
+        if (method.Name is not ("Map" or "Update") || !IsDiscarded(call))
+            return;
+
+        var owner = (method.ReducedFrom ?? method).ContainingType?.OriginalDefinition;
+        if (method.Name == "Map"
+                ? method.Parameters.Length != 2 || !(Same(owner, _facade) || Same(owner, _mapper))
+                : !(Same(owner, _contract) || Same(owner, _extensions)))
+            return;
+
+        // Bind by parameter even for a static extension call or reordered named arguments.
+        foreach (var argument in call.Arguments)
+        {
+            if (argument.Parameter?.Name != "destination")
+                continue;
+
+            if (call.Type?.IsValueType == true || argument.Value.ConstantValue is { HasValue: true, Value: null } ||
+                argument.Value is IDefaultValueOperation)
+            {
+                context.ReportDiagnostic(Diagnostic.Create(MorphantAnalyzer.IgnoredUpdate,
+                    call.Syntax.GetLocation()));
+            }
+            return;
+        }
+    }
+
+    private static bool IsDiscarded(IInvocationOperation call)
+    {
+        IOperation expression = call;
+        while (expression.Parent is IConditionalAccessOperation access && access.WhenNotNull == expression)
+            expression = access;
+
+        return expression.Parent is IExpressionStatementOperation;
+    }
+}
