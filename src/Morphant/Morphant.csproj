@@ -32,6 +32,9 @@
         <AssemblyMetadata Include="Morphant.GeneratorContractVersion"
                           Value="6" />
 
+        <ProjectReference Include="..\Morphant.Analyzers\Morphant.Analyzers.csproj"
+                          ReferenceOutputAssembly="false"
+                          PrivateAssets="all" />
         <ProjectReference Include="..\Morphant.Generator\Morphant.Generator.csproj"
                           ReferenceOutputAssembly="false"
                           PrivateAssets="all" />
@@ -76,7 +79,7 @@
         </MSBuild>
         <ItemGroup>
             <TfmSpecificPackageFile Include="@(_MorphantPackageTool)"
-                                    Condition="'%(_MorphantPackageTool.Filename)' == 'Morphant.Generator'"
+                                    Condition="'%(_MorphantPackageTool.Filename)' == 'Morphant.Generator' Or '%(_MorphantPackageTool.Filename)' == 'Morphant.Analyzers'"
                                     PackagePath="analyzers/dotnet/cs/" />
             <TfmSpecificPackageFile Include="@(_MorphantPackageTool)"
                                     Condition="'%(_MorphantPackageTool.Filename)' == 'Morphant.Build.Tasks'"

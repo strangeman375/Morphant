@@ -21,6 +21,7 @@
   <Folder Name="/tests/Unit/">
     <Project Path="tests/Morphant.Generator.UnitTests/Morphant.Generator.UnitTests.csproj" />
   </Folder>
+  <Project Path="Morphant.Analyzers/Morphant.Analyzers.csproj" />
   <Project Path="Morphant.Generator/Morphant.Generator.csproj" />
   <Project Path="Morphant.Build.Tasks/Morphant.Build.Tasks.csproj" />
   <Project Path="Morphant/Morphant.csproj" />

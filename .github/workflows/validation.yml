@@ -71,7 +71,7 @@ jobs:
             "-reports:artifacts/test-results/*/*/coverage.cobertura.xml" \
             "-targetdir:artifacts/coverage" \
             "-reporttypes:Html;Cobertura;MarkdownSummaryGithub;Badges" \
-            "-assemblyfilters:+Morphant;+Morphant.Generator;+Morphant.Build.Tasks"
+            "-assemblyfilters:+Morphant;+Morphant.Generator;+Morphant.Analyzers;+Morphant.Build.Tasks"
 
       - name: Enforce coverage
         if: ${{ matrix.baseline }}

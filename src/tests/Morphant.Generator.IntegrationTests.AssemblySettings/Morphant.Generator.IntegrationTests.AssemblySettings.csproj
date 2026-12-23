@@ -25,6 +25,9 @@
         <CompilerVisibleProperty Include="MorphantUnknownDerivedTypeHandling" />
 
         <ProjectReference Include="..\..\Morphant\Morphant.csproj" />
+        <ProjectReference Include="..\..\Morphant.Analyzers\Morphant.Analyzers.csproj"
+                          OutputItemType="Analyzer"
+                          ReferenceOutputAssembly="false" />
         <ProjectReference Include="..\..\Morphant.Generator\Morphant.Generator.csproj"
                           OutputItemType="Analyzer"
                           ReferenceOutputAssembly="false" />

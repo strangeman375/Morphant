@@ -18,6 +18,9 @@ internal sealed class DocumentationExamplesTests
                 new XElement("Reference", new XAttribute("Include", "Morphant"),
                     new XElement("HintPath", typeof(TypeMapper).Assembly.Location)),
                 new XElement("Analyzer", new XAttribute("Include", Path.Combine(
+                    IntegrationTestEnvironment.RepositoryRoot, "src", "Morphant.Analyzers", "bin",
+                    IntegrationTestEnvironment.BuildConfiguration, "netstandard2.0", "Morphant.Analyzers.dll"))),
+                new XElement("Analyzer", new XAttribute("Include", Path.Combine(
                     IntegrationTestEnvironment.RepositoryRoot, "src", "Morphant.Generator", "bin",
                     IntegrationTestEnvironment.BuildConfiguration, "netstandard2.0", "Morphant.Generator.dll")))));
             project.Save(Path.Combine(root, "Examples.csproj"));

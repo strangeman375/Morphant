@@ -20,7 +20,7 @@ internal sealed class PackageBuildTests
         {
             CopyProductSources(root);
             // Old default outputs must never win over the current output path.
-            foreach (var project in new[] { "Morphant.Generator", "Morphant.Build.Tasks" })
+            foreach (var project in new[] { "Morphant.Generator", "Morphant.Analyzers", "Morphant.Build.Tasks" })
             {
                 var oldOutput = Path.Combine(root, "src", project, "bin", configuration, "netstandard2.0");
                 Directory.CreateDirectory(oldOutput);
@@ -54,7 +54,7 @@ internal sealed class PackageBuildTests
             AssertCurrentAssemblies(packagePath, outputs, layout);
 
             // A later packaging-only CI step must use those same assemblies.
-            foreach (var project in new[] { "Morphant.Generator", "Morphant.Build.Tasks" })
+            foreach (var project in new[] { "Morphant.Generator", "Morphant.Analyzers", "Morphant.Build.Tasks" })
                 File.WriteAllText(Path.Combine(root, "src", project, "PackagingOnly.cs"),
                     "#error Packaging must not rebuild the tool projects.");
             File.Delete(packagePath);
@@ -93,6 +93,7 @@ internal sealed class PackageBuildTests
         foreach (var (assembly, entry) in new[]
         {
             ("Morphant", "lib/netstandard2.0/Morphant.dll"),
+            ("Morphant.Analyzers", "analyzers/dotnet/cs/Morphant.Analyzers.dll"),
             ("Morphant.Generator", "analyzers/dotnet/cs/Morphant.Generator.dll"),
             ("Morphant.Build.Tasks", "buildTransitive/Morphant.Build.Tasks.dll")
         })
@@ -111,7 +112,7 @@ internal sealed class PackageBuildTests
     private static void CopyProductSources(string root)
     {
         var repository = IntegrationTestEnvironment.RepositoryRoot;
-        foreach (var project in new[] { "Morphant", "Morphant.Generator", "Morphant.Build.Tasks" })
+        foreach (var project in new[] { "Morphant", "Morphant.Generator", "Morphant.Analyzers", "Morphant.Build.Tasks" })
         {
             var sourceDirectory = Path.Combine(repository, "src", project);
             foreach (var file in Directory.EnumerateFiles(sourceDirectory, "*", SearchOption.AllDirectories))

@@ -22,6 +22,8 @@ dotnet build "$build_target" \
 
 # The binary compatibility tests also check its baseline Roslyn assembly references.
 cmp "$generator_assembly" "$test_generator_assembly"
+cmp src/Morphant.Analyzers/bin/Release/netstandard2.0/Morphant.Analyzers.dll \
+    src/tests/Morphant.Generator.UnitTests/bin/Release/net10.0/Morphant.Analyzers.dll
 
 dotnet test "$unit_project" \
   --configuration Release --no-build --no-restore \

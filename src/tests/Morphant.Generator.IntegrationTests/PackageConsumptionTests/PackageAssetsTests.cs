@@ -41,6 +41,10 @@ internal sealed partial class PackageConsumptionTests
                 expectedPublicKeyToken);
             AssertStrongName(
                 package,
+                "analyzers/dotnet/cs/Morphant.Analyzers.dll",
+                expectedPublicKeyToken);
+            AssertStrongName(
+                package,
                 "analyzers/dotnet/cs/Morphant.Generator.dll",
                 expectedPublicKeyToken);
             AssertStrongName(
@@ -71,6 +75,7 @@ internal sealed partial class PackageConsumptionTests
                 "LICENSE",
                 "Morphant.nuspec",
                 "README.md",
+                "analyzers/dotnet/cs/Morphant.Analyzers.dll",
                 "analyzers/dotnet/cs/Morphant.Generator.dll",
                 "buildTransitive/Morphant.Build.Tasks.dll",
                 "buildTransitive/Morphant.props",
