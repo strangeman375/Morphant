@@ -194,7 +194,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp9.Scenarios.InheritedBinding
             ExpectConfigurationFailure<TSource, TDestination>(
                 () => typed.Create(source, default), MappingOperation.Create);
             ExpectConfigurationFailure<TSource, TDestination>(
-                () => typed.Update(source, default!, default), MappingOperation.Update);
+                () => _ = typed.Update(source, default!, default), MappingOperation.Update);
             ExpectConfigurationFailure<TSource, TDestination>(
                 () => typed.Update(source, destination, default), MappingOperation.Update);
         }
