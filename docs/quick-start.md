@@ -2,7 +2,7 @@
 
 ## Install Morphant
 
-The package contains both the runtime and the source generator:
+The Morphant package includes the runtime, source generator and C# analyzer.
 
 ```shell
 dotnet add package Morphant

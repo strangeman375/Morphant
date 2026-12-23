@@ -164,11 +164,13 @@ To select checks for a change and report their results, see
   [test-shipped-generator.sh](../../eng/test-shipped-generator.sh) with the host
   version as its first argument and optional `dotnet test` arguments after it.
 - Select the unit-test host with `MorphantTestRoslynVersion`; it defaults to
-  `MorphantRoslynVersion`, the minimum version used to compile the generator.
+  `MorphantRoslynVersion`, the minimum version used to compile the generator
+  and analyzer.
   Restore and build the normal project graph once per host. The script compares
-  the generator output with the copy loaded by the tests, and binary compatibility
-  tests verify its Roslyn assembly references remain at the supported minimum.
-  Never upgrade the generator's compile-time dependencies to select a test host.
+  the generator and analyzer outputs with the copies loaded by the tests. Binary
+  compatibility tests verify both components reference the minimum supported
+  Roslyn version. Keep their compile-time dependencies fixed when selecting
+  a test host.
 - Use the script with `--filter` for focused verification. When shared
   output directories were used, restore baseline dependencies and rebuild
   affected outputs before resuming ordinary `--no-restore` / `--no-build` runs,

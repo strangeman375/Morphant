@@ -79,9 +79,9 @@ break existing suppressions and `dotnet_diagnostic.<ID>.severity` settings.
 | [MORPH0070](diagnostics/MORPH0070.md) | NestedMapping | Error | A nested call requires an operation disabled on the selected pair. |
 | [MORPH0071](diagnostics/MORPH0071.md) | NestedMapping | Warning | A nullable source can produce a null result for a non-nullable target. |
 | [MORPH0072](diagnostics/MORPH0072.md) | NestedMapping | Warning | Adaptive Map can reuse an instance whose mapped values are set only during construction. |
-| [MORPH0073](diagnostics/MORPH0073.md) | Declaration | Error | A concrete mapper requires its own `[MorphantMapper]` attribute. |
+| [MORPH0073](diagnostics/MORPH0073.md) | Declaration | Error | An unmarked concrete mapper registers its own pairs or has no marked base. |
 | [MORPH0074](diagnostics/MORPH0074.md) | Configuration | Error | A configuration API is used outside the Configure override. |
-| [MORPH0075](diagnostics/MORPH0075.md) | Usage | Warning | Update discards the result for a value type or a null or default destination. |
+| [MORPH0075](diagnostics/MORPH0075.md) | Usage | Warning | The caller discards an Update result for a value type or a null or default destination. |
 | [MORPH0076](diagnostics/MORPH0076.md) | Usage | Warning | Named tuple elements are reordered relative to a local generated mapping. |
 
 ## Removed diagnostics

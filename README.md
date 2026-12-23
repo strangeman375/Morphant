@@ -20,7 +20,7 @@ If Morphant saves you time, you can
 
 ## Install
 
-The runtime package includes the source generator:
+The Morphant package includes the runtime, source generator and C# analyzer.
 
 ```shell
 dotnet add package Morphant
