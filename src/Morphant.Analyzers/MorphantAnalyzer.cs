@@ -156,9 +156,8 @@ public sealed class MorphantAnalyzer : DiagnosticAnalyzer
                 if (operation is IInvocationOperation { TargetMethod: { Name: "Map" } target } &&
                     Same(target.ContainingType, builder))
                 {
-                    var declaration = context.Operation.Syntax.FirstAncestorOrSelf<ClassDeclarationSyntax>();
-                    context.ReportDiagnostic(Diagnostic.Create(MissingAttribute,
-                        declaration?.Identifier.GetLocation() ?? method.Locations[0], type.Name));
+                    // The editor only returns local diagnostics within the analyzed method.
+                    context.ReportDiagnostic(Diagnostic.Create(MissingAttribute, method.Locations[0], type.Name));
                     return;
                 }
             }

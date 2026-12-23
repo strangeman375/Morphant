@@ -57,7 +57,7 @@ internal sealed class MapperAttributeTests
             Assert.That(errors.Select(d => d.Id), Is.EqualTo(new[] { "MORPH0073", "MORPH0073", "MORPH0073" }));
             Assert.That(errors.All(d => d.Location.SourceTree == tree), Is.True);
             Assert.That(errors.Select(d => tree.GetText().ToString(d.Location.SourceSpan)),
-                Is.EqualTo(new[] { "Missing", "Inherited", "Own" }));
+                Is.EqualTo(new[] { "Missing", "Inherited", "Configure" }));
         }
     }
 
@@ -107,18 +107,18 @@ internal sealed class MapperAttributeTests
             {
                 protected override void Configure(MapperBuilder b) => b.Map<S, D>();
             }
-            public class {|MORPH0073:Local|} : Shared
+            public class Local : Shared
             {
-                protected override void Configure(MapperBuilder b)
+                protected override void {|MORPH0073:Configure|}(MapperBuilder b)
                 {
                     base.Configure(b);
                     b.Map<S, D>().Members(s => new() { Id = s.Id });
                     b.Map<D, S>();
                 }
             }
-            public class {|MORPH0073:Short|} : Double
+            public class Short : Double
             {
-                protected override void Configure(MapperBuilder b) => b.Map<D, S>();
+                protected override void {|MORPH0073:Configure|}(MapperBuilder b) => b.Map<D, S>();
             }
             public class Unrelated : Root
             {
@@ -134,9 +134,9 @@ internal sealed class MapperAttributeTests
             #pragma warning disable CS1591
             using Morphant;
             public class Child : LibraryMapper<int> { }
-            public class {|MORPH0073:Own|} : Child
+            public class Own : Child
             {
-                protected override void Configure(MapperBuilder b) => b.Map<int, string>();
+                protected override void {|MORPH0073:Configure|}(MapperBuilder b) => b.Map<int, string>();
             }
             """, GeneratorTestDriver.CompileReference("Library", """
                 using Morphant;
