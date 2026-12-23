@@ -49,7 +49,12 @@ internal sealed class IgnoredUpdateTests
                     {|MORPH0075:mapper.Map(1, (Id: 1, Count: 3))|};
                     {|MORPH0075:mapper.Map<int, U>(1, default)|};
                     {|MORPH0075:mapper.Map<int, U>(1, default(U))|};
+                    {|MORPH0075:mapper.Map(1, (U)default!)|};
+                    {|MORPH0075:mapper.Map<int, object>(1, default(int?))|};
+                    {|MORPH0075:mapper.Map<int, object>(1, (int?)null)|};
                     mapper.Map<int, object>(1, default(int));
+                    mapper.Map<int, object>(1, (int?)0);
+                    mapper.Map<int, object>(1, default(U));
                     mapper.Map(1, unknown);
                     new Other().Update(1, 2);
                     new Other().Map(1, 2);

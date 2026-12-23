@@ -45,13 +45,15 @@ internal sealed class RuntimeUsage(IAssemblySymbol runtime)
 
     private static bool IsNullOrDefault(IOperation value)
     {
-        // Roslyn wraps a target-typed default in a conversion for unconstrained T.
-        return value.ConstantValue is { HasValue: true, Value: null } ||
-            value is IDefaultValueOperation ||
-            value is IConversionOperation
-            {
-                IsImplicit: true, OperatorMethod: null, Operand: IDefaultValueOperation operand
-            } && Same(operand.Type, value.Type);
+        // Both default and (T)default can have conversion nodes. Boxing an empty
+        // nullable also produces null, whereas boxing default(int) produces an object.
+        while (value is IConversionOperation { OperatorMethod: null } conversion &&
+               (Same(conversion.Operand.Type, conversion.Type) ||
+                (conversion.Type?.IsReferenceType == true && conversion.Operand.Type is INamedTypeSymbol
+                    { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T })))
+            value = conversion.Operand;
+
+        return value.ConstantValue is { HasValue: true, Value: null } || value is IDefaultValueOperation;
     }
 
     private static IOperation? DiscardedExpression(IInvocationOperation call)
