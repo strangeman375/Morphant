@@ -258,7 +258,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp11.Scenarios.MemberDiagnosti
                 Missing = 29
             };
 
-            ExpectConfiguration(() => _ = typed.Update(
+            ExpectConfiguration(() => typed.Update(
                 new Source { UseInvalid = true },
                 previous,
                 context));
@@ -280,7 +280,7 @@ namespace Morphant.Generator.IntegrationTests.CSharp11.Scenarios.MemberDiagnosti
             var typed = (ITypeMapper<Source, RequiredDestination>)mapper;
 
             ExpectConfiguration(() => typed.Create(new Source(), context));
-            ExpectConfiguration(() => typed.Update(
+            ExpectConfiguration(() => _ = typed.Update(
                 new Source(),
                 null,
                 context));
