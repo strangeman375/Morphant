@@ -84,9 +84,6 @@ internal sealed class RuntimeUsage(IAssemblySymbol runtime)
                 !context.Compilation.ClassifyCommonConversion(implemented, target).IsIdentity)
                 continue;
 
-            if (!IsGeneratedImplementation(mapper, implemented))
-                return;
-
             for (var index = 0; index < 2; index++)
             {
                 if (Tuple(implemented.TypeArguments[index]) is not { } expected)
@@ -117,6 +114,11 @@ internal sealed class RuntimeUsage(IAssemblySymbol runtime)
                     location = value.Syntax;
                 }
 
+                // A subclass can reimplement just one operation. An interface conversion
+                // exposes both, but a direct call must dispatch to the generated member.
+                if (!IsGeneratedImplementation(mapper, implemented, call?.TargetMethod.Name))
+                    return;
+
                 context.ReportDiagnostic(Diagnostic.Create(MorphantAnalyzer.TupleOrder,
                     location.GetLocation(), name, supplied, expected));
             }
@@ -135,14 +137,23 @@ internal sealed class RuntimeUsage(IAssemblySymbol runtime)
             Same(call.TargetMethod.ContainingType.OriginalDefinition, _contract) ? call : null;
     }
 
-    private static bool IsGeneratedImplementation(INamedTypeSymbol mapper, INamedTypeSymbol contract)
+    private static bool IsGeneratedImplementation(
+        INamedTypeSymbol mapper, INamedTypeSymbol contract, string? operation)
     {
-        var create = contract.GetMembers("Create").OfType<IMethodSymbol>().FirstOrDefault();
-        return create is not null && mapper.FindImplementationForInterfaceMember(create) is { } implementation &&
-            implementation.DeclaringSyntaxReferences.Any(static reference =>
-                Path.GetFileName(reference.SyntaxTree.FilePath) is { } file &&
-                file.StartsWith("Morphant.Generated.TypeMapper.", StringComparison.Ordinal) &&
-                file.EndsWith(".g.cs", StringComparison.Ordinal));
+        foreach (var member in contract.GetMembers())
+        {
+            if (operation is not null && member.Name != operation)
+                continue;
+
+            if (mapper.FindImplementationForInterfaceMember(member) is { } implementation &&
+                implementation.DeclaringSyntaxReferences.Any(static reference =>
+                    Path.GetFileName(reference.SyntaxTree.FilePath) is { } file &&
+                    file.StartsWith("Morphant.Generated.TypeMapper.", StringComparison.Ordinal) &&
+                    file.EndsWith(".g.cs", StringComparison.Ordinal)))
+                return true;
+        }
+
+        return false;
     }
 
     private static INamedTypeSymbol? Tuple(ITypeSymbol? type)

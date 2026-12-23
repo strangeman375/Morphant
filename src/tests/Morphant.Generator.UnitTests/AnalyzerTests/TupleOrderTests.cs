@@ -44,6 +44,42 @@ internal sealed class TupleOrderTests
             """);
 
     [Test]
+    public Task Direct_calls_check_the_selected_implementation_when_only_one_operation_is_generated() =>
+        AnalyzerTest.Verify("""
+            #nullable enable
+            #pragma warning disable CS1591
+            using Morphant;
+            using Morphant.Context;
+            [MorphantMapper]
+            public partial class Inventory : TypeMapper
+            {
+                protected override void Configure(MapperBuilder b) =>
+                    b.Map<(int Id, int Count), int>().Convert(s => s.Id);
+            }
+            public class CustomUpdate : Inventory, ITypeMapper<(int Id, int Count), int>
+            {
+                public int Update((int Id, int Count) source, int destination, MappingContext context) => source.Count;
+            }
+            public class CustomCreate : Inventory, ITypeMapper<(int Id, int Count), int>
+            {
+                public int Create((int Id, int Count) source, MappingContext context) => source.Count;
+            }
+            public class Consumer
+            {
+                public void Map(CustomUpdate update, CustomCreate create)
+                {
+                    var reversed = (Count: 5, Id: 1);
+                    _ = update.Update(reversed, 0);
+                    _ = update.Create({|MORPH0076:reversed|});
+                    _ = create.Create(reversed);
+                    _ = create.Update({|MORPH0076:reversed|}, 0);
+                    ITypeMapper<(int Count, int Id), int> a = {|MORPH0076:update|};
+                    ITypeMapper<(int Count, int Id), int> b = {|MORPH0076:create|};
+                }
+            }
+            """);
+
+    [Test]
     public Task Generic_mapper_and_partially_named_destination_use_the_closed_interface() =>
         AnalyzerTest.Verify("""
             #nullable enable
