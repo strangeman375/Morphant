@@ -1,73 +1,62 @@
 # Configuration API
 
-Start with [`Map`](map.md). A bare mapping uses conventions; add a method only
-when the mapping needs an explicit rule. This reference covers configuration
-inside `TypeMapper.Configure`. For application-side `IMapper.Map`, see
-[Create and Update](../create-and-update.md).
+Start with [`builder.Map<TSource, TDestination>()`](map.md) in
+`TypeMapper.Configure`. It uses [conventions](../conventions.md) by default.
+To call a mapping from your application, see [Create and Update](../create-and-update.md).
 
 ## Choose a method
 
-| Method | Available when | Use it for |
+| Task | Method |
+|---|---|
+| Rename, compute or skip a destination member | [`Members`](members.md) |
+| Use a nested source object's members in conventions | [`IncludeMembers`](include-members.md) |
+| Share rules and settings with a base mapping | [`IncludeBase`](include-base.md) |
+| Select a mapping for a derived source type | [`ForDerived`](for-derived.md) |
+| Write the entire mapping in C# | [`Convert`](convert.md) |
+
+To override [constructor selection](../settings/constructor-selection.md),
+pick one destination method. These methods run after null handling.
+
+| When it runs | Constructor expression | Factory or other C# code |
 |---|---|---|
-| [`Map`](map.md) | The source and destination form a valid mapping pair | Register the pair and use conventions |
-| [`Construct`](construct.md) | The destination has a supported constructor or is a tuple | Supply constructor arguments when no destination exists |
-| [`Resolve`](resolve.md) | The destination has a supported constructor or is a tuple | Choose reuse or construction for both Create and Update |
-| [`ConstructUsing`](construct-using.md) | Any valid mapping pair | Create through a factory or ordinary C# callback |
-| [`ResolveUsing`](resolve-using.md) | Any valid mapping pair | Choose reuse or replacement in ordinary C# |
-| [`Members`](members.md) | The destination has at least one supported member | Configure selected destination members |
-| [`Convert`](convert.md) | Any valid mapping pair | Own the complete mapping algorithm |
-| [`IncludeMembers`](include-members.md) | The source supports path selection and the destination has constructor or member conventions | Add selected nested source objects to convention lookup |
-| [`IncludeBase`](include-base.md) | A compatible mapping is available | Reuse settings and declarative rules |
-| [`ForDerived`](for-derived.md) | The source and destination are assignable to the base pair | Route an explicit runtime source branch |
+| Only when no destination is available | [`Construct`](construct.md) | [`ConstructUsing`](construct-using.md) |
+| Every Create and Update, to choose reuse or replacement | [`Resolve`](resolve.md) | [`ResolveUsing`](resolve-using.md) |
 
-If `Construct` or `Resolve` is absent, use a `Using` method or `Convert`.
-If `Members` is absent, the destination has no member Morphant can assign or
-update through declarative configuration.
-
-For BCL tuples, `Construct` and `Members` configure tuple elements directly.
-See [Tuple mapping](../tuple-mapping.md).
+`Construct` and `Resolve` need a supported constructor or a
+[tuple](../tuple-mapping.md). Factories and `Convert` work with any valid pair,
+including interface or abstract destinations. If `Members` is missing, the
+destination has no supported member to assign or update.
 
 ## Combine methods
 
-Choose at most one destination method: `Construct`, `Resolve`,
-`ConstructUsing`, or `ResolveUsing`. `Members` can follow any of them.
-`Convert` replaces destination and member rules and cannot be combined with
-`Members` or `IncludeMembers`.
+Chain methods on `Map`. You can combine `Members` with any one destination
+method. `Convert` handles the entire mapping and excludes all four destination
+methods, `Members` and `IncludeMembers`.
 
 ## Callback forms
 
-All configuration methods return their builder for fluent chaining.
+- `Construct`, `Resolve` and `Members` require [inline lambdas](../declarative-mapping.md#lambda-rules).
+  See [declarative expressions](declarative-expressions.md) for the helpers
+  available in each lambda.
+- `ConstructUsing`, `ResolveUsing` and `Convert` also accept method groups
+  and compatible delegates.
 
-`Construct`, `Resolve`, and `Members` require inline lambdas.
-`ConstructUsing`, `ResolveUsing`, and `Convert` also accept method groups and
-compatible delegates. Callbacks may reference constants and accessible mapper
-or static members, but not non-constant locals or local functions declared
-inside `Configure`.
-
-Inside declarative callbacks, use [`Auto`, `Ignore`, `Value`, `ByConvention`,
-`Map`, `Create`, and `Update`](declarative-expressions.md).
+Callbacks can use constants and accessible mapper or static members.
+They cannot capture non-constant locals or local functions from `Configure`.
 
 ## Callback inputs
 
 | Input | Meaning |
 |---|---|
-| `source` | Non-null source after null handling. In `Convert`, the original source, including `null`. |
-| `previous` | An `Option` containing the supplied non-null destination value. `None` for Create or `Update(source, null)`. |
-| `result` | The non-null destination selected for this operation. Available in `Members`; [read it after construction](members.md#reading-result). |
-| `context` | In `Construct`, `Resolve`, and `Members`, only `Operation` is available. In runtime callbacks, `MappingContext` also exposes `Mapper` for nested calls. |
-
-`Operation` is determined by the call, not by destination availability:
-`Update(source, null)` remains Update. See [Create and Update](../create-and-update.md).
+| `source` | Non-null after null handling. `Convert` receives the original source, including `null`. |
+| `previous` | An `Option` containing the supplied destination. `None` for Create and for `Update(source, null)`. |
+| `result` | The selected non-null destination. Only [`Members`](members.md#reading-result) can read it, after construction. |
+| `context` | `Operation` identifies Create or Update. Only factories and `Convert` also get [`Mapper` for nested calls](../runtime-dispatch.md#mapping-context). |
 
 ## Settings
 
-Configuration methods also control
-[`MappingMode`](../settings/mapping-mode.md),
-[null handling](../settings/null-handling.md),
-[`MemberSelection`](../settings/member-selection.md),
-[`Flattening`](../settings/flattening.md),
-[`ConstructorSelection`](../settings/constructor-selection.md), and
-[`UnmappedMemberValidation`](../settings/unmapped-member-validation.md).
-Runtime polymorphism additionally uses
-[`UnknownDerivedTypeHandling`](../settings/unknown-derived-type-handling.md).
-See the [settings overview](../settings/README.md) for defaults and precedence.
+See [settings and defaults](../settings/README.md) for available options,
+[precedence](../settings/README.md#precedence) and
+[which settings apply](../settings/README.md#applicability).
+
+[All guides and reference pages](../README.md)

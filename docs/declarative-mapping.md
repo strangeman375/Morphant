@@ -1,70 +1,21 @@
 # Declarative mapping
 
-A bare mapping uses [automatic conventions](conventions.md):
+Start with [conventions](conventions.md). Add rules only where the models
+differ.
 
 ```csharp
 builder.Map<Customer, CustomerDto>();
 ```
 
-When conventions are not enough, use [`Construct`](api/construct.md) or
-[`Resolve`](api/resolve.md) to choose the destination and
-[`Members`](api/members.md) to configure its members. See
-[Choose a configuration method](api/README.md) for availability and overloads.
-
-`Configure` is analyzed at compile time. Keep mapper settings and `Map`
-registrations in an unconditional sequence, and keep each mapping on the
-fluent chain returned by `Map`; do not store or pass either builder.
-Calling [configuration methods outside the override](diagnostics/MORPH0074.md)
-causes a compile-time error. Helpers can compute ordinary C# values.
-
-## Choose the destination
-
-Null handling runs before these destination rules. Choose at most one:
-
-| Method | When it applies | Use it for |
-|---|---|---|
-| [`Construct`](api/construct.md) | No destination is available | Explicit constructor arguments |
-| [`Resolve`](api/resolve.md) | Every Create and Update | Choosing reuse or replacement |
-| [`ConstructUsing`](api/construct-using.md) | No destination is available | A factory or another custom creation method |
-| [`ResolveUsing`](api/resolve-using.md) | Every Create and Update | Custom reuse or replacement logic |
-
-`Construct` and `Resolve` are available when the destination has a supported
-constructor. Their inline lambdas describe construction:
-
-```csharp
-builder.Map<OrderDto, Order>()
-    .Construct(source => new(source.Id));
-```
-
-`Resolve` can use the existing destination:
-
-```csharp
-builder.Map<SnapshotDto, Snapshot>()
-    .Resolve((source, previous) =>
-    {
-        if (previous.HasValue && previous.Value.Id == source.Id)
-            return previous.Value;
-        return new(source.Id);
-    });
-```
-
-`ConstructUsing` and `ResolveUsing` are ordinary synchronous C# callbacks.
-Use them for factories, caches, interfaces, abstract destinations or other
-ready-made results:
-
-```csharp
-builder.Map<OrderDto, IOrder>()
-    .ConstructUsing(source =>
-        orderFactory.Create(source.Id));
-```
-
-Their context-aware overloads receive `MappingContext`, whose `Mapper` can
-invoke another registered mapping.
-
-If `ConstructUsing` or `ResolveUsing` returns `null`, that is the final mapping
-result. `Members` is skipped, and null handling is not applied again.
+Morphant reads `Configure` at compile time. It never calls it at runtime.
+Keep settings and `Map` calls in an unconditional sequence
+[inside the override](diagnostics/MORPH0074.md). Chain each pair's rules
+directly on `Map`. Do not store or pass either builder.
 
 ## Map destination members
+
+Use [`Members`](api/members.md) to rename a property, request a match by
+convention or skip a member.
 
 ```csharp
 builder.Map<OrderDto, Order>()
@@ -76,37 +27,50 @@ builder.Map<OrderDto, Order>()
     });
 ```
 
-A member value can supply a [matching automatic constructor argument](api/members.md#constructor-parameters).
+- `DisplayName` takes the value of `Name`.
+- `Auto()` looks up `Revision` by convention, even with
+  explicit member selection.
+- `Ignore()` skips `LegacyCode` and its [implicit constructor argument](api/members.md#constructor-parameters).
+  An explicit `Auto()` on the parameter still requires a value.
 
-| Rule | Meaning |
-|---|---|
-| Ordinary expression | Use that value |
-| [`Auto()`](api/declarative-expressions.md) | Apply exact-name convention to this member |
-| [`Ignore()`](api/declarative-expressions.md) | Skip the member and its implicit argument. An explicit parameter `Auto()` still requires a value |
-| [`Map(...)`](api/declarative-expressions.md) | Run an explicit nested mapping |
-| [`Value<T>(value)`](api/declarative-expressions.md) | Pin the exact receiving type |
+Other members follow [`MemberSelection`](settings/member-selection.md).
+Use [`Map`](nested-mapping.md) to call another mapping or
+[`Value<T>`](api/declarative-expressions.md#exact-value-types) to specify
+an expression's target type.
 
-Members not mentioned in `Members` follow the configured
-[`MemberSelection`](settings/member-selection.md).
+## Choose the destination
+
+After [null handling](settings/null-handling.md), Morphant normally reuses a
+supplied destination or [selects a constructor](settings/constructor-selection.md).
+Use [`Construct`](api/construct.md) to supply arguments for a new destination.
+
+```csharp
+builder.Map<OrderDto, Order>()
+    .Construct(source => new(source.Id));
+```
 
 ## Existing destinations
 
-In `Resolve` and the overloads of `Members` that receive `previous`, the
-`Option` indicates whether a non-null destination value was supplied:
+Use [`Resolve`](api/resolve.md) when you also need to decide whether to reuse
+an object. This mapping reuses a snapshot only if the IDs match.
 
 ```csharp
-if (previous.TryGetValue(out var destination))
-{
-    // An existing destination is available.
-}
+builder.Map<SnapshotDto, Snapshot>()
+    .Resolve((source, previous) =>
+    {
+        if (previous.HasValue && previous.Value.Id == source.Id)
+            return previous.Value;
+        return new(source.Id);
+    });
 ```
 
-`None` can mean Create or an Update whose destination is `null` and handled by
-creating a replacement. Use the context overload and check
-`context.Operation` when that distinction matters.
+`previous` is an `Option` in both `Resolve` and `Members`. It is empty on
+Create and when Update receives a null destination. Check `context.Operation`
+to distinguish them. Always keep the [returned value](create-and-update.md).
 
-An Update can reuse the supplied instance or select a replacement. The caller
-must always use the returned result.
+For a factory, cache or interface, [choose a factory method](api/README.md#choose-a-method).
+A [null factory result](api/construct-using.md#factory-result) ends the mapping
+and skips `Members`.
 
 ## Lambda rules
 
@@ -132,11 +96,5 @@ call runs separately. Use a local to share a value. See
 [constructor and member composition](api/members.md#constructor-parameters)
 for automatic arguments and evaluation order.
 
-If only destination selection needs custom logic, use `ConstructUsing` or
-`ResolveUsing` and keep `Members` for the remaining rules. Use
-[`Convert`](api/convert.md) for a complete algorithm, such as updating a
-collection by matching keys in a loop or handling errors across the mapping.
-
-See [Nested mapping](nested-mapping.md) for `Map`, `Create` and `Update` rules,
-and [Constructor selection](settings/constructor-selection.md) for convention
-construction.
+For a complete algorithm, such as updating a collection by key in a loop,
+use [`Convert`](api/convert.md).

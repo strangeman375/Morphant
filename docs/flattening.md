@@ -1,17 +1,18 @@
 # Flatten nested source members
 
 Auto flattening maps a destination name to a nested source path by joining
-property and field names:
+property and field names.
 
 ```csharp
 // CustomerAddressCity <- source.Customer.Address.City
 builder.Map<Order, OrderDto>();
 ```
 
-It is enabled by default for convention-based constructor parameters and
-destination members. Paths can have any depth, but every segment must be a
-readable instance property or field. Destination-member matching is exact;
-constructor parameters keep their usual exact-then-case-insensitive lookup.
+[Flattening](settings/flattening.md) is on by default for constructor parameters
+and destination members. Paths can have any depth. Each segment must be a
+readable instance property or field. Member names must match exactly.
+For parameters, Morphant looks for an exact match first, then a unique
+case-insensitive match.
 Morphant does not remove underscores, normalize words, call methods or start a
 nested mapping.
 
@@ -25,7 +26,7 @@ can be assigned to the target without conversion or nullability warnings.
 
 If several compatible paths have the same joined name, Morphant reports
 [`MORPH0051`](diagnostics/MORPH0051.md) instead of choosing by declaration
-order. Select the intended path explicitly:
+order. Select the intended path explicitly.
 
 ```csharp
 .Members(source => new()
@@ -40,13 +41,13 @@ member. Constructor conventions still use flattening.
 
 ## Nullable paths
 
-If any intermediate object can be `null`, the flattened value is nullable.
-Thus `int` can map to `int?`, but not to `int`; a missing object produces
-`null`, never `0` or another fabricated value. The same rule applies to
+If an intermediate object can be `null`, the flattened value is nullable.
+For example, an `int` at the end of that path needs a nullable target such
+as `int?`. A missing object produces `null`. The same rule applies to
 reference types and constructor arguments.
 
 Use an explicit expression when your application has a stronger invariant or
 needs a fallback value.
 
-Morphant does not perform the reverse operation: a flat source member does not
-cause nested destination objects to be created.
+Flattening works in one direction. For a nested destination, configure
+[the child mapping](nested-mapping.md) explicitly.

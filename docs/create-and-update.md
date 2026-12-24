@@ -1,15 +1,16 @@
 # Create and Update
 
-Every mapping has two operations:
+The arguments to `IMapper.Map` determine the operation. Both are enabled
+by default. [`MappingMode`](settings/mapping-mode.md) can restrict a mapping
+to one operation.
 
 | Call | Operation |
 |---|---|
 | `mapper.Map<TSource, TDestination>(source)` | Create |
-| `mapper.Map(source, destination)` | Update |
+| `mapper.Map(source, destination)` | Update, even when `destination` is null |
 
-Create produces a destination without an existing value. Update receives a
-destination, but may reuse it or return a replacement. Always keep the returned
-value.
+**Keep the returned value.** Update may reuse the destination or replace it,
+even for reference types.
 
 ```csharp
 destination = mapper.Map(source, destination);
@@ -17,65 +18,39 @@ destination = mapper.Map(source, destination);
 
 [`MORPH0075`](diagnostics/MORPH0075.md) warns about discarded Update
 results for value types and calls with a null or default destination.
-Keep the result for reference types too, since Update can replace an object.
 
 ## Choosing the destination
 
-- [`Construct`](api/construct.md) and
-  [`ConstructUsing`](api/construct-using.md) run when no destination is
-  available.
-- After null handling, [`Resolve`](api/resolve.md) and
-  [`ResolveUsing`](api/resolve-using.md) choose the result for every Create
-  and Update.
-- Without an explicit rule, Morphant uses constructor conventions when
-  possible.
-
-`Resolve` can inspect `previous` to decide whether to
-reuse the existing destination:
-
-```csharp
-.Resolve((source, previous) =>
-{
-    if (previous.TryGetValue(out var destination) && destination.Id == source.Id)
-        return destination;
-    return new(source.Id);
-});
-```
+By default, Morphant reuses an existing destination or
+[selects a constructor](settings/constructor-selection.md).
+Use [`Resolve`](api/resolve.md) to choose when to reuse an object, for example
+when its ID matches. For custom creation, [choose a factory](api/README.md#choose-a-method).
 
 ## Applying member rules
 
-Create can assign constructor arguments, `init` properties, settable
-properties and mutable fields. During Update, a replacement constructed by
-`Resolve` also receives applicable creation-only rules. Reusing an existing
-destination applies only post-construction rules, so its creation-only
-members keep their values. Reusing a fully immutable destination leaves it
-unchanged. To return a replacement on Update, use `Resolve` or `ResolveUsing`.
+| Destination | What Morphant can assign |
+|---|---|
+| Newly constructed by convention, `Construct` or `Resolve` | Constructor arguments, `init` and settable properties, mutable fields |
+| Reused or returned by a [factory](api/construct-using.md#factory-result) | Settable properties and mutable fields |
 
-[`Members`](api/members.md) may use `previous` to read the supplied
-destination and `result` to read the destination selected for the current
-operation.
+A reused immutable object stays unchanged. Use `Resolve` or
+[`ResolveUsing`](api/resolve-using.md) to return a replacement on Update.
+For tuple destinations, see [Tuple Update](tuple-mapping.md#update).
 
-For differences between mutable value tuples and read-only `System.Tuple`,
-see [Tuple Update](tuple-mapping.md#update).
+In [`Members`](api/members.md), `previous` refers to the original destination.
+`result` refers to the one selected for this operation.
 
 ## Null values
 
-With a null source, Create returns the default value of the destination type
-and Update returns the supplied destination. Change this behavior with
-[`NullSourceHandling`](settings/null-handling.md).
+By default, a null source makes Create return `default(TDestination)` and
+Update return the supplied destination. [`NullSourceHandling`](settings/null-handling.md)
+runs first.
 
-When the source is available, `NullDestinationHandling.Create` treats a null
-Update destination as unavailable and uses the creation rules. The operation
-exposed by `MappingContext.Operation` remains Update.
-
-[`MappingMode`](settings/mapping-mode.md) controls whether Create and Update
-may be called.
+With a non-null source and a null Update destination, the default
+[`NullDestinationHandling.Create`](settings/null-handling.md#null-update-destination)
+uses the creation rules. `MappingContext.Operation` remains Update.
 
 ## Manual mappings
 
-[`Convert`](api/convert.md) receives the source, optional previous destination
-and mapping context, then returns the final result. Constructor, member and
-null-handling rules are not applied around it.
-
-See [Choose a configuration method](api/README.md) for the complete decision
-table and overload reference.
+[`Convert`](api/convert.md) handles nulls, construction and member assignments
+itself and returns the final result.
