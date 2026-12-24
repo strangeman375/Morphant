@@ -16,24 +16,26 @@ object into the same constructor and member conventions.
 
 ## Members
 
-A destination property or field is mapped when:
+For a direct match, Morphant maps a property or field when all three
+conditions hold.
 
-- the source has one readable instance property or field with the exact,
-  case-sensitive name;
-- the destination member can be assigned during the current operation;
+- The source has one readable instance property or field with the exact,
+  case-sensitive name.
+- The destination member can be assigned during the current operation.
 - C# provides an implicit conversion without a compiler warning.
 
-If a matching source member cannot be used, [`MORPH0067`](diagnostics/MORPH0067.md)
-explains why. This includes a name that differs only in case. A missing
-source name by itself is silent unless you enable
-[destination validation](settings/unmapped-member-validation.md).
+If a case difference or incompatible conversion leaves a member unmapped,
+[`MORPH0067`](diagnostics/MORPH0067.md) explains why. A missing source name
+alone is silent. With [destination validation](settings/unmapped-member-validation.md),
+[`MORPH0048`](diagnostics/MORPH0048.md) covers both cases instead.
 
 Inherited members are included. Static members, indexers and inaccessible
 members are ignored.
 
-Create can initialize `init` properties, required members and mutable fields.
-Update changes settable properties and mutable fields; creation-only members
-keep their existing values.
+When constructing a destination, Morphant can initialize `init` properties,
+required members and mutable fields. When [Update reuses an existing
+destination](create-and-update.md#applying-member-rules), only settable
+properties and mutable fields can receive new values by convention.
 
 Use [`MemberSelection.Explicit`](settings/member-selection.md) to disable
 automatic member mapping. `Auto()` enables the convention for one explicitly
@@ -41,7 +43,7 @@ listed member.
 
 ## Constructors
 
-Create selects a constructor according to
+Automatic construction follows
 [`ConstructorSelection`](settings/constructor-selection.md). Constructor
 parameters are matched to readable source members by exact name first, then by
 a unique case-insensitive name. Nested paths participate through auto
