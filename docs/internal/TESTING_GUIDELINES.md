@@ -149,6 +149,12 @@ To select checks for a change and report their results, see
 | Mapping, generation or diagnostic behavior | Run affected unit tests and applicable MSBuild runtime scenarios. Run the full Release build and both test projects for broad behavioral changes or shared build/test-infrastructure changes. |
 | Packaging or MSBuild integration | Run affected ordinary consumer and package tests, including the minimum-SDK checks when that compatibility is affected. |
 
+- For a patch release, set `PackageValidationBaselineVersion` in
+  [Morphant.csproj](../../src/Morphant/Morphant.csproj) to the previous
+  published version in the same minor line. For example, compare `0.6.1`
+  with `0.6.0`. The first release of a new `0.x` minor line has no baseline.
+  [MORPH0063](../diagnostics/MORPH0063.md) cannot detect binary breaks
+  between patches that share the same assembly version.
 - Before a release, run the full Release build and both test projects, then
   inspect the final NuGet artifacts.
 
