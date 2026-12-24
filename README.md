@@ -14,9 +14,10 @@ Write rules for the differences between your models. Catch [configuration errors
 at build time and review the [generated code](https://github.com/strangeman375/Morphant/blob/main/docs/generated-code.md)
 in your IDE or as a Git diff.
 
-**[Quick start](https://github.com/strangeman375/Morphant/blob/main/docs/quick-start.md)** (runnable console app)
+[Quick start](https://github.com/strangeman375/Morphant/blob/main/docs/quick-start.md)
+· **[Documentation](https://github.com/strangeman375/Morphant/blob/main/docs/README.md)**
+· [API reference](https://github.com/strangeman375/Morphant/blob/main/docs/api/README.md)
 · [Recipes](https://github.com/strangeman375/Morphant/blob/main/docs/recipes.md)
-· [Documentation](https://github.com/strangeman375/Morphant/blob/main/docs/README.md)
 
 ## Install
 
