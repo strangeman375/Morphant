@@ -8,207 +8,158 @@ See [current limitations](docs/limitations.md) for features not yet included.
 
 ## [Unreleased]
 
-### Added
-
-- [`MORPH0076`](docs/diagnostics/MORPH0076.md) warns about reordered tuple
-  elements in direct calls and conversions involving a local generated mapper.
-- [`MORPH0075`](docs/diagnostics/MORPH0075.md) warns when an Update call
-  discards its result for a value type or a null or default destination.
-- [`MORPH0072`](docs/diagnostics/MORPH0072.md) warns when an adaptive
-  nested call can reuse a prepared object and lose its construction inputs.
-- [`MORPH0071`](docs/diagnostics/MORPH0071.md) warns when a nested call
-  can assign null to a non-nullable reference under its null-source policy.
-- [`MORPH0068`](docs/diagnostics/MORPH0068.md) warns when a local mapping
-  hides configuration for the same pair from a connected base.
-- [`MORPH0067`](docs/diagnostics/MORPH0067.md) warns when an implicit member
-  convention skips a matching name because of case, conversion or nullability.
-  Use an explicit rule or `Ignore()` to acknowledge the omission.
-- Report `MORPH0063` when a compiled library reference records a dependency
-  on an incompatible Morphant version. See
-  [Version compatibility](docs/compatibility.md).
-- Report `MORPH0064` when open mappings can supply ambiguous configuration
-  methods, and `MORPH0065` when a friend assembly already exposes them for the
-  same mapping.
-
-### Changed
-
-- [`MORPH0074`](docs/diagnostics/MORPH0074.md) rejects configuration calls,
-  method references and conversions to member or constructor rules outside
-  `Configure`. Move the rule into the override and keep helper methods
-  responsible for computing ordinary values.
-- [`MORPH0073`](docs/diagnostics/MORPH0073.md) requires `[MorphantMapper]`
-  on concrete mappers, including subclasses that declare their own mappings.
-  Mark these classes `partial` and add the attribute, or make configuration
-  templates abstract. Subclasses that only inherit implementations are exempt.
-- [Nested mappings](docs/nested-mapping.md) warn for a connected abstract
-  template without an implementation (`MORPH0069`). Calls to a disabled
-  operation of a known mapping now produce `MORPH0070`. Enable the operation
-  or choose `Create` or `Update` explicitly.
-- Remove explicit `NullDestinationHandling` on Create-only mappings and
-  `ConstructorSelection` where no constructor can be selected automatically.
-  [`MORPH0023`](docs/diagnostics/MORPH0023.md) also covers settings on an
-  inherited `Convert`. A `ByConvention()` call only counts if an enabled
-  operation can reach it. Shared defaults remain valid.
-- Keep only one call per [setting](docs/settings/README.md) on a mapper or
-  mapping. Repeated calls now produce `MORPH0066`. To migrate, keep the last
-  value or remove the calls to inherit a default.
-- [`MORPH0035`](docs/diagnostics/MORPH0035.md) explains when `ForDerived`
-  still needs a base mapping and how to handle that case.
-- [Declarative lambdas](docs/declarative-mapping.md#lambda-rules) reject
-  `ref source` and other mutations in value rules consistently. Pass the
-  source by value or use `Convert` if the algorithm needs mutation.
-- [Null source handling](docs/settings/null-handling.md) now defaults to
-  `ReturnDestination`. Update preserves the supplied destination, including
-  an existing child passed to a nested Update. Create still returns the
-  destination type's default value.
-- [`Ignore()` in `Members`](docs/api/members.md#constructor-parameters)
-  skips the matching implicit constructor argument, including unmodified
-  arguments of `ByConvention()`. An explicit parameter `Auto()` still
-  requests a value. Ignored implicit tuple elements receive their default
-  values on creation.
-- With [destination validation](docs/settings/unmapped-member-validation.md)
-  enabled, ignoring a constructor parameter covers a matching member only
-  when it cannot be ignored independently in `Members`. Validation counts
-  reachable member rules, nested updates and replacements selected by
-  `Resolve`. It remains opt-in.
-- Nested calls from the DSL and `context.Mapper` use the executing mapper's
-  exact pairs, including inherited implementations. Only external nested pairs
-  require a DI registration. See [runtime lookup](docs/runtime-dispatch.md).
-- `ITypeMapper<TSource, TDestination>` is now invariant in `TSource`.
-  An inherited mapping keeps its implementation when a derived mapper adds a
-  mapping for a broader source type.
-- Derive mappers from the non-generic `TypeMapper`. All mappers in an assembly
-  share the configuration methods of each mapping pair, so their registrations
-  must agree on tuple element names, nested nullable annotations and `dynamic`
-  ([`MORPH0056`](docs/diagnostics/MORPH0056.md)).
-- `Map<Source, Destination>` and `Map<Source?, Destination?>` now produce the
-  same mapping. The mapper implements `ITypeMapper<Source, Destination>`, and
-  `Convert`, `ConstructUsing` and `ResolveUsing` may return null; see
-  [result nullability](docs/settings/null-handling.md#result-nullability).
-- `IncludeMembers` is a generated configuration method in the `Morphant`
-  namespace, offered only for pairs where it can affect conventions. Its
-  selector receives the same source as `Members`, including for
-  `Map<Source?, Destination>()` and nullable structs.
-- A nested mapper and its containing types can be `private` or `protected`,
-  and a generic mapper's type parameters no longer need to occur in each
-  mapping pair.
-
-### Removed
-
-- `Morphant.RuntimeSupport.MappingHelpers`. Rebuild libraries containing
-  generated mappers when upgrading from 0.5.
-- `TypeMapper<TMapper>`, `MappingBuilder<TMapper, TSource, TDestination>`,
-  `IMappingBuilder<TMapper, TSource, TDestination>` and `IMapperDeclaration`.
-- Diagnostics `MORPH0058`, `MORPH0059` and `MORPH0060`; see
-  [removed diagnostics](docs/diagnostics.md#removed-diagnostics).
-
-### Fixed
-
-- Conditional registrations now report [`MORPH0017`](docs/diagnostics/MORPH0017.md)
-  even when followed by generated configuration methods. Empty `IncludeMembers`
-  selectors and discards of unrelated nested paths are diagnosed.
-- Declarative mappings support `out` arguments targeting a local or a discard.
-  Conditions and member validation account for reassigned locals.
-  [MORPH0042](docs/diagnostics/MORPH0042.md) flags constructor arguments
-  that would reverse a read and an `out` write to the same local in separate
-  member rules. Move the shared calculation before `return` in `Members`.
-  `Resolve` recognizes a successful `previous.TryGetValue` on the selected
-  branch even when the variable was declared earlier. Casts of `null` and
-  `default` in local initializers no longer cause `MORPH0057`.
-- Declarative mappings support complete boolean switches and constant branches.
-  Local rule selectors work with `result`. Unsupported captures in LINQ queries, indirect
-  `ByConvention()` arguments and methods returning member rules now report
-  diagnostics.
-- [`Members` can throw](docs/api/members.md#throwing-an-exception) even
-  when no branch returns member rules. Nested updates run in order before
-  the exception, including when other branches omit constructor arguments.
-- A conditional `Ignore()` can now select constructor arguments before
-  a [standalone nested Update](docs/nested-mapping.md#read-only-members).
-  When the decision comes too late, [`MORPH0042`](docs/diagnostics/MORPH0042.md)
-  identifies the affected cases. Reuse still runs the nested update.
-- A conditional [`Ignore()`](docs/api/members.md#constructor-parameters)
-  no longer skips a setter in a sibling branch when the constructor
-  receives no matching argument.
-- `Construct` and `Resolve` select their branch before `Members` chooses
-  arguments for it. Reading `result` or updating a child in one branch
-  no longer prevents another branch from supplying constructor arguments
-  or initializing an `init` property.
-- `if` and `switch` statements using `previous.HasValue` in `Members` no
-  longer trigger a false [`MORPH0030`](docs/diagnostics/MORPH0030.md) for
-  unreachable code.
-- `Resolve` supports runtime `when` guards. With no previous destination,
-  Morphant skips `case "reuse" when previous.HasValue` without reporting
-  [`MORPH0038`](docs/diagnostics/MORPH0038.md) for a return of `previous.Value`
-  in that case.
-- When a mapping combines `ConstructUsing` or `ResolveUsing` with a single
-  `Members` callback, `MORPH0030` now points to the failing callback.
-- Ignoring a [named tuple argument](docs/tuple-mapping.md#construction)
-  no longer hides `MORPH0047` or `MORPH0048` when no enabled operation
-  reads the matching source member or maps the element.
-- [`MORPH0047`](docs/diagnostics/MORPH0047.md) now reports source members
-  read only in unreachable branches of conditional expressions, including
-  in constructor arguments and `Members` callbacks that always throw.
-- [`MORPH0048`](docs/diagnostics/MORPH0048.md) checks the same destination
-  members for a struct and its nullable form. A reachable standalone
-  `Update` now counts as mapping the selected read-only member or tuple
-  element.
-- `ForDerived` matches boxed value tuples by their type, including tuples
-  with null elements. Update supports named nullable tuple destinations.
-- A nested `Update` on a read-only member can use a boxed value tuple as
-  its destination. A type mismatch reports the selected mapping pair,
-  including a nullable value-type destination.
-- A nested `Map` on a writable member can reuse a boxed named tuple or a
-  collection with nullable elements. A type mismatch reports the declared
-  source and destination types.
-- Mapping callbacks preserve caller information and overload selection for
-  indexers, including conditional access. Multiline UTF-8 literals keep
-  their original bytes and line endings.
-- Update a mapping after edits to the types selected by `IncludeMembers`,
-  including selectors inherited through `IncludeBase` or chained after `Members`.
+Mappers now derive from `TypeMapper` without a type argument. Nested calls
+prefer mappings on the current instance, and Update preserves the destination
+by default when the source is null. The package now includes a C# analyzer
+that checks declarations, configuration and mapping calls.
 
 ### Migrating from 0.5
 
-To restore the previous behavior for null sources, set
-`NullSourceHandling.ReturnNull` on the mapping or mapper, or set
-`MorphantNullSourceHandling` to `ReturnNull` in the project.
+1. **Upgrade the application and its libraries together.** Move every project
+   using Morphant to `0.6.x` and rebuild it, including libraries without
+   mapper declarations. Use compatible builds of third-party libraries.
+   [`MORPH0063`](docs/diagnostics/MORPH0063.md) detects incompatible references
+   visible in compiled metadata. A reference assembly can omit a dependency
+   used only in method bodies. See [version compatibility](docs/compatibility.md).
 
-To preserve an existing name on Update and read `source.Name` during
-construction, combine `Name = Ignore()` with `.Construct(_ => new(Auto()))`
-or the corresponding `Resolve` expression. If the getter should never run,
-omit the optional argument or use `Ignore()` for the parameter too.
-An omission that changes the selected overload now produces
-[`MORPH0037`](docs/diagnostics/MORPH0037.md).
+2. **Update mapper declarations.** Replace `TypeMapper<OrderMapper>` with
+   `TypeMapper`. Remove the self-type parameter and recursive constraint from
+   reusable bases. Import `Morphant` for `MapperBuilder` and `IncludeMembers`.
+   Use `MappingBuilder<TSource, TDestination>` for explicit builder types.
+   Mark concrete mappers `partial` and add `[MorphantMapper]`. Subclasses that
+   only inherit a marked mapper's implementations need no attribute. Make
+   configuration templates abstract ([`MORPH0073`](docs/diagnostics/MORPH0073.md)).
 
-Derive mappers from `TypeMapper`. Replace `TypeMapper<OrderMapper>` with
-`TypeMapper`, and remove the self-type parameter and its recursive constraint
-from reusable mapper bases. The `Configure` parameter is now
-`Morphant.MapperBuilder`. Import `Morphant` for the short type name and for
-`IncludeMembers`. Explicit pair-builder references now use
-`MappingBuilder<TSource, TDestination>`. Write the
-`IncludeMembers` selector of a nullable struct source against its value:
-`source => source.Details` instead of `source => source!.Value.Details`.
+3. **Check registrations and rules.** For the same CLR pair in one assembly,
+   align tuple element names, nested nullable annotations and uses of
+   `dynamic` across mappers ([`MORPH0056`](docs/diagnostics/MORPH0056.md)).
+   For a nullable struct source, change the `IncludeMembers` selector from
+   `source => source!.Value.Details` to `source => source.Details`.
+   Keep configuration calls, method references and conversions to member or
+   constructor rules inside `Configure`. Helpers can compute ordinary values
+   ([`MORPH0074`](docs/diagnostics/MORPH0074.md)).
 
-Mappers in one assembly share one configuration surface per CLR pair. Align
-tuple names, nested nullable annotations and uses of `dynamic` when migrating
-independent mappers. Register reference pairs in DI as
-`ITypeMapper<Source, Destination>`. Factories and converters may return null.
-See [result nullability](docs/settings/null-handling.md#result-nullability).
+4. **Review DI and nested calls.** Register each application entry point once
+   as `ITypeMapper<Source, Destination>`. The source type is now invariant.
+   To pass a `Dog` to an `Animal` mapping, depend on `ITypeMapper<Animal, Dto>`
+   or call `mapper.Update<Animal, Dto>(dog, dto)` on the concrete mapper
+   to prevent inference of `Dog`. Declare and register a separate `Dog` pair
+   if DI callers request that exact pair.
 
-If a consumer used an `ITypeMapper<Animal, Dto>` as an `ITypeMapper<Dog, Dto>`,
-change the dependency to `ITypeMapper<Animal, Dto>` and pass the `Dog` value
-directly. On a concrete mapper with several pairs, `mapper.Update(dog, dto)`
-can infer `Dog` as the source. Call `mapper.Update<Animal, Dto>(dog, dto)` to
-select the base pair. If callers need the `Dog` pair itself, declare
-`Map<Dog, Dto>()` and register it for DI callers. Rebuild consumers that used
-the conversion.
+   A local or inherited implementation now takes precedence over DI for
+   nested DSL calls and `context.Mapper`. To substitute a nested pair through
+   DI, move it to a separate mapper and register the desired implementation.
+   If a handwritten mapper exposed extra pairs through `IMapperDeclaration`,
+   register them and use the application `IMapper`. See
+   [runtime lookup](docs/runtime-dispatch.md).
 
-If a handwritten mapper used `IMapperDeclaration` to expose additional pairs
-for nested calls, register those pairs with DI and call the application
-`IMapper`. See [calling without DI](docs/runtime-dispatch.md#calling-without-di).
+5. **Check null inputs and results.** [`NullSourceHandling`](docs/settings/null-handling.md)
+   now defaults to `ReturnDestination`. For a null source, Create still returns
+   `default(TDestination)`. Update now keeps the supplied destination, including
+   a child passed to a nested Update. To restore the old behavior, set
+   `NullSourceHandling.ReturnNull` on the affected pair or mapper, or set
+   `MorphantNullSourceHandling` to `ReturnNull` in the project. `Convert`
+   handles nulls itself. Check
+   [result nullability](docs/settings/null-handling.md#result-nullability)
+   when a factory or converter can return null.
 
-If you used DI to substitute a nested pair also declared by the calling
-mapper, move that pair to a separate mapper and register the desired
-implementation. Application-level calls still require one registration.
+6. **Check constructor arguments.**
+   [`Ignore()` in `Members`](docs/api/members.md#constructor-parameters)
+   also skips the matching implicit argument, including in `ByConvention()`.
+   To read `source.Name` during construction and preserve the name on reuse,
+   combine `Name = Ignore()` with `.Construct(_ => new(Auto()))` or the
+   corresponding `Resolve` expression. To skip the read, omit the optional
+   argument or use `Ignore()` for the parameter too. An omission that changes
+   overloads produces [`MORPH0037`](docs/diagnostics/MORPH0037.md). Ignored implicit
+   tuple elements receive their default values on creation or replacement.
+
+7. **Resolve configuration errors and review warnings.** Keep one call per
+   setting at each level ([`MORPH0066`](docs/diagnostics/MORPH0066.md)).
+   Keep the last value or remove the calls to inherit a default.
+   Remove `NullDestinationHandling` on Create-only mappings and
+   `ConstructorSelection` where no enabled operation can select a constructor
+   automatically. Only reachable `ByConvention()` calls count. Check explicit
+   settings on inherited `Convert` mappings too
+   ([`MORPH0023`](docs/diagnostics/MORPH0023.md)). Shared defaults remain valid.
+   For a disabled nested operation, enable it or select `Create` or `Update`
+   explicitly ([`MORPH0070`](docs/diagnostics/MORPH0070.md)). With
+   `TreatWarningsAsErrors`, the new warnings below can also fail the build.
+
+### Added
+
+- New errors flag ambiguous open mappings ([`MORPH0064`](docs/diagnostics/MORPH0064.md))
+  and configuration methods visible from a friend assembly
+  ([`MORPH0065`](docs/diagnostics/MORPH0065.md)).
+- New warnings flag a skipped member convention due to case, type or
+  nullability ([`MORPH0067`](docs/diagnostics/MORPH0067.md)), hidden base
+  configuration ([`MORPH0068`](docs/diagnostics/MORPH0068.md)) and a nested
+  call to a base template without an implementation ([`MORPH0069`](docs/diagnostics/MORPH0069.md)).
+- Nested calls warn about possible null assignments to non-nullable references
+  ([`MORPH0071`](docs/diagnostics/MORPH0071.md)) and reuse of a prepared child
+  that can discard construction inputs ([`MORPH0072`](docs/diagnostics/MORPH0072.md)).
+- The analyzer warns about discarded Update results for value types or
+  null/default destinations ([`MORPH0075`](docs/diagnostics/MORPH0075.md))
+  and reordered named tuple elements in direct calls or conversions involving
+  a locally generated mapper ([`MORPH0076`](docs/diagnostics/MORPH0076.md)).
+
+### Changed
+
+- Nested mappers and their containing types can be private or protected.
+  Generic mapper parameters can be absent from individual pairs. An inherited
+  pair keeps its implementation when a subclass adds a broader source pair.
+- For reference types, `Map<Source?, Destination?>` and `Map<Source, Destination>`
+  generate the same `ITypeMapper<Source, Destination>` implementation.
+  `Convert`, `ConstructUsing` and `ResolveUsing` can return null.
+  [`IncludeMembers`](docs/api/include-members.md) is available where it can
+  affect conventions and receives the same source as `Members`.
+- [Declarative lambdas](docs/declarative-mapping.md#lambda-rules) reject
+  `ref source` and other input mutations. Pass the source by value or use
+  `Convert`.
+- [`MORPH0035`](docs/diagnostics/MORPH0035.md) explains when
+  `ForDerived` still needs a base mapping.
+- [Member validation](docs/settings/unmapped-member-validation.md) remains
+  opt-in. Ignoring a constructor parameter covers a matching member only
+  when it cannot be ignored independently in `Members`.
+
+### Removed
+
+- `TypeMapper<TMapper>`, `MappingBuilder<TMapper, TSource, TDestination>`,
+  `IMappingBuilder<TMapper, TSource, TDestination>`, `IMapperDeclaration`
+  and `Morphant.RuntimeSupport.MappingHelpers`.
+- [Diagnostics `MORPH0058`, `MORPH0059` and `MORPH0060`](docs/diagnostics.md#removed-diagnostics).
+
+### Fixed
+
+- `Construct` and `Resolve` select their branch before `Members` supplies
+  arguments. A conditional `Ignore()`, a read of `result` or a nested Update
+  no longer interferes with assignments in other branches.
+  [`Members` can throw](docs/api/members.md#throwing-an-exception) after
+  ordered nested updates, even when no path returns member rules.
+- Declarative mappings handle `out` locals and discards, boolean switches,
+  constant branches and local rule selectors that use `result`.
+  [`MORPH0042`](docs/diagnostics/MORPH0042.md) flags late constructor
+  decisions or reordered reads and `out` writes. Move shared calculations
+  before `return` in `Members`.
+- `Resolve` recognizes successful `previous.TryGetValue` checks with existing
+  locals. A `when previous.HasValue` guard prevents a false
+  [`MORPH0038`](docs/diagnostics/MORPH0038.md) on an unreachable reuse branch.
+- Conditional registrations ([`MORPH0017`](docs/diagnostics/MORPH0017.md)),
+  empty `IncludeMembers` selectors, invalid discards, unsupported LINQ
+  captures, indirect `ByConvention()` calls and helpers returning member
+  rules now produce diagnostics. [`MORPH0030`](docs/diagnostics/MORPH0030.md)
+  points to the failing factory or member callback. Casts of `null` and
+  `default` in local initializers no longer trigger `MORPH0057`.
+- [`MORPH0047`](docs/diagnostics/MORPH0047.md) and [`MORPH0048`](docs/diagnostics/MORPH0048.md)
+  account for reachable reads, replacements, ignored tuple arguments and
+  standalone nested updates. Destination checks cover the same
+  members for a struct `S` and its nullable form `S?`.
+- `ForDerived` matches boxed tuples even with null elements. Update handles
+  named nullable tuples. Nested mappings handle boxed tuples and collections
+  with nullable elements and report the selected types on a mismatch.
+- Callbacks preserve caller information and overloads for indexers and the
+  original bytes and line endings of multiline UTF-8 literals.
+- Edits to types selected by `IncludeMembers` now update affected mappings,
+  including selectors inherited through `IncludeBase` or chained after `Members`.
 
 ## [0.5.0]
 
