@@ -14,7 +14,7 @@ Write rules for the differences between your models. Catch [configuration errors
 at build time and review the [generated code](https://github.com/strangeman375/Morphant/blob/main/docs/generated-code.md)
 in your IDE or as a Git diff.
 
-**[Quick start](https://github.com/strangeman375/Morphant/blob/main/docs/quick-start.md)**
+**[Quick start](https://github.com/strangeman375/Morphant/blob/main/docs/quick-start.md)** (runnable console app)
 · [Recipes](https://github.com/strangeman375/Morphant/blob/main/docs/recipes.md)
 · [Documentation](https://github.com/strangeman375/Morphant/blob/main/docs/README.md)
 
@@ -24,8 +24,11 @@ in your IDE or as a Git diff.
 dotnet add package Morphant
 ```
 
-Add the package directly to each project that declares mappers. It includes the
-runtime, source generator and C# analyzer.
+Add Morphant directly to each project that declares mappers. The package
+includes the runtime, source generator and C# analyzer.
+
+This example uses **Morphant 0.6**. If NuGet installs 0.5, use the
+[0.5 quick start](https://github.com/strangeman375/Morphant/blob/v0.5.0/docs/quick-start.md).
 
 ## Define a mapper
 
@@ -55,8 +58,11 @@ public sealed partial class ApplicationMapper : TypeMapper
 
 ## Register with DI
 
-Register the mapper and its type pair in your `IServiceCollection` (`services`).
-Import `Microsoft.Extensions.DependencyInjection`.
+You can also [call a mapper without DI](https://github.com/strangeman375/Morphant/blob/main/docs/runtime-dispatch.md#calling-without-di).
+
+Import `Microsoft.Extensions.DependencyInjection` (included with ASP.NET Core
+or available as a package). Register the mapper and pair in your
+`IServiceCollection` (`services`).
 
 ```csharp
 services.AddScoped<ApplicationMapper>();
@@ -80,9 +86,6 @@ var updated = mapper.Map(customer, existing);
 
 Keep the result. [Update](https://github.com/strangeman375/Morphant/blob/main/docs/create-and-update.md)
 can reuse the supplied object or return a replacement.
-
-See the [runnable console example](https://github.com/strangeman375/Morphant/blob/main/docs/quick-start.md)
-or [call a mapper without DI](https://github.com/strangeman375/Morphant/blob/main/docs/runtime-dispatch.md#calling-without-di).
 
 ## Beyond the first mapping
 

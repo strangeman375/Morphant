@@ -5,7 +5,10 @@ injection (DI).
 
 ## Install Morphant
 
-With the .NET SDK installed, run these commands in a terminal.
+This example uses **Morphant 0.6**. For 0.5, follow the
+[0.5 quick start](https://github.com/strangeman375/Morphant/blob/v0.5.0/docs/quick-start.md).
+
+Run these commands with the .NET SDK.
 
 ```shell
 dotnet new console -n MorphantDemo
