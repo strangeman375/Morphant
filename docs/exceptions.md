@@ -11,25 +11,27 @@ code does not need to parse exception messages.
 
 | Situation | Exception |
 |---|---|
-| Invalid mapping configuration | `MappingConfigurationException` |
-| Create or Update disabled by `MappingMode` | `MappingOperationNotSupportedException` |
-| Null source rejected | `NullSourceException` |
-| Null destination rejected | `NullDestinationException` |
-| A lookup finds no exact pair on a standalone mapper or in DI | `MappingNotFoundException` |
-| A lookup in DI finds more than one registration for the requested pair | `AmbiguousMappingException` |
-| Several incomparable `ForDerived` branches are most specific | `AmbiguousPolymorphicMappingException` |
-| No `ForDerived` branch matches and strict handling is enabled | `UnmatchedPolymorphicMappingException` |
-| Existing Update destination is incompatible with the selected branch | `PolymorphicDestinationTypeMismatchException` |
+| Invalid [mapping configuration](api/README.md) | `MappingConfigurationException` |
+| Create or Update disabled by [`MappingMode`](settings/mapping-mode.md) | `MappingOperationNotSupportedException` |
+| [Null source](settings/null-handling.md#null-source) rejected | `NullSourceException` |
+| [Null destination](settings/null-handling.md#null-update-destination) rejected | `NullDestinationException` |
+| No exact pair on the [standalone mapper](runtime-dispatch.md#calling-without-di) or [in DI](runtime-dispatch.md#how-a-mapping-is-found) | `MappingNotFoundException` |
+| Multiple DI registrations for the same pair | `AmbiguousMappingException` |
 | The only registration resolves to null | `InvalidMappingRegistrationException` |
-| `MappingContext.Mapper` used after the top-level `Map` call returned | `MappingScopeCompletedException` |
+| Several incomparable [`ForDerived` branches](runtime-polymorphism.md#selection) are most specific | `AmbiguousPolymorphicMappingException` |
+| No `ForDerived` branch matches under [strict handling](runtime-polymorphism.md#unknown-runtime-types) | `UnmatchedPolymorphicMappingException` |
+| [Update destination](runtime-polymorphism.md#update) is incompatible with the selected branch | `PolymorphicDestinationTypeMismatchException` |
+| [`MappingContext.Mapper`](runtime-dispatch.md#mapping-context) used after the top-level call returned | `MappingScopeCompletedException` |
 | Property read from a default `MappingContext` | `InvalidMappingContextException` |
-| Current nested value has an incompatible type | `NestedDestinationTypeMismatchException` |
+| Current [nested value](nested-mapping.md) has an incompatible type | `NestedDestinationTypeMismatchException` |
 | No branch of a mapping `switch` matches | `UnmatchedMappingSwitchException` |
-| `Option<T>.Value` read while empty | `OptionValueMissingException` |
+| `Option<T>.Value` read while [empty](api/README.md#callback-inputs) | `OptionValueMissingException` |
 | `Auto`, `Ignore`, `Map`, or another compile-time configuration API is executed as normal code | `RuntimeInvocationNotSupportedException` |
 
-Catch a specific exception when the application can handle it, or catch
-`MorphantException` at an application boundary:
+## Handling exceptions
+
+Catch a specific exception when you can handle it. Use `MorphantException`
+at an application boundary to catch all Morphant exceptions.
 
 ```csharp
 try

@@ -1,92 +1,119 @@
 # Compile-time diagnostics
 
-The Morphant package includes a generator and a C# analyzer. They report
-problems at compile time. The catalog lists each rule’s default severity.
+Find the code from your build and open its link for the cause and fix.
+The catalog shows the default severity for each generator or analyzer rule.
 
-Published diagnostic IDs are never renumbered or reused. Changing an ID would
-break existing suppressions and `dotnet_diagnostic.<ID>.severity` settings.
+[Configure severity](#configure-severity) ·
+[Removed IDs 0058–0060](#removed-diagnostics) ·
+[MSBuild errors](build-diagnostics.md) ·
+[Runtime exceptions](exceptions.md)
 
 ## Catalog
 
+[0001–0018](#morph0001-to-morph0018) · [0019–0034](#morph0019-to-morph0034) · [0035–0051](#morph0035-to-morph0051) · [0052–0066](#morph0052-to-morph0066) · [0067–0076](#morph0067-to-morph0076)
+
+### MORPH0001 to MORPH0018
+
 | ID | Category | Default | Meaning |
 |---|---|---:|---|
-| [MORPH0001](diagnostics/MORPH0001.md) | Compatibility | Error | The project uses a C# language version older than C# 9. |
-| [MORPH0002](diagnostics/MORPH0002.md) | Compatibility | Error | Required Morphant runtime types are missing. |
-| [MORPH0003](diagnostics/MORPH0003.md) | Compatibility | Error | Required Morphant runtime types are defined more than once. |
-| [MORPH0004](diagnostics/MORPH0004.md) | Compatibility | Error | The Morphant runtime and source generator are incompatible. |
-| [MORPH0005](diagnostics/MORPH0005.md) | Declaration | Error | An attributed mapper does not derive from `TypeMapper`. |
-| [MORPH0006](diagnostics/MORPH0006.md) | Declaration | Error | The mapper declaration is not partial. |
-| [MORPH0007](diagnostics/MORPH0007.md) | Declaration | Error | A containing type required by a nested mapper is not partial. |
-| [MORPH0008](diagnostics/MORPH0008.md) | Declaration | Error | A mapper or required containing type is file-local. |
-| [MORPH0009](diagnostics/MORPH0009.md) | Declaration | Error | The mapper already implements the `ITypeMapper` that Morphant needs to generate. |
-| [MORPH0010](diagnostics/MORPH0010.md) | Declaration | Error | A mapper interface could conflict with a generated `ITypeMapper` for some generic type arguments. |
-| [MORPH0011](diagnostics/MORPH0011.md) | Registration | Error | A mapping type is inaccessible to generated code. |
-| [MORPH0012](diagnostics/MORPH0012.md) | Registration | Error | A top-level source or destination type is an unsupported type parameter. |
-| [MORPH0013](diagnostics/MORPH0013.md) | Registration | Error | The same source and destination types are registered more than once in one mapper. |
-| [MORPH0014](diagnostics/MORPH0014.md) | Registration | Error | Two mapping declarations could generate the same `ITypeMapper` for some generic type arguments. |
-| [MORPH0015](diagnostics/MORPH0015.md) | Configuration | Error | The mapper has no `Configure` override with readable source code. |
-| [MORPH0016](diagnostics/MORPH0016.md) | Configuration | Error | A called `base.Configure(builder)` method has no readable source code. |
-| [MORPH0017](diagnostics/MORPH0017.md) | Configuration | Error | Morphant cannot analyze the mapper's `Configure` method. |
-| [MORPH0018](diagnostics/MORPH0018.md) | Configuration | Error | Morphant cannot analyze a mapping configuration. |
-| [MORPH0019](diagnostics/MORPH0019.md) | Composition | Error | A destination-selection rule, `Members`, or `Convert` is configured more than once. |
-| [MORPH0020](diagnostics/MORPH0020.md) | Composition | Error | `Convert` is combined with destination-selection or member rules. |
-| [MORPH0021](diagnostics/MORPH0021.md) | Settings | Error | A setting argument is not a supported compile-time constant. |
-| [MORPH0022](diagnostics/MORPH0022.md) | Settings | Error | A Morphant MSBuild property has an invalid value. |
-| [MORPH0023](diagnostics/MORPH0023.md) | Settings | Error | A setting does not apply to this kind of mapping. |
-| [MORPH0024](diagnostics/MORPH0024.md) | Inheritance | Error | The same base `Configure` method is included more than once. |
-| [MORPH0025](diagnostics/MORPH0025.md) | Inheritance | Error | The same `IncludeBase` relation is configured more than once. |
-| [MORPH0026](diagnostics/MORPH0026.md) | Inheritance | Error | The mapping requested by `IncludeBase` cannot be found. |
-| [MORPH0027](diagnostics/MORPH0027.md) | Inheritance | Error | The current source or destination type is incompatible with the included mapping. |
-| [MORPH0028](diagnostics/MORPH0028.md) | Inheritance | Error | An inherited callback references an inaccessible member or cannot retain its original binding. |
-| [MORPH0029](diagnostics/MORPH0029.md) | Callbacks | Error | `Construct`, `Resolve`, or `Members` was not given an inline lambda. |
-| [MORPH0030](diagnostics/MORPH0030.md) | Callbacks | Error | A callback expression is unavailable or incompatible with its mapping use. |
-| [MORPH0031](diagnostics/MORPH0031.md) | Callbacks | Error | A `Construct`, `Resolve`, or `Members` lambda uses an unsupported statement. |
-| [MORPH0032](diagnostics/MORPH0032.md) | Callbacks | Error | A `Construct`, `Resolve`, or `Members` lambda modifies `previous` or `result`. |
-| [MORPH0033](diagnostics/MORPH0033.md) | Callbacks | Error | A declarative API such as `Auto`, `Ignore`, or `Map` is used in an unsupported position. |
-| [MORPH0034](diagnostics/MORPH0034.md) | Declaration | Error | A mapper member conflicts with generated `Supports(Type, Type)`. |
-| [MORPH0035](diagnostics/MORPH0035.md) | Construction | Error | Create or Update without an existing destination has no way to create one. |
-| [MORPH0036](diagnostics/MORPH0036.md) | Construction | Error | `ConstructorSelection` cannot select one usable constructor. |
-| [MORPH0037](diagnostics/MORPH0037.md) | Construction | Error | A rule for the selected constructor parameter is invalid. |
-| [MORPH0038](diagnostics/MORPH0038.md) | Construction | Error | `previous` is used where no existing destination is available. |
-| [MORPH0039](diagnostics/MORPH0039.md) | Construction | Error | `Construct` or `Resolve` returns `null` or `default` where destination creation is required. |
-| [MORPH0040](diagnostics/MORPH0040.md) | Members | Error | An explicit destination-member rule is invalid. |
-| [MORPH0041](diagnostics/MORPH0041.md) | Members | Error | A required destination member is left uninitialized on some operation. |
-| [MORPH0042](diagnostics/MORPH0042.md) | Members | Error | A member rule cannot be applied during the required Create or Update operation. |
-| [MORPH0043](diagnostics/MORPH0043.md) | Members | Error | `Members` returns `null` or `default` on some operation. |
-| [MORPH0044](diagnostics/MORPH0044.md) | NestedMapping | Error | The source or destination type of a nested mapping cannot be determined. |
-| [MORPH0045](diagnostics/MORPH0045.md) | NestedMapping | Error | A nested mapping result cannot be assigned to its destination. |
-| [MORPH0046](diagnostics/MORPH0046.md) | NestedMapping | Error | A nested Update has no valid destination value. |
-| [MORPH0047](diagnostics/MORPH0047.md) | MappingCompleteness | Warning | A supported source member is not used by the mapping. |
-| [MORPH0048](diagnostics/MORPH0048.md) | MappingCompleteness | Warning | A supported destination member is not mapped. |
-| [MORPH0049](diagnostics/MORPH0049.md) | IncludeMembers | Error | An `IncludeMembers` selector is invalid or duplicated. |
-| [MORPH0050](diagnostics/MORPH0050.md) | IncludeMembers | Error | Two included scopes expose the same source-member name. |
-| [MORPH0051](diagnostics/MORPH0051.md) | Flattening | Error | More than one compatible nested source path matches the same target name. |
-| [MORPH0052](diagnostics/MORPH0052.md) | Polymorphism | Error | A mapping links its exact source type as a derived branch. |
-| [MORPH0053](diagnostics/MORPH0053.md) | Polymorphism | Error | The same derived source branch is configured more than once. |
-| [MORPH0054](diagnostics/MORPH0054.md) | Polymorphism | Error | A branch source or destination is incompatible with the base pair. |
-| [MORPH0055](diagnostics/MORPH0055.md) | Polymorphism | Error | A branch type is inaccessible to generated code. |
-| [MORPH0056](diagnostics/MORPH0056.md) | Registration | Error | The same underlying mapping pair is registered with conflicting tuple names, nested nullable annotations or uses of `dynamic`. |
-| [MORPH0057](diagnostics/MORPH0057.md) | Generator | Error | Morphant caught an unexpected internal generator exception. |
-| [MORPH0061](diagnostics/MORPH0061.md) | Polymorphism | Error | Relative specificity of ForDerived source types depends on unknown generic arguments. |
-| [MORPH0062](diagnostics/MORPH0062.md) | Construction | Error | `Construct` or `Resolve` returns an arbitrary destination instead of a supported construction or reuse expression. |
-| [MORPH0063](diagnostics/MORPH0063.md) | Compatibility | Error | A referenced library was built with an incompatible Morphant version. |
-| [MORPH0064](diagnostics/MORPH0064.md) | Registration | Error | Open mapping pairs can produce ambiguous configuration calls. |
-| [MORPH0065](diagnostics/MORPH0065.md) | Registration | Error | A friend assembly exposes configuration extensions for the same pair. |
-| [MORPH0066](diagnostics/MORPH0066.md) | Settings | Error | A C# setting is repeated on the same mapper or mapping. |
-| [MORPH0067](diagnostics/MORPH0067.md) | MappingCompleteness | Warning | A name matches but the member convention cannot use the source value. |
-| [MORPH0068](diagnostics/MORPH0068.md) | Inheritance | Warning | A redeclared pair hides an explicitly configured pair in a connected base. |
-| [MORPH0069](diagnostics/MORPH0069.md) | NestedMapping | Warning | A nested call refers to a base template without an implementation on the current mapper. |
-| [MORPH0070](diagnostics/MORPH0070.md) | NestedMapping | Error | A nested call requires an operation disabled on the selected pair. |
-| [MORPH0071](diagnostics/MORPH0071.md) | NestedMapping | Warning | A nullable source can produce a null result for a non-nullable target. |
-| [MORPH0072](diagnostics/MORPH0072.md) | NestedMapping | Warning | Adaptive Map can reuse an instance whose mapped values are set only during construction. |
-| [MORPH0073](diagnostics/MORPH0073.md) | Declaration | Error | An unmarked concrete mapper registers its own pairs or has no marked base. |
-| [MORPH0074](diagnostics/MORPH0074.md) | Configuration | Error | A configuration API is used outside the Configure override. |
-| [MORPH0075](diagnostics/MORPH0075.md) | Usage | Warning | The caller discards an Update result for a value type or a null or default destination. |
-| [MORPH0076](diagnostics/MORPH0076.md) | Usage | Warning | Named tuple elements are reordered relative to a local generated mapping. |
+| [MORPH0001](diagnostics/MORPH0001.md) | Compatibility | Error | C# 9 or later is required |
+| [MORPH0002](diagnostics/MORPH0002.md) | Compatibility | Error | Required runtime types are missing |
+| [MORPH0003](diagnostics/MORPH0003.md) | Compatibility | Error | Runtime types are defined more than once |
+| [MORPH0004](diagnostics/MORPH0004.md) | Compatibility | Error | Runtime and generator versions are incompatible |
+| [MORPH0005](diagnostics/MORPH0005.md) | Declaration | Error | Mapper must derive from `TypeMapper` |
+| [MORPH0006](diagnostics/MORPH0006.md) | Declaration | Error | Mapper must be `partial` |
+| [MORPH0007](diagnostics/MORPH0007.md) | Declaration | Error | Containing type must be `partial` |
+| [MORPH0008](diagnostics/MORPH0008.md) | Declaration | Error | Mapper or containing type is file-local |
+| [MORPH0009](diagnostics/MORPH0009.md) | Declaration | Error | Mapper already implements the required `ITypeMapper` |
+| [MORPH0010](diagnostics/MORPH0010.md) | Declaration | Error | Declared interface may conflict with a generated `ITypeMapper` |
+| [MORPH0011](diagnostics/MORPH0011.md) | Registration | Error | Mapping type is inaccessible |
+| [MORPH0012](diagnostics/MORPH0012.md) | Registration | Error | Top-level type parameter is unsupported |
+| [MORPH0013](diagnostics/MORPH0013.md) | Registration | Error | Same pair is registered twice in one mapper |
+| [MORPH0014](diagnostics/MORPH0014.md) | Registration | Error | Generic arguments can make two mapping pairs identical |
+| [MORPH0015](diagnostics/MORPH0015.md) | Configuration | Error | Missing or unreadable `Configure` override |
+| [MORPH0016](diagnostics/MORPH0016.md) | Configuration | Error | Source for `base.Configure` is unavailable |
+| [MORPH0017](diagnostics/MORPH0017.md) | Configuration | Error | Cannot analyze `Configure` |
+| [MORPH0018](diagnostics/MORPH0018.md) | Configuration | Error | Cannot analyze mapping configuration |
+
+### MORPH0019 to MORPH0034
+
+| ID | Category | Default | Meaning |
+|---|---|---:|---|
+| [MORPH0019](diagnostics/MORPH0019.md) | Composition | Error | Repeated destination method, `Members` or `Convert` |
+| [MORPH0020](diagnostics/MORPH0020.md) | Composition | Error | `Convert` conflicts with destination or member rules |
+| [MORPH0021](diagnostics/MORPH0021.md) | Settings | Error | Setting requires a supported compile-time constant |
+| [MORPH0022](diagnostics/MORPH0022.md) | Settings | Error | Invalid MSBuild setting value |
+| [MORPH0023](diagnostics/MORPH0023.md) | Settings | Error | Mapping setting is not applicable |
+| [MORPH0024](diagnostics/MORPH0024.md) | Inheritance | Error | Repeated `base.Configure` call |
+| [MORPH0025](diagnostics/MORPH0025.md) | Inheritance | Error | Repeated `IncludeBase` for the same pair |
+| [MORPH0026](diagnostics/MORPH0026.md) | Inheritance | Error | `IncludeBase` mapping was not found |
+| [MORPH0027](diagnostics/MORPH0027.md) | Inheritance | Error | `IncludeBase` types are incompatible |
+| [MORPH0028](diagnostics/MORPH0028.md) | Inheritance | Error | Inherited callback loses access or changes binding |
+| [MORPH0029](diagnostics/MORPH0029.md) | Callbacks | Error | `Construct`, `Resolve` or `Members` requires an inline lambda |
+| [MORPH0030](diagnostics/MORPH0030.md) | Callbacks | Error | Callback expression is inaccessible or incompatible |
+| [MORPH0031](diagnostics/MORPH0031.md) | Callbacks | Error | Unsupported statement in a declarative lambda |
+| [MORPH0032](diagnostics/MORPH0032.md) | Callbacks | Error | Callback modifies `previous`, `result` or an alias |
+| [MORPH0033](diagnostics/MORPH0033.md) | Callbacks | Error | Misplaced helper such as `Auto`, `Ignore` or `Map` |
+| [MORPH0034](diagnostics/MORPH0034.md) | Declaration | Error | Mapper member conflicts with generated `Supports` |
+
+### MORPH0035 to MORPH0051
+
+| ID | Category | Default | Meaning |
+|---|---|---:|---|
+| [MORPH0035](diagnostics/MORPH0035.md) | Construction | Error | No way to create a missing destination |
+| [MORPH0036](diagnostics/MORPH0036.md) | Construction | Error | `ConstructorSelection` cannot select one usable constructor |
+| [MORPH0037](diagnostics/MORPH0037.md) | Construction | Error | Constructor parameter rule is invalid |
+| [MORPH0038](diagnostics/MORPH0038.md) | Construction | Error | `Resolve` uses `previous` without a destination |
+| [MORPH0039](diagnostics/MORPH0039.md) | Construction | Error | `Construct` or `Resolve` returns `null` or `default` when creation is required |
+| [MORPH0040](diagnostics/MORPH0040.md) | Members | Error | Member rule is invalid |
+| [MORPH0041](diagnostics/MORPH0041.md) | Members | Error | Required destination member is not initialized |
+| [MORPH0042](diagnostics/MORPH0042.md) | Members | Error | Member rule cannot run during Create or Update |
+| [MORPH0043](diagnostics/MORPH0043.md) | Members | Error | `Members` returns `null` or `default` |
+| [MORPH0044](diagnostics/MORPH0044.md) | NestedMapping | Error | Nested mapping types cannot be determined |
+| [MORPH0045](diagnostics/MORPH0045.md) | NestedMapping | Error | Nested mapping result is incompatible |
+| [MORPH0046](diagnostics/MORPH0046.md) | NestedMapping | Error | Invalid destination for nested Update |
+| [MORPH0047](diagnostics/MORPH0047.md) | MappingCompleteness | Warning | Source member is not used |
+| [MORPH0048](diagnostics/MORPH0048.md) | MappingCompleteness | Warning | Destination member is not mapped |
+| [MORPH0049](diagnostics/MORPH0049.md) | IncludeMembers | Error | Invalid or repeated `IncludeMembers` selector |
+| [MORPH0050](diagnostics/MORPH0050.md) | IncludeMembers | Error | Two included objects expose the same member name |
+| [MORPH0051](diagnostics/MORPH0051.md) | Flattening | Error | Multiple compatible nested paths match the same name |
+
+### MORPH0052 to MORPH0066
+
+| ID | Category | Default | Meaning |
+|---|---|---:|---|
+| [MORPH0052](diagnostics/MORPH0052.md) | Polymorphism | Error | `ForDerived` links the base type to itself |
+| [MORPH0053](diagnostics/MORPH0053.md) | Polymorphism | Error | Repeated derived source type |
+| [MORPH0054](diagnostics/MORPH0054.md) | Polymorphism | Error | Derived branch types are incompatible with the base pair |
+| [MORPH0055](diagnostics/MORPH0055.md) | Polymorphism | Error | Derived branch type is inaccessible |
+| [MORPH0056](diagnostics/MORPH0056.md) | Registration | Error | Conflicting tuple names, nested nullability or `dynamic` for one pair |
+| [MORPH0057](diagnostics/MORPH0057.md) | Generator | Error | Unexpected generator failure |
+| [MORPH0061](diagnostics/MORPH0061.md) | Polymorphism | Error | Generic arguments affect which branch is most specific |
+| [MORPH0062](diagnostics/MORPH0062.md) | Construction | Error | `Construct` or `Resolve` returns an unsupported destination expression |
+| [MORPH0063](diagnostics/MORPH0063.md) | Compatibility | Error | Library built against an incompatible Morphant version |
+| [MORPH0064](diagnostics/MORPH0064.md) | Registration | Error | Open mapping pairs can make configuration calls ambiguous |
+| [MORPH0065](diagnostics/MORPH0065.md) | Registration | Error | Friend assembly exposes extensions for the same pair |
+| [MORPH0066](diagnostics/MORPH0066.md) | Settings | Error | Repeated setting on one mapper or mapping |
+
+### MORPH0067 to MORPH0076
+
+| ID | Category | Default | Meaning |
+|---|---|---:|---|
+| [MORPH0067](diagnostics/MORPH0067.md) | MappingCompleteness | Warning | Matching source member cannot be mapped by convention |
+| [MORPH0068](diagnostics/MORPH0068.md) | Inheritance | Warning | Redeclared pair hides base configuration |
+| [MORPH0069](diagnostics/MORPH0069.md) | NestedMapping | Warning | Nested mapping targets an unimplemented base template |
+| [MORPH0070](diagnostics/MORPH0070.md) | NestedMapping | Error | Nested call requires a disabled operation |
+| [MORPH0071](diagnostics/MORPH0071.md) | NestedMapping | Warning | Nested call may assign null to a non-nullable target |
+| [MORPH0072](diagnostics/MORPH0072.md) | NestedMapping | Warning | Nested Update may skip creation-only values |
+| [MORPH0073](diagnostics/MORPH0073.md) | Declaration | Error | Unmarked concrete mapper declares pairs or has no marked base |
+| [MORPH0074](diagnostics/MORPH0074.md) | Configuration | Error | Configuration API called outside `Configure` |
+| [MORPH0075](diagnostics/MORPH0075.md) | Usage | Warning | Update result discarded for a value type or null/default destination |
+| [MORPH0076](diagnostics/MORPH0076.md) | Usage | Warning | Named tuple elements are out of order |
 
 ## Removed diagnostics
 
-Current versions no longer report these IDs. They remain reserved.
+Published IDs stay reserved so existing suppressions and severity settings
+keep their meaning. Morphant no longer reports the following rules.
 
 | ID | Removed in | Former meaning |
 |---|---|---|
@@ -96,7 +123,8 @@ Current versions no longer report these IDs. They remain reserved.
 
 ## Configure severity
 
-Use the standard `.editorconfig` syntax:
+For example, suppress warnings about unused source members and treat
+unmapped destination members as errors in `.editorconfig`.
 
 ```ini
 [*.cs]
@@ -105,15 +133,9 @@ dotnet_diagnostic.MORPH0048.severity = error
 ```
 
 Supported severities include `none`, `silent`, `suggestion`, `warning` and
-`error`.
+`error`. Suppressing a diagnostic leaves the mapping unchanged. An invalid
+configuration remains invalid.
 
-Changing severity affects compiler presentation only. In particular,
-suppressing an error does not turn an invalid mapping into a valid one.
-
-Service registration cannot be checked at compile time. Missing, duplicate or
-invalid DI registrations are described under [Exceptions](exceptions.md).
-See [Unmapped member validation](settings/unmapped-member-validation.md) for
-the two completeness warnings.
-
-For Git snapshot failures, see [Build diagnostics](build-diagnostics.md)
-(`MORPHANTMSB...`).
+Enable [unmapped member validation](settings/unmapped-member-validation.md)
+in `Strict` mode to run both checks. The compiler cannot check DI
+registrations. For missing or duplicate pairs, see [mapping lookup](runtime-dispatch.md#how-a-mapping-is-found).

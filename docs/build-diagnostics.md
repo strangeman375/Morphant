@@ -1,31 +1,33 @@
 # Build diagnostics
 
-`MORPHANTMSB...` errors come from the Git snapshot task and Morphant's imported
-MSBuild targets. The build message identifies the affected setting or path.
-Correct the reported cause, then rebuild the project.
+`MORPHANTMSB` errors come from Morphant's MSBuild targets and
+[Git snapshot task](generated-code.md#save-generated-code-to-git).
+Check the setting or path in the message, fix it and rebuild.
+C# pragmas and `.editorconfig` cannot suppress these errors.
 
-These are MSBuild errors. C# pragmas and `.editorconfig` diagnostic severity
-settings do not suppress them.
+For codes like `MORPH0047`, see [compile-time diagnostics](diagnostics.md).
 
-| Code | Cause | How to fix |
-|---|---|---|
-| `MORPHANTMSB001` | An unknown operation was passed to the snapshot task. | Use the targets imported by the Morphant package; remove custom direct calls to the task. |
-| `MORPHANTMSB002` | Compiler-generated file output is disabled while snapshots are enabled. | Remove the command-line or global override that prevents `EmitCompilerGeneratedFiles` from becoming `true`. |
-| `MORPHANTMSB003` | Compiler output and snapshot directories overlap, or a generated path falls outside its output directory. | Use separate directories that are not nested inside one another. Check any linked paths named in the message. |
-| `MORPHANTMSB004` | `CompilerGeneratedFilesOutputPath` points to the project directory or an ancestor. | Choose a dedicated compiler-output directory, or remove the custom path override. |
-| `MORPHANTMSB005` | The snapshot path is the project directory or an ancestor, belongs to another project, or has a missing or invalid project record. | Use a dedicated snapshot directory per project. Restore a damaged record from Git. If this project was renamed or moved, remove only its snapshot's `.morphant` directory to recreate the record. |
-| `MORPHANTMSB006` | A directory setting is empty or invalid on the current operating system. | Supply one valid directory path for the property named in the message. |
-| `MORPHANTMSB007` | `TargetFramework` cannot be used as a portable directory name. | Correct the reported TFM value, for example to `net10.0`; do not put a path in `TargetFramework`. |
-| `MORPHANTMSB008` | Generated filenames are invalid or collide when compared without case. | Remove stale or manually added conflicting generated files and rebuild. If a clean build produces the same names, report the failure with the filenames. |
-| `MORPHANTMSB015` | A file occupies a required directory path, or a directory occupies a required file path. | Move the conflicting item. If the message identifies a previous-format `.morphant` file in the snapshot, remove that file. |
-| `MORPHANTMSB016` | A link is broken or cyclic, or a file or directory that Morphant must update is a link. | Repair the broken link, or use a regular file or directory at the reported managed path. |
-| `MORPHANTMSB020` | `MorphantGitSnapshotDetail` has an unsupported value. | Set it to `Mappers` or `Full`. |
-| `MORPHANTMSB022` | `MorphantGitSnapshot` has an unsupported value. | Set it to `true` or `false`. Use an MSBuild `Condition` to enable it selectively. |
-| `MORPHANTMSB999` | An I/O, permission or unexpected task failure prevented the snapshot operation. | Check the reported paths, access permissions and file locks, then rebuild. If the problem persists, report the full error and Morphant version. |
+| Code | Problem and fix |
+|---|---|
+| `MORPHANTMSB001` | **Unknown snapshot operation.** Remove direct calls to the task and use the package's imported targets. |
+| `MORPHANTMSB002` | **Compiler file output disabled.** Remove any command-line or global override preventing `EmitCompilerGeneratedFiles` from becoming `true`. |
+| `MORPHANTMSB003` | **Overlapping directories or generated path outside its directory.** Keep compiler output and snapshots in separate, non-nested directories. Check linked paths in the message. |
+| `MORPHANTMSB004` | **Compiler output points to the project directory or an ancestor.** Set `CompilerGeneratedFilesOutputPath` to a dedicated directory or remove the override. |
+| `MORPHANTMSB005` | **Unsafe or unrecognized snapshot directory.** Check [snapshot ownership](#snapshot-ownership) below. |
+| `MORPHANTMSB006` | **Empty or invalid directory setting.** Supply one path valid on the current operating system. |
+| `MORPHANTMSB007` | **Invalid directory name for the target framework.** Set `TargetFramework` to a framework such as `net10.0`. Keep paths out of this setting. |
+| `MORPHANTMSB008` | **Invalid filenames or case-insensitive collisions.** Remove stale or manually added conflicting files and rebuild. If a clean build repeats the error, report the filenames. |
+| `MORPHANTMSB015` | **File where a directory is required, or vice versa.** Move the conflicting item. If the message identifies an old-format `.morphant` file, remove that file. |
+| `MORPHANTMSB016` | **Broken, cyclic or unsupported link.** Repair the link. At paths Morphant must update, use a regular file or directory. |
+| `MORPHANTMSB020` | **Invalid snapshot detail.** Set `MorphantGitSnapshotDetail` to `Mappers` or `Full`. |
+| `MORPHANTMSB022` | **Invalid snapshot switch.** Set `MorphantGitSnapshot` to `true` or `false`. Use an MSBuild `Condition` to enable it selectively. |
+| `MORPHANTMSB999` | **I/O, permission or unexpected task failure.** Check paths, permissions and file locks. Rebuild with `-v:diagnostic` for exception details. If it persists, report the full error and Morphant version. |
 
-For I/O failures, diagnostic MSBuild verbosity (`-v:diagnostic`) includes the
-exception details needed for troubleshooting.
+## Snapshot ownership
 
-See [Generated code and Git snapshots](generated-code.md) for configuration,
-including snapshots for a selected target framework. Mapping-configuration
-errors are listed separately in [Compile-time diagnostics](diagnostics.md).
+Use a dedicated snapshot directory per project. It cannot be the project
+directory, an ancestor or another project's snapshot directory.
+
+- If the project record is missing or damaged, restore it from Git.
+- If this project moved or changed name, remove only its snapshot's
+  `.morphant` directory and rebuild to recreate the record.
