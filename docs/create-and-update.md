@@ -48,7 +48,8 @@ Create can assign constructor arguments, `init` properties, settable
 properties and mutable fields. During Update, a replacement constructed by
 `Resolve` also receives applicable creation-only rules. Reusing an existing
 destination applies only post-construction rules, so its creation-only
-members keep their values.
+members keep their values. Reusing a fully immutable destination leaves it
+unchanged. To return a replacement on Update, use `Resolve` or `ResolveUsing`.
 
 [`Members`](api/members.md) may use `previous` to read the supplied
 destination and `result` to read the destination selected for the current

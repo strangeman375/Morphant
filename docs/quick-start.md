@@ -3,8 +3,11 @@
 ## Install Morphant
 
 The Morphant package includes the runtime, source generator and C# analyzer.
+Create a console project and install Morphant and the DI container.
 
 ```shell
+dotnet new console -n MorphantDemo
+cd MorphantDemo
 dotnet add package Morphant
 dotnet add package Microsoft.Extensions.DependencyInjection
 ```
@@ -15,6 +18,8 @@ Libraries and the application must use compatible Morphant versions; see
 [Version compatibility](compatibility.md).
 
 ## Declare a mapping
+
+Create `ApplicationMapper.cs` in the project directory.
 
 ```csharp
 using Morphant;
@@ -37,18 +42,22 @@ public sealed partial class ApplicationMapper : TypeMapper
 }
 ```
 
+The source generator [reads `Configure` at compile time](declarative-mapping.md).
+Morphant never calls it at runtime.
+
 The generated `ApplicationMapper` implements
 `ITypeMapper<Customer, CustomerDto>` and maps `Name` by
 [convention](conventions.md).
 
 ## Register it with DI
 
-Register the concrete mapper, its application entry point and `IMapper` with
-`Microsoft.Extensions.DependencyInjection`.
+Replace the contents of `Program.cs` with the following registrations.
 
 ```csharp
 using Microsoft.Extensions.DependencyInjection;
+using Morphant;
 
+var services = new ServiceCollection();
 services.AddScoped<ApplicationMapper>();
 services.AddScoped<ITypeMapper<Customer, CustomerDto>>(
     provider => provider.GetRequiredService<ApplicationMapper>());
@@ -61,25 +70,36 @@ registration.
 
 ## Create and update
 
-Resolve `IMapper` from the current application scope:
+Append this code to `Program.cs` to resolve `IMapper` in a scope and map a
+customer.
 
 ```csharp
-var created = mapper.Map<Customer, CustomerDto>(customer);
+using var root = services.BuildServiceProvider();
+using var scope = root.CreateScope();
+var mapper = scope.ServiceProvider.GetRequiredService<IMapper>();
 
+var customer = new Customer { Name = "Ada" };
+var created = mapper.Map<Customer, CustomerDto>(customer);
+System.Console.WriteLine(created.Name);
+
+customer.Name = "Grace";
 var existing = new CustomerDto();
-existing = mapper.Map(customer, existing);
+var updated = mapper.Map(customer, existing);
+System.Console.WriteLine(updated.Name);
 ```
 
-The source-only overload performs Create. Supplying a destination performs
-Update, even when that destination is `null`.
+Run `dotnet run`. The first call creates a DTO and prints `Ada`. The second
+updates `existing` and prints `Grace`. Supplying a destination selects Update
+even when that destination is `null`.
 
 Always keep the returned value. Update may mutate and reuse `existing`, or
 return a replacement.
 
 ## Add explicit rules
 
+The following examples show other mappings you can declare inside `Configure`.
 Use [`Construct`](api/construct.md) and [`Members`](api/members.md) when
-conventions are not enough:
+conventions are insufficient.
 
 ```csharp
 builder.Map<OrderDto, Order>()

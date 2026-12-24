@@ -57,8 +57,8 @@ public sealed partial class ApplicationMapper : TypeMapper
 
 ## Register with DI
 
-Register the generated mapper and the pairs that the application or other
-mappers call through DI.
+In your application's `IServiceCollection` (`services`), register the generated
+mapper and the pairs that the application or other mappers call through DI.
 
 ```csharp
 using Microsoft.Extensions.DependencyInjection;
@@ -71,7 +71,12 @@ services.AddScoped<IMapper, Mapper>();
 
 ## Map objects
 
+Inject `IMapper` into your service and use it to map a `Customer`.
+For a runnable console example, see the
+[Quick start](https://github.com/strangeman375/Morphant/blob/main/docs/quick-start.md).
+
 ```csharp
+var customer = new Customer { Name = "Ada" };
 var created = mapper.Map<Customer, CustomerDto>(customer);
 
 var existing = new CustomerDto();
@@ -90,9 +95,7 @@ an ordinary synchronous C# algorithm.
 First-class tuple mappings can combine multiple inputs, return multiple
 outputs or carry call-specific state as one statically typed mapping pair.
 
-Continue with the
-[Quick start](https://github.com/strangeman375/Morphant/blob/main/docs/quick-start.md),
-[choose a configuration method](https://github.com/strangeman375/Morphant/blob/main/docs/api/README.md),
+[Choose a configuration method](https://github.com/strangeman375/Morphant/blob/main/docs/api/README.md)
 or browse the
 [documentation](https://github.com/strangeman375/Morphant/blob/main/docs/README.md).
 

@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Morphant.Generator.IntegrationTests;
 
@@ -17,6 +18,10 @@ internal sealed class DocumentationExamplesTests
             project.Root!.Add(new XElement("ItemGroup",
                 new XElement("Reference", new XAttribute("Include", "Morphant"),
                     new XElement("HintPath", typeof(TypeMapper).Assembly.Location)),
+                new XElement("Reference", new XAttribute("Include", "Microsoft.Extensions.DependencyInjection"),
+                    new XElement("HintPath", typeof(ServiceCollectionContainerBuilderExtensions).Assembly.Location)),
+                new XElement("Reference", new XAttribute("Include", "Microsoft.Extensions.DependencyInjection.Abstractions"),
+                    new XElement("HintPath", typeof(IServiceCollection).Assembly.Location)),
                 new XElement("Analyzer", new XAttribute("Include", Path.Combine(
                     IntegrationTestEnvironment.RepositoryRoot, "src", "Morphant.Analyzers", "bin",
                     IntegrationTestEnvironment.BuildConfiguration, "netstandard2.0", "Morphant.Analyzers.dll"))),
@@ -25,7 +30,18 @@ internal sealed class DocumentationExamplesTests
                     IntegrationTestEnvironment.BuildConfiguration, "netstandard2.0", "Morphant.Generator.dll")))));
             project.Save(Path.Combine(root, "Examples.csproj"));
 
-            var calls = new List<string>();
+            const string quickStart = "docs/quick-start.md";
+            File.WriteAllText(Path.Combine(root, "ApplicationMapper.cs"),
+                ReadExample(quickStart, "## Declare a mapping", 0));
+            var calls = new List<string>
+            {
+                ReadExample(quickStart, "## Register it with DI", 0),
+                ReadExample(quickStart, "## Create and update", 0),
+                """
+                if (created.Name != "Ada" || updated.Name != "Grace" || !object.ReferenceEquals(existing, updated))
+                    throw new System.Exception("The scoped IMapper must create a DTO and update the supplied instance.");
+                """
+            };
             foreach (var (example, index) in Examples().Select((example, index) => (example, index)))
             {
                 var snippet = ReadExample(example.Page, example.Heading, example.Block);
@@ -71,14 +87,7 @@ internal sealed class DocumentationExamplesTests
 
     private static IEnumerable<Example> Examples()
     {
-        // These two public entry pages intentionally own independent mapper declarations.
-        foreach (var (page, heading) in new[]
-        {
-            ("README.md", "## Define a mapper"),
-            ("docs/quick-start.md", "## Declare a mapping")
-        })
-        {
-            yield return new(page, heading, 0,
+        yield return new("README.md", "## Define a mapper", 0,
 """
 __EXAMPLE__
 public static class Scenario
@@ -95,7 +104,6 @@ public static class Scenario
     }
 }
 """);
-        }
 
         foreach (var (id, block, mapper) in new[]
         {
