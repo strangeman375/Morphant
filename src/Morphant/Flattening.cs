@@ -4,6 +4,7 @@ namespace Morphant;
 /// Specifies whether convention-based mappings may read nested source
 /// members by concatenating their names.
 /// </summary>
+/// <seealso href="https://github.com/strangeman375/Morphant/blob/main/docs/settings/flattening.md"/>
 public enum Flattening
 {
     /// <summary>

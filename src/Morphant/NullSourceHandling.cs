@@ -5,6 +5,7 @@ namespace Morphant;
 /// <summary>
 /// Specifies how a mapping handles a <see langword="null"/> source.
 /// </summary>
+/// <seealso href="https://github.com/strangeman375/Morphant/blob/main/docs/settings/null-handling.md#null-source"/>
 public enum NullSourceHandling
 {
     /// <summary>

@@ -7,6 +7,7 @@ namespace Morphant;
 /// Represents the presence or absence of a value.
 /// </summary>
 /// <typeparam name="T">The type of the optional value.</typeparam>
+/// <seealso href="https://github.com/strangeman375/Morphant/blob/main/docs/api/README.md#callback-inputs"/>
 public readonly struct Option<T>
 {
     private readonly T _value;

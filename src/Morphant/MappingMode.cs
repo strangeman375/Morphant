@@ -9,6 +9,7 @@ namespace Morphant;
 /// Calling a disabled operation throws
 /// <see cref="MappingOperationNotSupportedException"/>.
 /// </remarks>
+/// <seealso href="https://github.com/strangeman375/Morphant/blob/main/docs/settings/mapping-mode.md"/>
 [Flags]
 public enum MappingMode
 {
@@ -18,12 +19,12 @@ public enum MappingMode
     Default = 0,
 
     /// <summary>
-    /// Supports mapping a source to a new destination.
+    /// Supports calls without a destination argument.
     /// </summary>
     Create = 1 << 0,
 
     /// <summary>
-    /// Supports mapping a source to an existing destination.
+    /// Supports calls with a destination argument, even when it is null.
     /// </summary>
     Update = 1 << 1,
 

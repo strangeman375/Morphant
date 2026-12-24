@@ -3,6 +3,7 @@ namespace Morphant.Context;
 /// <summary>
 /// Specifies the mapping operation performed by the current call.
 /// </summary>
+/// <seealso href="https://github.com/strangeman375/Morphant/blob/main/docs/create-and-update.md"/>
 public enum MappingOperation
 {
     /// <summary>

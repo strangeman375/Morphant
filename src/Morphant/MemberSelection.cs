@@ -3,6 +3,7 @@ namespace Morphant;
 /// <summary>
 /// Specifies how destination members are selected for mapping.
 /// </summary>
+/// <seealso href="https://github.com/strangeman375/Morphant/blob/main/docs/settings/member-selection.md"/>
 public enum MemberSelection
 {
     /// <summary>

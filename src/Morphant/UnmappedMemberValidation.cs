@@ -3,6 +3,7 @@ namespace Morphant;
 /// <summary>
 /// Specifies which unused source and destination members are validated.
 /// </summary>
+/// <seealso href="https://github.com/strangeman375/Morphant/blob/main/docs/settings/unmapped-member-validation.md"/>
 public enum UnmappedMemberValidation
 {
     /// <summary>

@@ -6,6 +6,7 @@ namespace Morphant;
 /// <summary>
 /// Configures mapper defaults and registers source/destination pairs.
 /// </summary>
+/// <seealso href="https://github.com/strangeman375/Morphant/blob/main/docs/api/map.md"/>
 [ExcludeFromCodeCoverage]
 public sealed class MapperBuilder : MapperBuilderBase<MapperBuilder>
 {

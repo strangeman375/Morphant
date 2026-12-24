@@ -7,9 +7,10 @@ namespace Morphant.Context;
 /// </summary>
 /// <remarks>
 /// Available only inside Construct, Resolve, and Members lambdas.
-/// Only <see cref="Operation"/> may be read; there is no runtime instance.
+/// Only <see cref="Operation"/> is available. Factories and <c>Convert</c> also expose
+/// the mapper through <see cref="MappingContext.Mapper"/>.
 /// </remarks>
-/// <seealso href="https://github.com/strangeman375/Morphant/blob/main/docs/api/declarative-expressions.md"/>
+/// <seealso href="https://github.com/strangeman375/Morphant/blob/main/docs/api/README.md#callback-inputs"/>
 [ExcludeFromCodeCoverage]
 public abstract class MappingContextMarker
 {

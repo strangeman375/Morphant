@@ -7,6 +7,7 @@ namespace Morphant;
 /// Specifies how mapping to an existing destination handles a
 /// <see langword="null"/> destination.
 /// </summary>
+/// <seealso href="https://github.com/strangeman375/Morphant/blob/main/docs/settings/null-handling.md#null-update-destination"/>
 public enum NullDestinationHandling
 {
     /// <summary>

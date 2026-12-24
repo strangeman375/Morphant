@@ -8,7 +8,7 @@ using Morphant.Exceptions;
 /// <remarks>
 /// Supplied by Morphant. A default-initialized context is invalid.
 /// </remarks>
-/// <seealso href="https://github.com/strangeman375/Morphant/blob/main/docs/runtime-dispatch.md"/>
+/// <seealso href="https://github.com/strangeman375/Morphant/blob/main/docs/runtime-dispatch.md#mapping-context"/>
 public readonly struct MappingContext
 {
     private readonly MappingOperation _operation;
@@ -45,6 +45,7 @@ public readonly struct MappingContext
     /// <exception cref="InvalidMappingContextException">
     /// The context is default-initialized.
     /// </exception>
+    /// <seealso href="https://github.com/strangeman375/Morphant/blob/main/docs/runtime-dispatch.md#mapping-context"/>
     public IMapper Mapper => _isInitialized
         ? _mapper!
         : throw new InvalidMappingContextException();

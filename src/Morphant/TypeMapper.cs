@@ -17,9 +17,10 @@ namespace Morphant;
 /// return null.
 /// </typeparam>
 /// <remarks>
-/// Use <see cref="IMapper"/> or the context-free extensions for direct calls.
+/// For direct calls, <see cref="IMapper"/> and <see cref="TypeMapperExtensions"/>
+/// supply the mapping context for you.
 /// </remarks>
-/// <seealso href="https://github.com/strangeman375/Morphant/blob/main/docs/create-and-update.md"/>
+/// <seealso href="https://github.com/strangeman375/Morphant/blob/main/docs/runtime-dispatch.md#calling-without-di"/>
 public interface ITypeMapper<TSource, TDestination>
 {
     /// <summary>
@@ -43,6 +44,7 @@ public interface ITypeMapper<TSource, TDestination>
     /// <exception cref="NullSourceException">
     /// The null-source policy rejects <paramref name="source"/>.
     /// </exception>
+    /// <seealso href="https://github.com/strangeman375/Morphant/blob/main/docs/create-and-update.md"/>
     TDestination Create(TSource? source, MappingContext context);
 
     /// <summary>
@@ -72,6 +74,7 @@ public interface ITypeMapper<TSource, TDestination>
     /// <exception cref="NullDestinationException">
     /// The null-destination policy rejects <paramref name="destination"/>.
     /// </exception>
+    /// <seealso href="https://github.com/strangeman375/Morphant/blob/main/docs/create-and-update.md#applying-member-rules"/>
     TDestination Update(
         TSource? source,
         TDestination? destination,
@@ -101,9 +104,10 @@ public abstract class TypeMapper
         false;
 
     /// <summary>
-    /// Declares mappings at compile time; never invoked at runtime.
+    /// Declares mappings at compile time. Morphant never calls it at runtime.
     /// </summary>
     /// <param name="builder">The mapper builder.</param>
+    /// <seealso href="https://github.com/strangeman375/Morphant/blob/main/docs/declarative-mapping.md"/>
     protected abstract void Configure(MapperBuilder builder);
 
     /// <summary>

@@ -4,6 +4,7 @@ namespace Morphant;
 /// Specifies how Morphant selects a constructor for convention-based
 /// destination creation.
 /// </summary>
+/// <seealso href="https://github.com/strangeman375/Morphant/blob/main/docs/settings/constructor-selection.md"/>
 public enum ConstructorSelection
 {
     /// <summary>

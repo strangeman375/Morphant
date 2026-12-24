@@ -4,13 +4,13 @@ using Morphant.Exceptions;
 namespace Morphant;
 
 /// <summary>
-/// Maps exact source/destination pairs.
+/// Looks up an exact source and destination pair and runs Create or Update.
 /// </summary>
 /// <seealso href="https://github.com/strangeman375/Morphant/blob/main/docs/create-and-update.md"/>
 public interface IMapper
 {
     /// <summary>
-    /// Runs Create without a supplied destination.
+    /// Runs Create. Specify both type arguments to select the mapping.
     /// </summary>
     /// <typeparam name="TSource">The source type.</typeparam>
     /// <typeparam name="TDestination">
@@ -24,10 +24,11 @@ public interface IMapper
     /// <exception cref="MappingException">
     /// Mapping lookup or execution fails.
     /// </exception>
+    /// <seealso href="https://github.com/strangeman375/Morphant/blob/main/docs/create-and-update.md"/>
     TDestination Map<TSource, TDestination>(TSource? source);
 
     /// <summary>
-    /// Runs Update, including when the supplied destination is null.
+    /// Runs Update even for a null destination. Keep the returned value.
     /// </summary>
     /// <typeparam name="TSource">The source type.</typeparam>
     /// <typeparam name="TDestination">
@@ -42,6 +43,7 @@ public interface IMapper
     /// <exception cref="MappingException">
     /// Mapping lookup or execution fails.
     /// </exception>
+    /// <seealso href="https://github.com/strangeman375/Morphant/blob/main/docs/create-and-update.md#applying-member-rules"/>
     TDestination Map<TSource, TDestination>(
         TSource? source,
         TDestination? destination);
@@ -50,6 +52,7 @@ public interface IMapper
 /// <summary>
 /// Maps objects using registrations from an <see cref="IServiceProvider"/>.
 /// </summary>
+/// <seealso href="https://github.com/strangeman375/Morphant/blob/main/docs/runtime-dispatch.md#register-mappings"/>
 public sealed class Mapper : IMapper
 {
     private readonly IServiceProvider _serviceProvider;

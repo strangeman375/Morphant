@@ -6,6 +6,7 @@ namespace Morphant;
 /// Specifies how a polymorphic mapping handles an unknown derived runtime
 /// source type.
 /// </summary>
+/// <seealso href="https://github.com/strangeman375/Morphant/blob/main/docs/settings/unknown-derived-type-handling.md"/>
 public enum UnknownDerivedTypeHandling
 {
     /// <summary>

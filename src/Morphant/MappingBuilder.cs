@@ -9,6 +9,7 @@ namespace Morphant;
 /// </summary>
 /// <typeparam name="TSource">The source type.</typeparam>
 /// <typeparam name="TDestination">The destination type.</typeparam>
+/// <seealso href="https://github.com/strangeman375/Morphant/blob/main/docs/api/README.md#choose-a-method"/>
 [ExcludeFromCodeCoverage]
 public sealed class MappingBuilder<TSource, TDestination> :
     MapperBuilderBase<MappingBuilder<TSource, TDestination>>

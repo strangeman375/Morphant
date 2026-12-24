@@ -10,6 +10,7 @@ namespace Morphant;
 /// <remarks>
 /// Nested mappings can use other pairs declared by the same generated mapper.
 /// </remarks>
+/// <seealso href="https://github.com/strangeman375/Morphant/blob/main/docs/runtime-dispatch.md#calling-without-di"/>
 public static class TypeMapperExtensions
 {
     /// <summary>
@@ -31,6 +32,7 @@ public static class TypeMapperExtensions
     /// <exception cref="MappingException">
     /// The mapping cannot complete the requested operation.
     /// </exception>
+    /// <seealso href="https://github.com/strangeman375/Morphant/blob/main/docs/runtime-dispatch.md#calling-without-di"/>
     public static TDestination Create<TSource, TDestination>(
         this ITypeMapper<TSource, TDestination> mapper,
         TSource? source)
@@ -55,7 +57,7 @@ public static class TypeMapperExtensions
     }
 
     /// <summary>
-    /// Maps the specified source with a supplied destination.
+    /// Runs Update even for a null destination. Keep the returned value.
     /// </summary>
     /// <typeparam name="TSource">The source type.</typeparam>
     /// <typeparam name="TDestination">
@@ -74,6 +76,7 @@ public static class TypeMapperExtensions
     /// <exception cref="MappingException">
     /// The mapping cannot complete the requested operation.
     /// </exception>
+    /// <seealso href="https://github.com/strangeman375/Morphant/blob/main/docs/runtime-dispatch.md#calling-without-di"/>
     public static TDestination Update<TSource, TDestination>(
         this ITypeMapper<TSource, TDestination> mapper,
         TSource? source,
