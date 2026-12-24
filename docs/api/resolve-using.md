@@ -1,5 +1,7 @@
 # `ResolveUsing`
 
+[Documentation](../README.md) → [API reference](README.md) → `ResolveUsing`
+
 Runs an ordinary synchronous callback to choose the destination after null
 handling on Create and Update. Use it when reuse or replacement needs a factory,
 cache, or other runtime logic.

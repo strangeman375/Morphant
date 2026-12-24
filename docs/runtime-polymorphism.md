@@ -1,5 +1,7 @@
 # Runtime polymorphism
 
+[Documentation](README.md) → [Advanced mapping](README.md#advanced-mapping) → Runtime polymorphism
+
 Runtime polymorphism lets one exact base mapping route explicitly listed
 runtime source types to other exact mapping pairs.
 

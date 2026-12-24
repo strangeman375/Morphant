@@ -1,5 +1,7 @@
 # `Members`
 
+[Documentation](../README.md) → [API reference](README.md) → `Members`
+
 Use `Members` to rename or skip a member, compute a value or
 [map a child](../nested-mapping.md).
 It works with any one [destination method](README.md#choose-a-method).

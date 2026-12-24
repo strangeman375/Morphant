@@ -1,5 +1,7 @@
 # Declarative expressions
 
+[Documentation](../README.md) → [API reference](README.md) → Declarative expressions
+
 These helpers are used inside `Construct`, `Resolve`, and `Members`. They
 describe a mapping rule; they are not runtime methods for application code.
 

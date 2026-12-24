@@ -1,5 +1,7 @@
 # `IncludeBase`
 
+[Documentation](../README.md) → [API reference](README.md) → `IncludeBase`
+
 Reuses configuration from one compatible mapping. Use it for shared settings,
 included source scopes, and declarative member rules.
 

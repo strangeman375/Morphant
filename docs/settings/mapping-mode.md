@@ -1,5 +1,7 @@
 # Mapping modes
 
+[Documentation](../README.md) → [Settings](README.md) → Mapping modes
+
 `MappingMode` controls which operations a mapping supports. Its default is
 `CreateAndUpdate`.
 

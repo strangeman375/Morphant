@@ -1,5 +1,7 @@
 # Testing mappings
 
+[Documentation](README.md) → [Integration](README.md#integration) → Testing
+
 Test mappings through the same public entry point used by the application.
 For DI-based applications, resolve `IMapper` from the test service scope and
 verify the returned values:

@@ -1,5 +1,7 @@
 # Unmapped member validation
 
+[Documentation](../README.md) → [Settings](README.md) → Unmapped member validation
+
 Enable `UnmappedMemberValidation` to catch omissions as your models change.
 It checks supported members of declarative mappings. The warnings leave
 the mapping unchanged.

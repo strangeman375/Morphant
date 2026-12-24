@@ -1,5 +1,7 @@
 # Configuration inheritance
 
+[Documentation](README.md) → [Advanced mapping](README.md#advanced-mapping) → Configuration inheritance
+
 Morphant has two explicit reuse mechanisms:
 
 - `base.Configure(builder)` connects mapper-level defaults and makes base

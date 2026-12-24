@@ -1,5 +1,7 @@
 # Tuple mapping
 
+[Documentation](README.md) → [Advanced mapping](README.md#advanced-mapping) → Tuples
+
 Use [multiple inputs](#multiple-inputs), pass per-call data or return
 [multiple outputs](#multiple-outputs) with a C# value tuple or
 [`System.Tuple`](#systemtuple-and-ituple).

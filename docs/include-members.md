@@ -1,5 +1,7 @@
 # Include nested source members
 
+[Documentation](README.md) → [Nested mapping](README.md#nested-mapping) → IncludeMembers
+
 [`IncludeMembers`](api/include-members.md) adds properties and fields of
 selected nested source objects to constructor and destination-member
 conventions:

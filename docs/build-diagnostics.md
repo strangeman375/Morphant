@@ -1,5 +1,7 @@
 # Build diagnostics
 
+[Documentation](README.md) → [Troubleshooting](README.md#troubleshooting) → Build diagnostics
+
 `MORPHANTMSB` errors come from Morphant's MSBuild targets and
 [Git snapshot task](generated-code.md#save-generated-code-to-git).
 Check the setting or path in the message, fix it and rebuild.

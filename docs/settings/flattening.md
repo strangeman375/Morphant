@@ -1,5 +1,7 @@
 # Flattening
 
+[Documentation](../README.md) → [Settings](README.md) → Flattening
+
 `Flattening` controls convention lookup through nested source paths. Its
 default is `Auto`.
 

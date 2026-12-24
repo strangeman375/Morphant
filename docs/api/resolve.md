@@ -1,5 +1,7 @@
 # `Resolve`
 
+[Documentation](../README.md) → [API reference](README.md) → `Resolve`
+
 Chooses the destination after null handling on Create and Update. Use it when
 the mapping must decide whether to reuse an existing destination or construct
 a replacement.

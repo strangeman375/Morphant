@@ -1,5 +1,7 @@
 # Version compatibility
 
+[Documentation](README.md) → [Compatibility](README.md#compatibility) → Version compatibility
+
 Code compiled with Morphant, including generated mappers, depends on the
 Morphant runtime. An application loads one runtime version, which NuGet selects
 for the whole application. A library therefore runs with that version, which

@@ -1,5 +1,7 @@
 # Mapping API
 
+[Documentation](../README.md) → [API reference](../README.md#api-reference) → Method guide
+
 | Task | Call |
 |---|---|
 | Create a destination with [`IMapper`](../create-and-update.md) | `mapper.Map<Source, Destination>(source)` |
@@ -65,5 +67,3 @@ They cannot capture non-constant locals or local functions from `Configure`.
 See [settings and defaults](../settings/README.md) for available options,
 [precedence](../settings/README.md#precedence) and
 [which settings apply](../settings/README.md#applicability).
-
-[All guides and reference pages](../README.md)

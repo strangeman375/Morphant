@@ -1,5 +1,7 @@
 # Flatten nested source members
 
+[Documentation](README.md) → [Nested mapping](README.md#nested-mapping) → Flattening
+
 Auto flattening maps a destination name to a nested source path by joining
 property and field names.
 

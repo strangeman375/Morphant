@@ -1,5 +1,7 @@
 # `Map`
 
+[Documentation](../README.md) → [API reference](README.md) → `Map`
+
 `builder.Map<TSource, TDestination>()` declares one exact pair at compile
 time. For application calls and nested mappings, see [Mapping API](README.md).
 

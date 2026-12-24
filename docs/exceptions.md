@@ -1,5 +1,7 @@
 # Exceptions
 
+[Documentation](README.md) → [Troubleshooting](README.md#troubleshooting) → Exceptions
+
 Morphant exceptions are in the `Morphant.Exceptions` namespace and derive
 from `MorphantException`.
 

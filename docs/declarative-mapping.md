@@ -1,5 +1,7 @@
 # Declarative mapping
 
+[Documentation](README.md) → [Customizing mappings](README.md#customizing-mappings) → Declarative mapping
+
 Start with [conventions](conventions.md). Add rules only where the models
 differ.
 

@@ -1,5 +1,7 @@
 # Current limitations
 
+[Documentation](README.md) → [Troubleshooting](README.md#troubleshooting) → Limitations
+
 Morphant generates synchronous object mappings without runtime reflection.
 For supported features and examples, see the [basic mapping guides](README.md#basic-mapping).
 

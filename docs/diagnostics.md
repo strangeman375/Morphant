@@ -1,5 +1,7 @@
 # Compile-time diagnostics
 
+[Documentation](README.md) → [Troubleshooting](README.md#troubleshooting) → Compiler diagnostics
+
 Find the code from your build and open its link for the cause and fix.
 The catalog shows the default severity for each generator or analyzer rule.
 

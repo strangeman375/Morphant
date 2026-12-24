@@ -1,5 +1,7 @@
 # Nested mapping
 
+[Documentation](README.md) → [Nested mapping](README.md#nested-mapping) → Nested objects
+
 Use `Map` inside a rule to call another mapping. For example,
 `Address = Map<Address>(source.Address)` maps a child object.
 Conventions and `Auto()` never call another mapping.

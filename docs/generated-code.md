@@ -1,5 +1,7 @@
 # Generated code
 
+[Documentation](README.md) → [Integration](README.md#integration) → Generated code
+
 ## View generated code in Rider
 
 Open **Dependencies | Source Generators** in Solution Explorer to see the

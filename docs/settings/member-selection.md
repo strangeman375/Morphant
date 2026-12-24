@@ -1,5 +1,7 @@
 # Member selection
 
+[Documentation](../README.md) → [Settings](README.md) → Member selection
+
 `MemberSelection` controls destination members that have no explicit
 `Members` rule. Its default is `Auto`.
 

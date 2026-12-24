@@ -1,5 +1,7 @@
 # Unknown derived type handling
 
+[Documentation](../README.md) → [Settings](README.md) → Unknown derived type handling
+
 `UnknownDerivedTypeHandling` controls a non-exact runtime source for which no
 `ForDerived` link matches.
 

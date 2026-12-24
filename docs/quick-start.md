@@ -1,5 +1,7 @@
 # Quick start
 
+[Documentation](README.md) → [Getting started](README.md#getting-started) → Quick start
+
 Create a DTO, then update an existing one in a console app using dependency
 injection (DI).
 
@@ -96,5 +98,3 @@ Keep the returned value. It may be a replacement.
 - [Rename a member](recipes.md#rename-a-member) or [customize a constructor](recipes.md#fill-one-constructor-parameter-explicitly).
 - [Choose a configuration method](api/README.md) for more complex rules.
 - [Register multiple pairs](runtime-dispatch.md#register-mappings) or [call a mapper without DI](runtime-dispatch.md#calling-without-di).
-
-[All guides and reference pages](README.md)

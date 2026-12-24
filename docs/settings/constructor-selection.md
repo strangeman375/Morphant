@@ -1,5 +1,7 @@
 # Constructor selection
 
+[Documentation](../README.md) → [Settings](README.md) → Constructor selection
+
 `ConstructorSelection` controls convention-based destination creation. Its
 default is `Unambiguous`.
 

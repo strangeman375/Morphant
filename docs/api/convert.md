@@ -1,5 +1,7 @@
 # `Convert`
 
+[Documentation](../README.md) → [API reference](README.md) → `Convert`
+
 Uses an ordinary synchronous callback as the complete mapping algorithm. Use
 it when construction, mutation, loops, branching, or strict statement order
 are clearer in normal C# than as declarative rules.

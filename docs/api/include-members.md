@@ -1,5 +1,7 @@
 # `IncludeMembers`
 
+[Documentation](../README.md) → [API reference](README.md) → `IncludeMembers`
+
 Adds selected nested source objects to constructor and destination-member
 conventions. It does not start a nested mapping.
 

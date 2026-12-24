@@ -1,5 +1,7 @@
 # Settings
 
+[Documentation](../README.md) → [Configuration](../README.md#configuration) → Settings
+
 Set an option for [one mapping](#mapping-overrides), [a mapper](#mapper-defaults)
 or [the assembly](#assembly-defaults). Open the setting for examples.
 
@@ -87,5 +89,3 @@ produces [`MORPH0023`](../diagnostics/MORPH0023.md) even with `Default`.
 - With [`Convert`](../api/convert.md), only `MappingMode` and
   `UnknownDerivedTypeHandling` apply. The callback handles nulls,
   construction and member assignments.
-
-[All guides and reference pages](../README.md)

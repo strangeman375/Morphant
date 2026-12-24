@@ -1,5 +1,7 @@
 # Mapping recipes
 
+[Documentation](README.md) → [Getting started](README.md#getting-started) → Recipes
+
 Use these examples inside [`Configure`](quick-start.md#declare-a-mapping).
 
 [Rename a member](#rename-a-member) ·

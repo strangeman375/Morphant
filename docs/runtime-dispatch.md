@@ -1,5 +1,7 @@
 # Dependency injection and `IMapper`
 
+[Documentation](README.md) → [Integration](README.md#integration) → Dependency injection
+
 Use `IMapper` to call [Create or Update](create-and-update.md) through DI.
 If you already have the exact mapper, you can [call it directly](#calling-without-di).
 
