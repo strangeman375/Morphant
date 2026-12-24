@@ -1,8 +1,11 @@
 # Tuple mapping
 
-Morphant supports C# value tuples and `System.Tuple` as ordinary mapping
-sources and destinations. Tuple conventions use semantic element names. There
-is no positional fallback.
+Use [multiple inputs](#multiple-inputs), pass per-call data or return
+[multiple outputs](#multiple-outputs) with a C# value tuple or
+[`System.Tuple`](#systemtuple-and-ituple).
+
+Morphant matches **by name**. The last mapping below swaps the values
+because `X` maps to `X` and `Y` maps to `Y`.
 
 ```csharp
 builder.Map<Customer, (string Name, int Id)>();
@@ -10,12 +13,10 @@ builder.Map<(int Id, string Name), CustomerDto>();
 builder.Map<(int X, int Y), (int Y, int X)>();
 ```
 
-The last mapping swaps the values because `X` maps to `X` and `Y` maps to `Y`.
+## Multiple inputs
 
-## Combining sources, destinations, and user state
-
-A tuple source can combine several input objects or pass extra data needed
-by one mapping call:
+In `Configure`, declare a tuple containing the two objects and the tax
+rate for this call.
 
 ```csharp
 builder.Map<
@@ -26,13 +27,21 @@ builder.Map<
         CustomerName = source.Customer.Name,
         Total = source.Order.Subtotal * (1m + source.TaxRate)
     });
+```
 
+In your application, pass the values together.
+
+```csharp
 var dto = mapper.Map<
     (Order Order, Customer Customer, decimal TaxRate),
     OrderDto>((order, customer, taxRate));
 ```
 
-A tuple destination can return several mapped results from one call:
+## Multiple outputs
+
+In `Configure`, specify each result. The [nested mappings](nested-mapping.md)
+for `OrderDto` and `AuditDto` must be available. If a nested call needs
+extra data, include it in that call's source tuple.
 
 ```csharp
 builder.Map<Order, (OrderDto Order, AuditDto Audit)>()
@@ -41,29 +50,30 @@ builder.Map<Order, (OrderDto Order, AuditDto Audit)>()
         Order = Map<OrderDto>(source),
         Audit = Map<AuditDto>(source)
     });
+```
 
+In your application, deconstruct the result.
+
+```csharp
 var (orderDto, auditDto) = mapper.Map<
     Order,
     (OrderDto Order, AuditDto Audit)>(order);
 ```
 
-Configure each output explicitly. Nested `Map` calls can reuse registered
-mappings; pass any extra data in the source tuple of the nested mapping that
-needs it.
-
 ## Named and unnamed elements
 
-Keep the declared order when passing a tuple or converting a mapper to
-`ITypeMapper`. C# passes tuple elements by position even if their names
-are reversed. [`MORPH0076`](diagnostics/MORPH0076.md) can catch a
-permutation when the concrete generated mapper is visible at the call site.
+**Keep the declared order at the call site.** C# passes tuple elements
+by position even if you swap the names. This also matters when converting
+a mapper to `ITypeMapper`. [`MORPH0076`](diagnostics/MORPH0076.md) can catch
+a permutation when the concrete generated mapper is visible.
 
-A named destination element follows the normal member convention: it needs one
-compatible source member with the exact, case-sensitive name. Constructor
-conventions also allow the normal unique case-insensitive match.
+| Element | How Morphant finds a value |
+|---|---|
+| Named | [Member conventions](conventions.md#members) require an exact name and compatible value. Constructor matching also allows a unique case-insensitive match. |
+| Unnamed | Supply an explicit rule using `Item1`, `Item2` and so on. |
 
-An unnamed element has no semantic name. Use its `ItemN` name in an explicit
-rule; Morphant never treats `ItemN` as a positional convention:
+These rules apply per element, including in partially named tuples.
+`Auto()` and `ByConvention()` cannot infer unnamed elements by position.
 
 ```csharp
 builder.Map<Source, (int, string)>()
@@ -74,14 +84,9 @@ builder.Map<Source, (int, string)>()
     });
 ```
 
-Partially named tuples combine both rules: named elements can use convention;
-unnamed elements need an explicit value. `Auto()` and `ByConvention()` do not
-turn `ItemN` into a semantic name.
-
 ## Construction
 
-For a tuple destination, `new(...)` inside `Construct` or `Resolve` accepts one
-argument per element:
+`Construct` and `Resolve` accept one argument per tuple element in `new(...)`.
 
 ```csharp
 builder.Map<Source, (int Id, string Name)>()
@@ -90,7 +95,7 @@ builder.Map<Source, (int Id, string Name)>()
         source.DisplayName));
 ```
 
-`Members` can provide final element values as well:
+`Members` can also set the final value of an element.
 
 ```csharp
 builder.Map<Source, (int Id, string Name)>()
@@ -101,70 +106,60 @@ builder.Map<Source, (int Id, string Name)>()
     });
 ```
 
-Both explicit expressions are evaluated, including when they are identical.
-Member expressions that read `result` see the initial tuple, before element
-assignments.
+Both explicit expressions run, even if identical. Rules that read `result`
+see the initial tuple before assignments.
 
-Automatic arguments follow the [constructor and member rules](api/members.md#constructor-parameters).
-For `(int Id, string? Name)` with `Name = Ignore()`, `new(ByConvention())`
-uses `null` for the name. An explicit `new(source.Id, Auto())` still requests
-`source.Name`. For `Tuple<int, string?>` the second element has no semantic
-name. If `Item2` is ignored, supply a value or write `new(source.Id, Ignore())`
-to use `null`.
+When construction supplies an element, a subsequent `Map` uses that value
+for [nested Update](nested-mapping.md#how-map-chooses-an-operation).
+The returned value becomes the final element. Use `Create` to replace it.
 
-For a named element, `new(source.Id, Ignore())` also keeps the default
-on creation or replacement when there is no explicit member rule, even
-with `MemberSelection.Auto`. Write `Name = Auto()` in `Members` to request
-the member value in this case.
+### Skipping an element
+
+For `(int Id, string? Name)`, the result depends on both the
+[constructor and member rules](api/members.md#constructor-parameters).
+
+| Construction | Member rule | Name on creation or replacement |
+|---|---|---|
+| `new(ByConvention())` | `Name = Ignore()` | `null` |
+| `new(source.Id, Auto())` | `Name = Ignore()` | Look up `source.Name` |
+| `new(source.Id, Ignore())` | No rule, even with `MemberSelection.Auto` | `null` |
+| `new(source.Id, Ignore())` | `Name = Auto()` | Look up `source.Name` |
 
 With [strict validation](settings/unmapped-member-validation.md), a
-Create-only mapping that skips `Name` this way reports both the unused
-`source.Name` and the unmapped tuple element. If Update can reuse the tuple
+Create-only mapping that skips `Name` without a member rule reports both
+the unused `source.Name` and the unmapped element. If Update can reuse the tuple
 and assign `source.Name` by convention, that assignment covers both sides.
 
-When construction supplies an element and `Members` maps it with `Map`, the
-supplied value is passed to nested Update. The returned value becomes the final
-element. Explicit `Create` always requests a separate nested result. See
-[nested mapping](nested-mapping.md#how-map-chooses-an-operation).
+For `Tuple<int, string?>`, the second element has no name. If `Item2` is
+ignored, supply a value or use `new(source.Id, Ignore())` for `null`.
 
 ## Update
 
-`ValueTuple` fields are mutable. Update changes the selected tuple value and
-returns it; because the destination is passed by value, always keep the return
-value:
+**Keep the returned tuple.** C# passes a `ValueTuple` by value.
 
 ```csharp
 current = mapper.Map(source, current);
 ```
 
-Unmatched fields retain their destination values. Explicit `Members` rules can
-replace individual fields or run nested mappings just as they do for other
-mutable destinations.
+Update can replace individual fields and run nested mappings. Unmatched
+fields keep their values.
 
-`System.Tuple` elements are read-only. A normal Update preserves the existing
-tuple instance and does not reconstruct it for scalar rules. An explicit nested
-`Update` may still mutate an eligible referenced object stored in an element.
-Scalar rules can apply while Morphant creates or replaces the tuple.
+`System.Tuple` elements are read-only. Reuse preserves the instance.
+Scalar rules apply only during creation or replacement. An explicit nested
+`Update` can still mutate an eligible object stored in an element.
 
 ## Runtime factories
 
-`ConstructUsing` and `ResolveUsing` return an already constructed tuple.
-`Members` can change writable `ValueTuple` fields or update referenced objects
-in place. It cannot replace read-only `System.Tuple` elements; such a rule
-produces [`MORPH0042`](diagnostics/MORPH0042.md).
-
-See [factory result rules](api/construct-using.md#factory-result) for null
-results and other restrictions shared with ordinary objects.
+[`ConstructUsing` and `ResolveUsing`](api/construct-using.md#factory-result)
+return an already constructed tuple. `Members` can change writable
+`ValueTuple` fields or update referenced objects in place. Replacing a
+read-only `System.Tuple` element produces
+[`MORPH0042`](diagnostics/MORPH0042.md).
 
 ## `System.Tuple` and `ITuple`
 
-`System.Tuple<T...>` has no semantic element names. Its `ItemN` elements can be
-used in explicit `Construct`, `Resolve`, or `Members` rules, and Morphant can
-create the result whenever every required element has a final value. A factory
-is not required.
+`System.Tuple<T...>` has no element names. Use explicit `ItemN` rules
+in `Construct`, `Resolve` or `Members`. Morphant can create it without a
+factory when every required element has a value.
 
-Custom `ITuple` implementations follow ordinary object-mapping conventions.
-
-Related: [Conventions](conventions.md),
-[Create and Update](create-and-update.md), and
-[Declarative mapping](declarative-mapping.md).
+Custom `ITuple` implementations follow [ordinary object conventions](conventions.md).

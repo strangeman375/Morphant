@@ -1,20 +1,24 @@
 # Nested mapping
 
-Nested mapping is always explicit. A convention or `Auto()` rule never starts
-another mapping automatically. The
-[declarative expressions reference](api/declarative-expressions.md) lists
-every `Map`, `Create`, and `Update` form.
+Use `Map` inside a rule to call another mapping. For example,
+`Address = Map<Address>(source.Address)` maps a child object.
+Conventions and `Auto()` never call another mapping.
+
+To copy a value such as `Customer.Name` directly, use
+[flattening](flattening.md) for `CustomerName` or
+[`IncludeMembers`](include-members.md) for `Name`.
 
 ## Forms
 
-| Form | Operation |
+| Call | Nested operation |
 |---|---|
-| `Map(...)` | Use an available current destination value for Update; otherwise Create |
-| `Create(source)` | Always nested Create |
-| `Update(source, destination)` | Always nested Update |
+| `Map(...)` | Update if the current value is available, otherwise Create |
+| `Create(source)` | Always Create |
+| `Update(source, destination)` | Always Update with the supplied destination |
 
-The source can be inferred from the destination member name or supplied as an
-expression. Add a generic destination argument when it cannot be inferred:
+`Map()` infers the source by the target name. Pass an expression for a
+different source and specify the destination type when Morphant cannot
+infer it.
 
 ```csharp
 builder.Map<OrderDto, Order>()
@@ -29,65 +33,66 @@ builder.Map<OrderDto, Order>()
     });
 ```
 
-The nested source and destination types identify one exact
-`ITypeMapper<TSource, TDestination>` mapping. Its result must be implicitly
-convertible to the destination member or constructor parameter.
+Declare the exact source and destination pair on the same mapper or
+[register it with DI](runtime-dispatch.md#register-mappings).
+The result must be implicitly convertible to the target member or parameter.
+See [all call forms](api/declarative-expressions.md#nested-mapping-helpers).
 
 ## How `Map` chooses an operation
 
-`Map` uses the current value of its destination member or tuple element when
-that value is available:
+**Creating a parent can update a child.** A constructor or factory may
+already have supplied a child. If `Map` can read that value, it passes it
+to Update, even when the value is null.
 
-| Target state | Nested operation |
+| Where the child comes from | Nested operation |
 |---|---|
-| Readable and writable member of a constructed or factory-created result | Update its current value |
-| Writable member with no accessible getter during Create | Create |
-| Tuple element explicitly supplied by construction, followed by a member rule | Update the supplied element |
-| Readable member of an existing destination | Update its current value |
-| Constructor or initializer input with no available current value | Create |
+| Readable, writable member on a new or factory-created result | Update |
+| Readable member on an existing destination | Update |
+| Tuple element explicitly supplied during construction, then mapped in `Members` | Update |
+| Writable member without an accessible getter during Create | Create |
+| Constructor or initializer input without a current value | Create |
 
-During outer Create or Update with a null destination, nested Update
-receives the child prepared by the constructor or factory if the mapper can
-read it. When updating an existing destination, `Map` needs access to the
-current member, including for corresponding constructor arguments. Use
-`Create(source.Child)` to replace a child whose getter is inaccessible.
+When `Resolve` or `ResolveUsing` replaces the parent, `Map` reads the child
+from the replacement. Writable members receive the nested result, which
+can itself be a replacement.
 
-With a null source, nested Update returns the current child by default.
-Set [`NullSourceHandling.ReturnNull`](settings/null-handling.md#null-source)
-on the child mapping to clear a nullable child.
+For an existing parent, `Map` needs access to the current member, even
+for a matching constructor argument. Use `Create(source.Child)` if the
+getter is inaccessible.
+
+### Null values
+
+- **Null source.** By default, Create returns the destination type's default
+  value and Update keeps the current child. Set
+  [`NullSourceHandling.ReturnNull`](settings/null-handling.md#null-source)
+  on the child mapping to clear a nullable child.
+- **Null child with a non-null source.** If the member is readable and writable,
+  Update applies the child mapping's
+  [`NullDestinationHandling`](settings/null-handling.md#null-update-destination).
+  The operation remains Update.
 
 [`MORPH0071`](diagnostics/MORPH0071.md) warns when a nullable source can
-produce null for a non-nullable target under the known nested policy.
-With the default policy, Create can return null and Update preserves its
-argument. For an optional source, guard the call with
-`source.Child is null ? Ignore() : Map()`.
+produce null for a non-nullable target under the known policy. To skip a
+missing source, use `source.Child is null ? Ignore() : Map()`.
 
-An available current value is passed to nested Update even when it is `null`.
-With a non-null source, that mapping applies its own
-[`NullDestinationHandling`](settings/null-handling.md#null-update-destination),
-and its operation remains Update.
+### Children with creation-only values
 
-When `Resolve` or `ResolveUsing` selects a replacement, nested member rules use
-the replacement's member values. The returned nested result is assigned back
-to the writable member.
-
-If the child only accepts mapped values during construction, updating a
-prepared instance leaves those values unchanged. For example, a child
-record initialized with an empty name can keep that name even when the
-source provides one. [`MORPH0072`](diagnostics/MORPH0072.md) warns about
-this risk on outer Create. Use `Create(source.Child)` to replace the child
-or `Update(source.Child, result.Child)` to request reuse explicitly.
+Reusing a child that only accepts values during construction can leave
+its initial values unchanged. For example, a record can keep an empty
+name even when the source provides one.
+[`MORPH0072`](diagnostics/MORPH0072.md) warns about this risk on parent
+Create. Use `Create(source.Child)` to replace the child or
+`Update(source.Child, result.Child)` to request reuse explicitly.
 
 ## Read-only members
 
-A readable reference-type property or field exposed by the generated member
-plan can be updated in place. Its declared type determines eligibility. For
-example, the plan omits read-only members declared as `object`, `string`, or
-`IReadOnlyList<T>`, regardless of their current value.
+Use a standalone Update to mutate a read-only reference member in place.
+Eligibility depends on its declared type. Members declared as `object`,
+`string` or `IReadOnlyList<T>` are excluded regardless of their actual value.
 
-`OrderMembers` below is the generated callback result type; import the
-namespace shown for it by the IDE. Pass a member selected through this object
-(`members.Address`), not through the callback's `result` destination.
+For a standalone call, pass `members.Address` from the object returned by
+`Members`. Using `result.Address` here is [invalid](diagnostics/MORPH0046.md).
+Import the namespace your IDE shows for the generated `OrderMembers` type.
 
 ```csharp
 .Members((source, _) =>
@@ -102,34 +107,28 @@ namespace shown for it by the IDE. Pass a member selected through this object
 });
 ```
 
-`Update(..., members.Member)` must appear as a statement on its own. If the
-current member value is `null`, the nested call is skipped because a
-replacement could not be assigned back. Otherwise, nested Update runs in
-place and its returned value is discarded because the member cannot be
-reassigned.
+The call must be a separate statement. Morphant skips it if the child is null.
+Otherwise the child can change in place, but the read-only member cannot
+receive a replacement. Morphant discards the return value in this form only.
 
-When a conditional [`Ignore()`](api/members.md#constructor-parameters)
-changes which arguments the constructor receives, make the decision
-available before the first nested Update that needs the destination.
-You can test the condition before the call or store it in a local `bool`
-and test that flag afterward. Reading the condition for the first time
-after the call can produce [`MORPH0042`](diagnostics/MORPH0042.md) on
-creation or replacement. Reuse preserves the order of the statements.
+If a conditional [`Ignore()`](api/members.md#constructor-parameters) changes
+which arguments the constructor receives, decide before the first nested
+Update that needs the destination. Test the condition first or save it in
+a local `bool` for later.
+Waiting until after the call can produce
+[`MORPH0042`](diagnostics/MORPH0042.md) on creation or replacement.
+Reuse preserves statement order.
 
 ## Registration and result
 
-Declare a nested pair on the current mapper to use its implementation
-directly. Register a pair with DI when another mapper supplies it.
+Use the nested result unless you are updating a read-only member in place.
+Update can return a replacement.
 
-For declarative calls the generator checks the selected operation against
-local and inherited implementations ([`MORPH0070`](diagnostics/MORPH0070.md)).
+For declarative calls, the generator checks the operation on local and inherited
+mappings ([`MORPH0070`](diagnostics/MORPH0070.md)).
 A connected abstract base may supply only a configuration template
-([`MORPH0069`](diagnostics/MORPH0069.md)). The generator does not inspect
-DI registrations or arbitrary calls inside user code.
+([`MORPH0069`](diagnostics/MORPH0069.md)). The generator cannot verify DI
+registrations or arbitrary calls inside your own code.
 
-Except for the standalone read-only form above, always use the nested result.
-A nested Update may reuse its destination or return a replacement; writable
-destination members receive the returned value.
-
-See [Dependency injection and `IMapper`](runtime-dispatch.md) for registration
-and [Exceptions](exceptions.md) for lookup or destination-type failures.
+See [mapping lookup](runtime-dispatch.md#mapping-context) and
+[runtime exceptions](exceptions.md) for external mappings.
