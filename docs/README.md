@@ -1,42 +1,44 @@
-# Documentation
+# Morphant documentation
 
-Start with the [Quick start](quick-start.md): install Morphant, declare a
-mapping, register it with DI, and call Create or Update.
+**[Quick start](quick-start.md)** — run your first mapping in a console app.
+
+**[Recipes](recipes.md)** — copy an example for a rename, factory or collection.
+
+**[Configuration API](api/README.md)** — choose a method and overload.
 
 ## Mapping guides
 
-- [Create and Update](create-and-update.md) — reuse and replacement.
-- [Conventions](conventions.md) — automatic constructor and member mapping.
-- [Declarative mapping](declarative-mapping.md) — explicit construction and
-  member rules.
-- [Manual mapping with `Convert`](api/convert.md) — ordinary C# algorithms.
-- [Mapping recipes](recipes.md) — short examples for common tasks.
+- [Create and Update](create-and-update.md) — when does the object get replaced?
+- [Conventions](conventions.md) — what maps automatically?
+- [Declarative mapping](declarative-mapping.md) — customize a constructor or member.
+- [`Convert`](api/convert.md) — write the whole mapping in C#.
+- [Settings and defaults](settings/README.md) — configure [null handling](settings/null-handling.md)
+  and [unmapped member warnings](settings/unmapped-member-validation.md).
 
-## Composition and specialized mappings
+## Nested data
 
-- [Nested mapping](nested-mapping.md) — call another mapping explicitly.
-- [Flattening](flattening.md) — match names such as `CustomerAddressCity`.
-- [Include nested source members](include-members.md) — use selected nested
-  objects in conventions.
-- [Configuration inheritance](configuration-inheritance.md) — reuse defaults
-  and mapping rules.
-- [Tuple mapping](tuple-mapping.md) — combine inputs, outputs and call-specific
-  data.
-- [Runtime polymorphism](runtime-polymorphism.md) — select derived mappings.
+| From | To | Guide |
+|---|---|---|
+| `Customer.Name` | `CustomerName` | [Flattening](flattening.md) |
+| `Customer.Name` | `Name` | [IncludeMembers](include-members.md) |
+| `Customer` | A new or existing `CustomerDto` | [Nested mapping](nested-mapping.md) |
+
+## Reuse and special cases
+
+- [Share rules between mappings](configuration-inheritance.md)
+- [Choose a mapping by runtime type](runtime-polymorphism.md)
+- [Combine inputs, outputs or per-call data with tuples](tuple-mapping.md)
 
 ## Integration and testing
 
-- [Dependency injection and `IMapper`](runtime-dispatch.md)
-- [Testing mappings](testing.md)
-- [Generated code and Git snapshots](generated-code.md)
-- [Version compatibility](compatibility.md) — Morphant versions for libraries
-  and applications.
+- [Register mappers with DI](runtime-dispatch.md) or [call one directly](runtime-dispatch.md#calling-without-di)
+- [Test your mappings](testing.md)
+- [Inspect generated code or save snapshots to Git](generated-code.md)
+- [Check version compatibility](compatibility.md) and [migration notes](../CHANGELOG.md#migrating-from-05)
 
-## Reference
+## Troubleshooting
 
-- [Configuration API](api/README.md) — choose a method and its overload.
-- [Settings](settings/README.md) — defaults, applicability and precedence.
-- [Compile-time diagnostics](diagnostics.md)
-- [Build diagnostics](build-diagnostics.md)
-- [Exceptions](exceptions.md)
+- [Compiler errors and warnings (`MORPH####`)](diagnostics.md)
+- [MSBuild errors (`MORPHANTMSB###`)](build-diagnostics.md)
+- [Exceptions at runtime](exceptions.md)
 - [Current limitations](limitations.md)

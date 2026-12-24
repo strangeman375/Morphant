@@ -1,9 +1,11 @@
 # Quick start
 
+Create a DTO, then update an existing one in a console app using dependency
+injection (DI).
+
 ## Install Morphant
 
-The Morphant package includes the runtime, source generator and C# analyzer.
-Create a console project and install Morphant and the DI container.
+With the .NET SDK installed, run these commands in a terminal.
 
 ```shell
 dotnet new console -n MorphantDemo
@@ -12,10 +14,9 @@ dotnet add package Morphant
 dotnet add package Microsoft.Extensions.DependencyInjection
 ```
 
-Reference Morphant directly in each project that declares mappers. A project
-that only calls a library's compiled mappers can use its transitive runtime dependency.
-Libraries and the application must use compatible Morphant versions; see
-[Version compatibility](compatibility.md).
+Add Morphant directly to each project that declares mappers. Projects that
+only use compiled mappers can get the runtime transitively. Use
+[compatible versions](compatibility.md) across projects.
 
 ## Declare a mapping
 
@@ -42,12 +43,9 @@ public sealed partial class ApplicationMapper : TypeMapper
 }
 ```
 
-The source generator [reads `Configure` at compile time](declarative-mapping.md).
-Morphant never calls it at runtime.
-
-The generated `ApplicationMapper` implements
-`ITypeMapper<Customer, CustomerDto>` and maps `Name` by
-[convention](conventions.md).
+At compile time, Morphant reads [`Configure`](declarative-mapping.md) and
+generates the `ITypeMapper<Customer, CustomerDto>` implementation. Both models
+have a `Name` property, so it maps [by convention](conventions.md).
 
 ## Register it with DI
 
@@ -63,10 +61,6 @@ services.AddScoped<ITypeMapper<Customer, CustomerDto>>(
     provider => provider.GetRequiredService<ApplicationMapper>());
 services.AddScoped<IMapper, Mapper>();
 ```
-
-If you expose several pairs from one mapper through DI, register them against
-the same scoped instance. A pair used only inside that mapper needs no DI
-registration.
 
 ## Create and update
 
@@ -88,43 +82,16 @@ var updated = mapper.Map(customer, existing);
 System.Console.WriteLine(updated.Name);
 ```
 
-Run `dotnet run`. The first call creates a DTO and prints `Ada`. The second
-updates `existing` and prints `Grace`. Supplying a destination selects Update
-even when that destination is `null`.
+Run `dotnet run`. Create prints `Ada`. Update changes `existing` and prints
+`Grace`.
 
-Always keep the returned value. Update may mutate and reuse `existing`, or
-return a replacement.
+Supplying a destination, even `null`, selects [Update](create-and-update.md).
+Keep the returned value. It may be a replacement.
 
-## Add explicit rules
+## Next steps
 
-The following examples show other mappings you can declare inside `Configure`.
-Use [`Construct`](api/construct.md) and [`Members`](api/members.md) when
-conventions are insufficient.
+- [Rename a member](recipes.md#rename-a-member) or [customize a constructor](recipes.md#fill-one-constructor-parameter-explicitly).
+- [Choose a configuration method](api/README.md) for more complex rules.
+- [Register multiple pairs](runtime-dispatch.md#register-mappings) or [call a mapper without DI](runtime-dispatch.md#calling-without-di).
 
-```csharp
-builder.Map<OrderDto, Order>()
-    .Construct(source => new(source.Id))
-    .Members((source, _) => new()
-    {
-        DisplayName = source.Name,
-        Revision = Auto(),
-        LegacyCode = Ignore()
-    });
-```
-
-Use [`Convert`](api/convert.md) when the whole mapping is clearer as ordinary
-synchronous C#:
-
-```csharp
-builder.Map<string, Uri>()
-    .Convert(source =>
-        new Uri(source!, UriKind.RelativeOrAbsolute));
-```
-
-Continue with [Choose a configuration method](api/README.md),
-[Create and Update](create-and-update.md), [Conventions](conventions.md), or
-[Dependency injection and `IMapper`](runtime-dispatch.md). For reusable mapper
-bases, see [Configuration inheritance](configuration-inheritance.md).
-
-To use a generated mapper directly, see
-[Calling without DI](runtime-dispatch.md#calling-without-di).
+[All guides and reference pages](README.md)
