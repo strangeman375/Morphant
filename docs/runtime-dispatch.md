@@ -1,7 +1,7 @@
 # Dependency injection and `IMapper`
 
-`IMapper` is Morphant's main application entry point. It gets the requested
-`ITypeMapper<TSource, TDestination>` from the current `IServiceProvider`.
+Use `IMapper` to call [Create or Update](create-and-update.md) through DI.
+If you already have the exact mapper, you can [call it directly](#calling-without-di).
 
 ## Register mappings
 
@@ -20,71 +20,65 @@ services.AddScoped<ITypeMapper<CustomerDto, Customer>>(
 services.AddScoped<IMapper, Mapper>();
 ```
 
-All registrations for one generated mapper should resolve the same concrete
-scoped instance. The mapper can use ordinary constructor injection.
+Resolve all pairs from one mapper to the same scoped instance. You can
+inject dependencies through its constructor. Pairs used only by nested
+calls within that mapper need no DI registration.
 
-Mappings from several assemblies are registered in the same way. Morphant does
-not scan assemblies or generate DI registrations.
-
-A custom service provider must resolve
-`IEnumerable<ITypeMapper<TSource, TDestination>>`; Morphant uses the collection
-to distinguish zero, one and multiple registrations.
+Register pairs from other assemblies the same way. Morphant does not scan
+assemblies or generate DI registrations.
 
 ## How a mapping is found
 
-For an application-level call, Morphant looks up the exact
-`ITypeMapper<TSource, TDestination>` service.
+The application `IMapper` asks the current `IServiceProvider` for
+`IEnumerable<ITypeMapper<TSource, TDestination>>`. A custom provider must
+support this exact lookup.
 
-| Registrations | Result |
-|---:|---|
-| `0` | `MappingNotFoundException` |
-| `1` | The mapping runs |
-| `2+` | `AmbiguousMappingException` |
+| Registrations for the pair | Result |
+|---|---|
+| None | `MappingNotFoundException` |
+| One valid mapper | The mapping runs |
+| One registration that returns null | `InvalidMappingRegistrationException` |
+| More than one, in any order | `AmbiguousMappingException` |
 
-Registration order does not select a winner. Morphant does not substitute a
-mapping for base classes or an open generic type.
-
-`Map(source)` calls Create. `Map(source, destination)` calls Update, including
-when `destination` is explicitly `null`.
+C# uses the argument types to infer the pair for Update. For example,
+`mapper.Map(dog, dto)` requests `Dog` if `dog` is declared as `Dog`.
+To use a registered [base mapping](runtime-polymorphism.md), specify
+`mapper.Map<Animal, Dto>(dog, dto)`.
 
 ## Mapping context
 
-Context-aware mapping code receives a `MappingContext` for its current Create
-or Update operation.
+In a factory or `Convert`, `MappingContext.Operation` identifies Create or
+Update and `MappingContext.Mapper` lets you call another mapping.
+[Declarative lambdas](api/README.md#callback-inputs) can only read `Operation`.
 
-`MappingContext` exposes:
+Nested calls, including `context.Mapper.Map`, prefer an exact pair on the
+current mapper, including inherited pairs. This takes priority over DI.
+For an external pair the same provider performs a fresh lookup. Nested
+calls inside the selected mapper then prefer its own pairs.
 
-- `Operation`, the current Create or Update operation;
-- `Mapper`, the `IMapper` used for nested calls.
-
-Nested DSL calls and `context.Mapper.Map` first use an exact pair implemented
-by the executing mapper, including inherited pairs. This also applies when DI
-contains other registrations for that pair. For an external pair, the same
-service provider performs a fresh lookup using the registration rules above.
-Inside that mapping, nested calls use the newly selected mapper's own pairs.
-
-`context.Mapper` belongs to one top-level mapping call. Do not retain it after
-that call returns or use it concurrently within the same call. Parallel calls
-through the application `IMapper` use independent mapping scopes.
+Use `context.Mapper` only during the current top-level call. Do not retain it
+or use it concurrently. Parallel calls through the application `IMapper`
+have independent scopes.
 
 ## Returned result
 
-Both `IMapper` overloads return the mapping result. Update may reuse the
-supplied destination or replace it:
+For Create, specify both types in `mapper.Map<OrderDto, Order>(source)`.
+Supplying a destination selects Update, even with a literal null, as in
+`mapper.Map<OrderDto, Order>(source, null)`.
+
+Keep the result. Update can replace the destination.
 
 ```csharp
 destination = mapper.Map(source, destination);
 ```
 
-See [Create and Update](create-and-update.md) for operation-specific behavior
-and [result nullability](settings/null-handling.md#result-nullability) for
-choosing a nullable destination type.
+When the result can be null, [choose a nullable destination type](settings/null-handling.md#result-nullability).
 
 ## Calling without DI
 
-A generated mapper can also be used through an exact
-`ITypeMapper<TSource, TDestination>` when application-wide lookup is not
-needed:
+Import `Morphant` for the `Create` and `Update` extension methods. They
+supply the mapping context. Pass only the source and, for Update, the
+destination.
 
 ```csharp
 ITypeMapper<OrderDto, Order> typeMapper = new ApplicationMapper();

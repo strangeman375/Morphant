@@ -1,10 +1,17 @@
-# Configuration API
+# Mapping API
 
-Start with [`builder.Map<TSource, TDestination>()`](map.md) in
-`TypeMapper.Configure`. It uses [conventions](../conventions.md) by default.
-To call a mapping from your application, see [Create and Update](../create-and-update.md).
+| Task | Call |
+|---|---|
+| Create a destination with [`IMapper`](../create-and-update.md) | `mapper.Map<Source, Destination>(source)` |
+| [Update or replace a destination](../create-and-update.md#applying-member-rules) | `destination = mapper.Map(source, destination)` |
+| [Call an `ITypeMapper` directly](../runtime-dispatch.md#calling-without-di) | `typeMapper.Create(source)` or `typeMapper.Update(source, destination)` |
+| [Declare a pair](map.md) in `TypeMapper.Configure` | `builder.Map<Source, Destination>()` |
+| [Map a child](../nested-mapping.md) inside a rule | `Address = Map<Address>(source.Address)` |
 
 ## Choose a method
+
+A bare `builder.Map` uses [conventions](../conventions.md). Add rules only
+where you need different behavior.
 
 | Task | Method |
 |---|---|
@@ -29,9 +36,9 @@ destination has no supported member to assign or update.
 
 ## Combine methods
 
-Chain methods on `Map`. You can combine `Members` with any one destination
-method. `Convert` handles the entire mapping and excludes all four destination
-methods, `Members` and `IncludeMembers`.
+Use `Members` alone or with one destination method. `Convert` handles the
+entire mapping and excludes all four destination methods, `Members` and
+`IncludeMembers`.
 
 ## Callback forms
 
@@ -49,9 +56,9 @@ They cannot capture non-constant locals or local functions from `Configure`.
 | Input | Meaning |
 |---|---|
 | `source` | Non-null after null handling. `Convert` receives the original source, including `null`. |
-| `previous` | An `Option` containing the supplied destination. `None` for Create and for `Update(source, null)`. |
+| `previous` | An [`Option<T>`](resolve.md#overloads) holding the original destination. `None` on Create and on `Update(source, null)`. |
 | `result` | The selected non-null destination. Only [`Members`](members.md#reading-result) can read it, after construction. |
-| `context` | `Operation` identifies Create or Update. Only factories and `Convert` also get [`Mapper` for nested calls](../runtime-dispatch.md#mapping-context). |
+| `context` | `Operation` identifies Create or Update. In `Construct`, `Resolve` and `Members`, this is the only property. Factories and `Convert` also get [`Mapper`](../runtime-dispatch.md#mapping-context). |
 
 ## Settings
 

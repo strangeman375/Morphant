@@ -1,17 +1,17 @@
 # `Map`
 
-Registers one exact source/destination pair. Use a bare `Map` when conventions
-are sufficient, then chain only the rules that differ.
+`builder.Map<TSource, TDestination>()` declares one exact pair at compile
+time. For application calls and nested mappings, see [Mapping API](README.md).
 
 ## Availability
 
-`Map` is available on `Morphant.MapperBuilder` inside `Configure`. Both types
-must form a supported, accessible mapping pair.
+Use `MapperBuilder` inside `Configure` to set mapper defaults and declare
+pairs. The source and destination types must be supported and accessible.
+Import `Morphant` for the builder and generated extension methods.
 
 ## Mapper declarations
 
-Mark the mapper with `[MorphantMapper]`, declare it `partial`, and derive from
-`TypeMapper`:
+Mark a `partial` subclass of `TypeMapper` with `[MorphantMapper]`.
 
 ```csharp
 [MorphantMapper]
@@ -22,7 +22,7 @@ public partial class OrderMapper : TypeMapper
 }
 ```
 
-For a nested mapper, declare each containing type partial.
+For a nested mapper, declare each containing type `partial`.
 
 Mappers can configure the same pair with different rules. Registrations in one
 assembly must agree on tuple element names, nested nullable annotations and
@@ -40,10 +40,10 @@ and [configuration inheritance](../configuration-inheritance.md).
 |---|---|
 | `TSource` | Exact source type |
 | `TDestination` | Exact destination type |
-| `mappingMode` | Compile-time `MappingMode` value; defaults to `Default` |
+| `mappingMode` | Compile-time `MappingMode` value, `Default` if omitted |
 
-The method returns the pair builder used by the remaining configuration
-methods.
+`Map` returns a `MappingBuilder<TSource, TDestination>`. Chain rules on it
+to customize just this pair. Keep the chain inside `Configure`.
 
 ```csharp
 builder.Map<OrderDto, Order>()
@@ -53,9 +53,5 @@ builder.Map<OrderDto, Order>()
     });
 ```
 
-This method is unrelated to application-side `IMapper.Map` and the nested
-declarative `Map` expression. See [Create and Update](../create-and-update.md)
-and [declarative expressions](declarative-expressions.md), respectively.
-
-Related: [conventions](../conventions.md),
-[mapping modes](../settings/mapping-mode.md).
+See [conventions](../conventions.md) for automatic matches and
+[mapping modes](../settings/mapping-mode.md) for supported operations.

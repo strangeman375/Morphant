@@ -4,7 +4,7 @@
 
 **[Recipes](recipes.md)** — copy an example for a rename, factory or collection.
 
-**[Configuration API](api/README.md)** — choose a method and overload.
+**[API reference](api/README.md)** — find the right `Map` call or configuration method.
 
 ## Mapping guides
 
@@ -31,7 +31,7 @@
 
 ## Integration and testing
 
-- [Register mappers with DI](runtime-dispatch.md) or [call one directly](runtime-dispatch.md#calling-without-di)
+- [Register `IMapper` with DI](runtime-dispatch.md) or [use `ITypeMapper` directly](runtime-dispatch.md#calling-without-di)
 - [Test your mappings](testing.md)
 - [Inspect generated code or save snapshots to Git](generated-code.md)
 - [Check version compatibility](compatibility.md) and [migration notes](../CHANGELOG.md#migrating-from-05)
