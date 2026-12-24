@@ -87,20 +87,24 @@ internal sealed class DocumentationExamplesTests
 
     private static IEnumerable<Example> Examples()
     {
-        yield return new("README.md", "## Define a mapper", 0,
-"""
+        const string readme = "README.md";
+        yield return new(readme, "## Define a mapper", 0,
+$$"""
+using Microsoft.Extensions.DependencyInjection;
 __EXAMPLE__
 public static class Scenario
 {
     public static void Verify()
     {
-        ITypeMapper<Customer, CustomerDto> mapper = new ApplicationMapper();
-        var source = new Customer { Name = "Ada" };
-        var created = mapper.Create(source);
-        var existing = new CustomerDto { Name = "Old" };
-        var updated = mapper.Update(source, existing);
-        if (created.Name != "Ada" || updated.Name != "Ada" || !ReferenceEquals(existing, updated))
-            throw new Exception("The introductory mapper must create and update the named member.");
+        var services = new ServiceCollection();
+        {{ReadExample(readme, "## Register with DI", 0)}}
+        using var root = services.BuildServiceProvider();
+        using var scope = root.CreateScope();
+        var mapper = scope.ServiceProvider.GetRequiredService<IMapper>();
+        {{ReadExample(readme, "## Map objects", 0)}}
+        if (dto.Name != "Ada Lovelace" || dto.AddressCity != "London" ||
+            updated.Name != "Ada Lovelace" || updated.AddressCity != "London" || !ReferenceEquals(existing, updated))
+            throw new Exception("The README mapper must combine names and flatten the address on Create and Update.");
     }
 }
 """);

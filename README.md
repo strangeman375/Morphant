@@ -7,62 +7,58 @@
 [![NuGet](https://img.shields.io/nuget/v/Morphant.svg)](https://www.nuget.org/packages/Morphant)
 [![NuGet downloads](https://img.shields.io/nuget/dt/Morphant.svg)](https://www.nuget.org/packages/Morphant)
 
-Morphant is a compile-time object mapper for C#. It turns explicit
-configuration into strongly typed mapping code without runtime reflection.
-`IMapper` is the main application entry point.
+Morphant is a compile-time object mapper for C#. It generates strongly typed
+code to create and update objects without runtime reflection.
 
-If Morphant saves you time, you can
-[support its development on Boosty](https://boosty.to/strangeman375).
+Write rules for the differences between your models. Catch [configuration errors](https://github.com/strangeman375/Morphant/blob/main/docs/diagnostics.md)
+at build time and review the [generated code](https://github.com/strangeman375/Morphant/blob/main/docs/generated-code.md)
+in your IDE or as a Git diff.
 
-> Automatic collection mapping, projection and several other general-purpose
-> mapper features are not included yet. See
-> [Current limitations](https://github.com/strangeman375/Morphant/blob/main/docs/limitations.md).
+**[Quick start](https://github.com/strangeman375/Morphant/blob/main/docs/quick-start.md)**
+· [Recipes](https://github.com/strangeman375/Morphant/blob/main/docs/recipes.md)
+· [Documentation](https://github.com/strangeman375/Morphant/blob/main/docs/README.md)
 
 ## Install
-
-The Morphant package includes the runtime, source generator and C# analyzer.
 
 ```shell
 dotnet add package Morphant
 ```
 
-Add the package directly to each project that declares mappers. Projects
-that only use another library's compiled mappers receive the runtime transitively.
-
-The DI examples use `Microsoft.Extensions.DependencyInjection`, which is
-included in ASP.NET Core shared frameworks or available as a separate package.
+Add the package directly to each project that declares mappers. It includes the
+runtime, source generator and C# analyzer.
 
 ## Define a mapper
+
+One rule builds `Name`. Morphant maps `Address.City` to `AddressCity`
+[by convention](https://github.com/strangeman375/Morphant/blob/main/docs/flattening.md).
 
 ```csharp
 using Morphant;
 
-public sealed class Customer
-{
-    public string Name { get; set; } = string.Empty;
-}
+public sealed record Address(string City);
+public sealed record Customer(string FirstName, string LastName, Address Address);
 
 public sealed class CustomerDto
 {
-    public string Name { get; set; } = string.Empty;
+    public string Name { get; set; } = "";
+    public string AddressCity { get; set; } = "";
 }
 
 [MorphantMapper]
 public sealed partial class ApplicationMapper : TypeMapper
 {
     protected override void Configure(MapperBuilder builder) =>
-        builder.Map<Customer, CustomerDto>();
+        builder.Map<Customer, CustomerDto>()
+            .Members(c => new() { Name = $"{c.FirstName} {c.LastName}" });
 }
 ```
 
 ## Register with DI
 
-In your application's `IServiceCollection` (`services`), register the generated
-mapper and the pairs that the application or other mappers call through DI.
+Register the mapper and its type pair in your `IServiceCollection` (`services`).
+Import `Microsoft.Extensions.DependencyInjection`.
 
 ```csharp
-using Microsoft.Extensions.DependencyInjection;
-
 services.AddScoped<ApplicationMapper>();
 services.AddScoped<ITypeMapper<Customer, CustomerDto>>(
     provider => provider.GetRequiredService<ApplicationMapper>());
@@ -71,55 +67,49 @@ services.AddScoped<IMapper, Mapper>();
 
 ## Map objects
 
-Inject `IMapper` into your service and use it to map a `Customer`.
-For a runnable console example, see the
-[Quick start](https://github.com/strangeman375/Morphant/blob/main/docs/quick-start.md).
+Inject `IMapper` into your service as `mapper`.
 
 ```csharp
-var customer = new Customer { Name = "Ada" };
-var created = mapper.Map<Customer, CustomerDto>(customer);
+var customer = new Customer("Ada", "Lovelace", new Address("London"));
+var dto = mapper.Map<Customer, CustomerDto>(customer);
+// dto.Name == "Ada Lovelace", dto.AddressCity == "London"
 
 var existing = new CustomerDto();
-existing = mapper.Map(customer, existing);
+var updated = mapper.Map(customer, existing);
 ```
 
-Always use the value returned by Update: a mapping may reuse the supplied
-destination or replace it.
+Keep the result. [Update](https://github.com/strangeman375/Morphant/blob/main/docs/create-and-update.md)
+can reuse the supplied object or return a replacement.
 
-Mappings can rely on conventions, flatten nested source member names,
-include selected nested source members,
-configure construction and members explicitly, call other registered
-mappings, explicitly route derived runtime source types, or use `Convert` for
-an ordinary synchronous C# algorithm.
+See the [runnable console example](https://github.com/strangeman375/Morphant/blob/main/docs/quick-start.md)
+or [call a mapper without DI](https://github.com/strangeman375/Morphant/blob/main/docs/runtime-dispatch.md#calling-without-di).
 
-First-class tuple mappings can combine multiple inputs, return multiple
-outputs or carry call-specific state as one statically typed mapping pair.
+## Beyond the first mapping
 
-[Choose a configuration method](https://github.com/strangeman375/Morphant/blob/main/docs/api/README.md)
-or browse the
-[documentation](https://github.com/strangeman375/Morphant/blob/main/docs/README.md).
+- Get IntelliSense for [member rules](https://github.com/strangeman375/Morphant/blob/main/docs/api/members.md)
+  and enable [unmapped member warnings](https://github.com/strangeman375/Morphant/blob/main/docs/settings/unmapped-member-validation.md)
+  to catch omissions as models change.
+- Choose [constructors or factories](https://github.com/strangeman375/Morphant/blob/main/docs/api/README.md),
+  set [null handling](https://github.com/strangeman375/Morphant/blob/main/docs/settings/null-handling.md)
+  or write a custom mapping with [`Convert`](https://github.com/strangeman375/Morphant/blob/main/docs/api/convert.md).
+- [Map nested objects](https://github.com/strangeman375/Morphant/blob/main/docs/nested-mapping.md)
+  or [expose their members](https://github.com/strangeman375/Morphant/blob/main/docs/include-members.md)
+  for convention matching.
+- [Share base rules](https://github.com/strangeman375/Morphant/blob/main/docs/configuration-inheritance.md)
+  and [route derived types](https://github.com/strangeman375/Morphant/blob/main/docs/runtime-polymorphism.md).
+- Combine inputs, return multiple outputs or pass per-call data with
+  [tuples](https://github.com/strangeman375/Morphant/blob/main/docs/tuple-mapping.md).
+
+Automatic collection mapping and `IQueryable` projection are
+[not included](https://github.com/strangeman375/Morphant/blob/main/docs/limitations.md).
+See the [collection recipe](https://github.com/strangeman375/Morphant/blob/main/docs/recipes.md#map-a-collection-with-custom-code).
 
 ## Requirements
 
-- C# 9 or newer;
-- a compiler host compatible with Roslyn 4.4.0 or newer;
-- a runtime compatible with `netstandard2.0`.
+C# 9+, a Roslyn 4.4.0+ compiler host and a runtime supporting `netstandard2.0`.
+Before 1.0, use the same [minor version](https://github.com/strangeman375/Morphant/blob/main/docs/compatibility.md)
+across your application and libraries. Patch releases are compatible.
+See the [changelog and migration guide](https://github.com/strangeman375/Morphant/blob/main/CHANGELOG.md).
 
-Roslyn 4.4.0 is the minimum host baseline, not a language-version cap.
-Consumer code can use newer C# features when its compiler and target types
-support them.
-
-## Versioning
-
-Morphant follows Semantic Versioning. Patch releases within a `0.x` minor
-line preserve compatibility. Until `1.0`, minor releases may contain
-documented breaking changes. See the
-[changelog](https://github.com/strangeman375/Morphant/blob/main/CHANGELOG.md).
-Libraries that use Morphant must be built with a version compatible with the
-application; see
-[Version compatibility](https://github.com/strangeman375/Morphant/blob/main/docs/compatibility.md).
-
-## License
-
-Morphant is licensed under the
-[MIT License](https://github.com/strangeman375/Morphant/blob/main/LICENSE).
+[MIT License](https://github.com/strangeman375/Morphant/blob/main/LICENSE)
+· [Support Morphant on Boosty](https://boosty.to/strangeman375).
