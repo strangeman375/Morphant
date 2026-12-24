@@ -3,20 +3,20 @@
 
 |||
 |:---|:---|
-| Generated on: | 12/22/2026 - 05:55:56 |
-| Coverage date: | 12/22/2026 - 05:40:37 - 12/22/2026 - 05:55:50 |
+| Generated on: | 12/24/2026 - 13:45:40 |
+| Coverage date: | 12/24/2026 - 13:30:23 - 12/24/2026 - 13:45:33 |
 | Parser: | MultiReport (2x Cobertura) |
-| Assemblies: | 3 |
-| Classes: | 411 |
-| Files: | 226 |
-| **Line coverage:** | 91.8% (42023 of 45738) |
-| Covered lines: | 42023 |
-| Uncovered lines: | 3715 |
-| Coverable lines: | 45738 |
-| Total lines: | 76940 |
-| **Branch coverage:** | 81% (17718 of 21860) |
-| Covered branches: | 17718 |
-| Total branches: | 21860 |
+| Assemblies: | 4 |
+| Classes: | 413 |
+| Files: | 228 |
+| **Line coverage:** | 91.8% (42288 of 46016) |
+| Covered lines: | 42288 |
+| Uncovered lines: | 3728 |
+| Coverable lines: | 46016 |
+| Total lines: | 77435 |
+| **Branch coverage:** | 81% (18065 of 22282) |
+| Covered branches: | 18065 |
+| Total branches: | 22282 |
 | **Method coverage:** | [Feature is only available for sponsors](https://reportgenerator.io/pro) |
 
 </details>
@@ -50,6 +50,15 @@
 |Morphant.Mapper|100%|100%|
 |Morphant.Option`1|100%|100%|
 |Morphant.TypeMapperExtensions|100%|100%|
+
+</details>
+<details><summary>Morphant.Analyzers - 95.3%</summary>
+
+|**Name**|**Line**|**Branch**|
+|:---|---:|---:|
+|**Morphant.Analyzers**|**95.3%**|**82.2%**|
+|Morphant.Analyzers.MorphantAnalyzer|94.7%|79%|
+|Morphant.Analyzers.RuntimeUsage|96.1%|85.8%|
 
 </details>
 <details><summary>Morphant.Build.Tasks - 93%</summary>
@@ -457,4 +466,4 @@
 
 ---
 
-Full HTML report: download the **coverage** artifact from [CI run #1050](https://github.com/strangeman375/Morphant/actions/runs/50981743080).
+Full HTML report: download the **coverage** artifact from [CI run #1090](https://github.com/strangeman375/Morphant/actions/runs/51593673251).
