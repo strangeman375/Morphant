@@ -1,5 +1,7 @@
 # MORPH0035: Destination construction is not configured
 
+[Documentation](../README.md) → [Compiler diagnostics](../diagnostics.md) → `MORPH0035`
+
 ## Cause
 
 A reachable operation needs a new destination, but the mapping has neither a
@@ -20,5 +22,3 @@ set `UnknownDerivedTypeHandling.Throw` to reject unmatched subtypes.
 
 See [Create and Update](../create-and-update.md) and
 [Constructor selection](../settings/constructor-selection.md).
-
-[All diagnostics](../diagnostics.md)

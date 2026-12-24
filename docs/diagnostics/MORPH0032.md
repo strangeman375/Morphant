@@ -1,5 +1,7 @@
 # MORPH0032: Destination input is read-only
 
+[Documentation](../README.md) → [Compiler diagnostics](../diagnostics.md) → `MORPH0032`
+
 ## Cause
 
 An inline mapping lambda modifies `previous`, `result`, or a local alias that
@@ -13,5 +15,3 @@ inputs. Use `Convert`, `ConstructUsing`, or `ResolveUsing` when the mapping
 requires ordinary mutation.
 
 See [Declarative mapping](../declarative-mapping.md).
-
-[All diagnostics](../diagnostics.md)

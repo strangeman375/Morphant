@@ -1,5 +1,7 @@
 # MORPH0007: Containing type must be partial
 
+[Documentation](../README.md) → [Compiler diagnostics](../diagnostics.md) → `MORPH0007`
+
 ## Cause
 
 A nested mapper is declared inside a containing type that is not `partial`.
@@ -22,5 +24,3 @@ public partial class Container
     }
 }
 ```
-
-[All diagnostics](../diagnostics.md)

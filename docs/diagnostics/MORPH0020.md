@@ -1,5 +1,7 @@
 # MORPH0020: Convert cannot be combined with other mapping rules
 
+[Documentation](../README.md) → [Compiler diagnostics](../diagnostics.md) → `MORPH0020`
+
 ## Cause
 
 The mapping combines `Convert` with `Construct`, `Resolve`, `ConstructUsing`,
@@ -15,5 +17,3 @@ Choose one approach:
   rules.
 
 See [Manual mapping](../api/convert.md).
-
-[All diagnostics](../diagnostics.md)

@@ -1,5 +1,7 @@
 # MORPH0021: Invalid mapping setting value
 
+[Documentation](../README.md) → [Compiler diagnostics](../diagnostics.md) → `MORPH0021`
+
 ## Cause
 
 A C# setting argument is not a supported compile-time constant. Local
@@ -19,5 +21,3 @@ If several calls set the same value at one level, only the last effective call
 matters.
 
 See [Settings](../settings/README.md).
-
-[All diagnostics](../diagnostics.md)

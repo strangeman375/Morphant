@@ -1,5 +1,7 @@
 # MORPH0058: Mapper self type is invalid
 
+[Documentation](../README.md) → [Removed diagnostics](../diagnostics.md#removed-diagnostics) → `MORPH0058`
+
 > **Removed in Morphant 0.6.0.** Mappers derive from the non-generic
 > `TypeMapper`, so Morphant no longer checks a self type.
 
@@ -14,5 +16,3 @@ type other than its final mapper. See the
 Derive the mapper from `TypeMapper`, and remove the self-type parameter and
 its recursive constraint from reusable bases. See
 [Migrating from 0.5](../../CHANGELOG.md#migrating-from-05).
-
-[All diagnostics](../diagnostics.md)

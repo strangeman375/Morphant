@@ -1,5 +1,7 @@
 # MORPH0057: Unexpected generator failure
 
+[Documentation](../README.md) → [Compiler diagnostics](../diagnostics.md) → `MORPH0057`
+
 ## Cause
 
 Morphant caught an unexpected exception while generating code. This indicates
@@ -26,5 +28,3 @@ the conflicting files and preserves independent output.
 
 Suppressing `MORPH0057` only hides the error; it cannot restore output from the
 failed stage.
-
-[All diagnostics](../diagnostics.md)

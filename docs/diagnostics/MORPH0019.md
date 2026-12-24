@@ -1,5 +1,7 @@
 # MORPH0019: Mapping part is configured more than once
 
+[Documentation](../README.md) → [Compiler diagnostics](../diagnostics.md) → `MORPH0019`
+
 ## Cause
 
 One mapping configures the same part more than once. A mapping can have only:
@@ -14,5 +16,3 @@ One mapping configures the same part more than once. A mapping can have only:
 Remove the duplicate call. Merge member assignments into one `Members` lambda,
 or choose the single destination-selection rule that represents the required
 behavior.
-
-[All diagnostics](../diagnostics.md)

@@ -1,5 +1,7 @@
 # MORPH0039: Construct or Resolve returned no destination
 
+[Documentation](../README.md) → [Compiler diagnostics](../diagnostics.md) → `MORPH0039`
+
 ## Cause
 
 A reachable `Construct` or `Resolve` path returns `null` or `default` when the
@@ -14,5 +16,3 @@ throw when mapping cannot continue. Do not use `null` or `default` as a
 placeholder for an unhandled branch.
 
 See [Declarative mapping](../declarative-mapping.md).
-
-[All diagnostics](../diagnostics.md)

@@ -1,5 +1,7 @@
 # MORPH0073: Concrete mapper needs a mapper attribute
 
+[Documentation](../README.md) → [Compiler diagnostics](../diagnostics.md) → `MORPH0073`
+
 ## Cause
 
 A concrete subclass of `TypeMapper` has no `[MorphantMapper]` on itself or
@@ -15,5 +17,3 @@ abstract. A subclass that only needs the implementations of a marked base
 can inherit them without registering the pairs again.
 
 See [Configuration inheritance](../configuration-inheritance.md).
-
-[All diagnostics](../diagnostics.md)

@@ -1,5 +1,7 @@
 # MORPH0075: Update result is discarded
 
+[Documentation](../README.md) → [Compiler diagnostics](../diagnostics.md) → `MORPH0075`
+
 ## Cause
 
 An Update call used as a statement discards its return value. The destination
@@ -18,5 +20,3 @@ Use `_ = mapper.Update(source, destination);` to discard it deliberately.
 
 A reference stored in a variable might be null or might be replaced. The
 analyzer does not predict those outcomes. See [Create and Update](../create-and-update.md).
-
-[All diagnostics](../diagnostics.md)

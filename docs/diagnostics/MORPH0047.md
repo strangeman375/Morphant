@@ -1,5 +1,7 @@
 # MORPH0047: Source member is not used
 
+[Documentation](../README.md) → [Compiler diagnostics](../diagnostics.md) → `MORPH0047`
+
 ## Cause
 
 `UnmappedMemberValidation` checks source members, and the reported readable
@@ -21,5 +23,3 @@ intentionally unused, acknowledge it without reading it at runtime:
 
 You can also relax `UnmappedMemberValidation` or configure the warning severity.
 See [Unmapped member validation](../settings/unmapped-member-validation.md).
-
-[All diagnostics](../diagnostics.md)

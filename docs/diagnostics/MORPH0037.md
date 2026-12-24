@@ -1,5 +1,7 @@
 # MORPH0037: Constructor parameter rule is invalid
 
+[Documentation](../README.md) → [Compiler diagnostics](../diagnostics.md) → `MORPH0037`
+
 ## Cause
 
 An effective constructor-parameter rule cannot be applied. Examples include an
@@ -26,5 +28,3 @@ To keep ignoring a member on Update, supply the constructor argument with
 `Auto()` when convention can resolve it, or pass an explicit value.
 
 See [Constructor selection](../settings/constructor-selection.md).
-
-[All diagnostics](../diagnostics.md)

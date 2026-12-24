@@ -1,5 +1,7 @@
 # MORPH0016: Base mapper configuration is unavailable
 
+[Documentation](../README.md) → [Compiler diagnostics](../diagnostics.md) → `MORPH0016`
+
 ## Cause
 
 `Configure` calls `base.Configure(builder)`, but the called method body is not
@@ -13,5 +15,3 @@ remove the base call and declare the required mappings and settings in the
 current mapper. Cross-assembly configuration inheritance is not supported.
 
 See [Configuration inheritance](../configuration-inheritance.md).
-
-[All diagnostics](../diagnostics.md)

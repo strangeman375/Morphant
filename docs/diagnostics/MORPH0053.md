@@ -1,5 +1,7 @@
 # MORPH0053: Polymorphic source branch is duplicated
 
+[Documentation](../README.md) → [Compiler diagnostics](../diagnostics.md) → `MORPH0053`
+
 ## Cause
 
 The same effective runtime source type appears in more than one `ForDerived`
@@ -10,5 +12,3 @@ types.
 
 Keep one link for that source type. Branch priority cannot be expressed by
 declaration order; use one separately registered destination pair.
-
-[All diagnostics](../diagnostics.md)

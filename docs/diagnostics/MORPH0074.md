@@ -1,5 +1,7 @@
 # MORPH0074: Configuration API used outside Configure
 
+[Documentation](../README.md) → [Compiler diagnostics](../diagnostics.md) → `MORPH0074`
+
 ## Cause
 
 User code calls or references a configuration method outside the
@@ -15,5 +17,3 @@ Return ordinary values from helpers. Use `IMapper.Map` or the
 [direct mapping API](../create-and-update.md) to map at runtime.
 For invalid marker positions inside callbacks, see
 [MORPH0033](MORPH0033.md).
-
-[All diagnostics](../diagnostics.md)

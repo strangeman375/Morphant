@@ -1,5 +1,7 @@
 # MORPH0051: Flattened source path is ambiguous
 
+[Documentation](../README.md) → [Compiler diagnostics](../diagnostics.md) → `MORPH0051`
+
 ## Cause
 
 Two or more compatible nested source paths produce the same destination or
@@ -14,5 +16,3 @@ source member, or disable flattening for the mapping. If
 and provide its value explicitly.
 
 See [Flatten nested source members](../flattening.md).
-
-[All diagnostics](../diagnostics.md)

@@ -1,5 +1,7 @@
 # MORPH0026: Included mapping pair not found
 
+[Documentation](../README.md) → [Compiler diagnostics](../diagnostics.md) → `MORPH0026`
+
 ## Cause
 
 `IncludeBase<TSource, TDestination>()` names a mapping that Morphant cannot
@@ -12,5 +14,3 @@ to a base mapper, call `base.Configure(builder)` so that configuration is
 connected before including it. Declaration order does not matter.
 
 See [Configuration inheritance](../configuration-inheritance.md).
-
-[All diagnostics](../diagnostics.md)

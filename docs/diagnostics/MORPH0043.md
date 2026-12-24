@@ -1,5 +1,7 @@
 # MORPH0043: Members returned no rules
 
+[Documentation](../README.md) → [Compiler diagnostics](../diagnostics.md) → `MORPH0043`
+
 ## Cause
 
 A reachable path through `Members` returns `null` or `default`. Morphant cannot
@@ -17,5 +19,3 @@ throw when the path must not continue:
 ```
 
 An omitted `Members` call and an empty `new()` are both valid.
-
-[All diagnostics](../diagnostics.md)

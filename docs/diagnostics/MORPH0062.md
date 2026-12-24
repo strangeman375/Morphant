@@ -1,5 +1,7 @@
 # MORPH0062: Structured construction result is invalid
 
+[Documentation](../README.md) → [Compiler diagnostics](../diagnostics.md) → `MORPH0062`
+
 ## Cause
 
 `Construct` or `Resolve` returns a value outside its supported result forms.
@@ -25,5 +27,3 @@ must be `readonly`. Methods receiving a separate copy, or acting on a
 reference-type member, do not change the struct value being returned.
 
 See [`Resolve`](../api/resolve.md) for a reuse example.
-
-[All diagnostics](../diagnostics.md)

@@ -1,5 +1,7 @@
 # MORPH0017: Configure cannot be analyzed
 
+[Documentation](../README.md) → [Compiler diagnostics](../diagnostics.md) → `MORPH0017`
+
 ## Cause
 
 Morphant cannot determine a fixed sequence of mapper-level configuration calls.
@@ -18,5 +20,3 @@ protected override void Configure(MapperBuilder builder)
     builder.Map<Source, Destination>();
 }
 ```
-
-[All diagnostics](../diagnostics.md)

@@ -1,5 +1,7 @@
 # MORPH0050: Included source member is ambiguous
 
+[Documentation](../README.md) → [Compiler diagnostics](../diagnostics.md) → `MORPH0050`
+
 ## Cause
 
 Two or more `IncludeMembers` scopes expose a readable member with the same
@@ -14,5 +16,3 @@ scope still needs to supply a value, select that value with an explicit
 both scopes remain included.
 
 See [Include nested source members](../include-members.md).
-
-[All diagnostics](../diagnostics.md)

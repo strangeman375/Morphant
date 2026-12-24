@@ -1,5 +1,7 @@
 # MORPH0031: Unsupported mapping expression
 
+[Documentation](../README.md) → [Compiler diagnostics](../diagnostics.md) → `MORPH0031`
+
 ## Cause
 
 An inline `Construct`, `Resolve`, or `Members` lambda uses unsupported
@@ -16,5 +18,3 @@ compute an individual member value. Use `Convert` for a custom algorithm
 or a suitable `...Using` callback for destination selection.
 
 See [Declarative mapping](../declarative-mapping.md).
-
-[All diagnostics](../diagnostics.md)

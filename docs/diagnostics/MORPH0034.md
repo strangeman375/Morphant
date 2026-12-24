@@ -1,5 +1,7 @@
 # MORPH0034: Mapper member conflicts with generated Supports
 
+[Documentation](../README.md) → [Compiler diagnostics](../diagnostics.md) → `MORPH0034`
+
 ## Cause
 
 The mapper declares a member with the signature
@@ -10,5 +12,3 @@ mapping lookup.
 
 Remove or rename the conflicting member. Do not implement `Supports` manually
 on a generated mapper.
-
-[All diagnostics](../diagnostics.md)

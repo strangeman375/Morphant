@@ -1,5 +1,7 @@
 # MORPH0023: Mapping setting is not applicable
 
+[Documentation](../README.md) → [Compiler diagnostics](../diagnostics.md) → `MORPH0023`
+
 ## Cause
 
 A setting is explicitly configured on a mapping that does not support it:
@@ -28,5 +30,3 @@ null destination or a replacement in `Resolve`. With
 destination cannot run during Update.
 
 See [Settings](../settings/README.md#applicability).
-
-[All diagnostics](../diagnostics.md)

@@ -1,5 +1,7 @@
 # MORPH0001: Unsupported C# language version
 
+[Documentation](../README.md) → [Compiler diagnostics](../diagnostics.md) → `MORPH0001`
+
 ## Cause
 
 Morphant requires C# 9 or later, but the project is compiled with an older
@@ -15,5 +17,3 @@ project file:
   <LangVersion>9.0</LangVersion>
 </PropertyGroup>
 ```
-
-[All diagnostics](../diagnostics.md)

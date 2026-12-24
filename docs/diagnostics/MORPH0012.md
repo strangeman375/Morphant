@@ -1,5 +1,7 @@
 # MORPH0012: Unsupported mapping type
 
+[Documentation](../README.md) → [Compiler diagnostics](../diagnostics.md) → `MORPH0012`
+
 ## Cause
 
 The top-level source or destination passed to `Map` is a type parameter.
@@ -17,5 +19,3 @@ a named generic type:
 ```csharp
 builder.Map<Envelope<T>, Destination>();
 ```
-
-[All diagnostics](../diagnostics.md)

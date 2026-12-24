@@ -1,5 +1,7 @@
 # MORPH0049: IncludeMembers selector is invalid
 
+[Documentation](../README.md) → [Compiler diagnostics](../diagnostics.md) → `MORPH0049`
+
 ## Cause
 
 An `IncludeMembers` selection is not an inline property or field path rooted
@@ -24,5 +26,3 @@ Move computed values, method calls and indexed access into an explicit
 `Members` rule instead.
 
 See [Include nested source members](../include-members.md).
-
-[All diagnostics](../diagnostics.md)

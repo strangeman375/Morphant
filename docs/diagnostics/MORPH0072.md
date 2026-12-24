@@ -1,5 +1,7 @@
 # MORPH0072: Nested Update cannot apply creation values
 
+[Documentation](../README.md) → [Compiler diagnostics](../diagnostics.md) → `MORPH0072`
+
 ## Cause
 
 During outer Create, an adaptive `Map` passes the prepared member to
@@ -14,5 +16,3 @@ unchanged. This can discard input data. The warning also applies when
 Use `Create(source.Child)` to replace the prepared value. To request
 reuse explicitly, use `Update(source.Child, result.Child)` in a callback
 that receives the result. See [nested mapping](../nested-mapping.md).
-
-[All diagnostics](../diagnostics.md)

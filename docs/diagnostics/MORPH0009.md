@@ -1,5 +1,7 @@
 # MORPH0009: Mapping is already implemented
 
+[Documentation](../README.md) → [Compiler diagnostics](../diagnostics.md) → `MORPH0009`
+
 ## Cause
 
 The mapper both declares an `ITypeMapper<TSource, TDestination>` implementation
@@ -11,5 +13,3 @@ to generate a contract that the type already implements.
 Choose one implementation. Remove the explicit interface from the mapper when
 Morphant should generate it, or remove the matching `Map` registration when
 the interface is implemented manually.
-
-[All diagnostics](../diagnostics.md)

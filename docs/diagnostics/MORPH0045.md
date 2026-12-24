@@ -1,5 +1,7 @@
 # MORPH0045: Nested mapping result is incompatible
 
+[Documentation](../README.md) → [Compiler diagnostics](../diagnostics.md) → `MORPH0045`
+
 ## Cause
 
 The result type of a nested mapping cannot be assigned to the constructor
@@ -13,5 +15,3 @@ or map to an intermediate value with a compatible conversion. Also check
 nullable annotations when the types otherwise appear identical.
 
 See [Nested mapping](../nested-mapping.md).
-
-[All diagnostics](../diagnostics.md)

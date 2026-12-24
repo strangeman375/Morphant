@@ -1,5 +1,7 @@
 # MORPH0015: Mapper must declare Configure
 
+[Documentation](../README.md) → [Compiler diagnostics](../diagnostics.md) → `MORPH0015`
+
 ## Cause
 
 The mapper has no readable override of `Configure(MapperBuilder)`. An inherited
@@ -19,5 +21,3 @@ protected override void Configure(MapperBuilder builder)
 
 Call `base.Configure(builder)` inside it when base configuration should be
 included.
-
-[All diagnostics](../diagnostics.md)

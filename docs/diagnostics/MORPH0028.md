@@ -1,5 +1,7 @@
 # MORPH0028: Inherited mapping expression is inaccessible
 
+[Documentation](../README.md) → [Compiler diagnostics](../diagnostics.md) → `MORPH0028`
+
 ## Cause
 
 An inherited callback references a member that is inaccessible or whose
@@ -19,5 +21,3 @@ that preserves the receiver semantics.
 Alternatively, replace the inherited rule with a local rule.
 
 See [Configuration inheritance](../configuration-inheritance.md).
-
-[All diagnostics](../diagnostics.md)

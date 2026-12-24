@@ -1,5 +1,7 @@
 # MORPH0029: Mapping expression must be an inline lambda
 
+[Documentation](../README.md) → [Compiler diagnostics](../diagnostics.md) → `MORPH0029`
+
 ## Cause
 
 `Construct`, `Resolve`, or `Members` receives a method group, delegate variable,
@@ -18,5 +20,3 @@ When the logic must remain an ordinary runtime callback, use
 `ConstructUsing`, `ResolveUsing`, or `Convert` as appropriate.
 
 See [Declarative mapping](../declarative-mapping.md).
-
-[All diagnostics](../diagnostics.md)

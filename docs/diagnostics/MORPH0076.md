@@ -1,5 +1,7 @@
 # MORPH0076: Tuple elements are out of order
 
+[Documentation](../README.md) → [Compiler diagnostics](../diagnostics.md) → `MORPH0076`
+
 ## Cause
 
 The same tuple names appear in a different order at a direct mapping call
@@ -16,5 +18,3 @@ positions, simple renames and differences in capitalization. Calls through
 
 Use the order declared by the mapping. Reorder the values as well as their
 labels. See [Tuple mapping](../tuple-mapping.md).
-
-[All diagnostics](../diagnostics.md)

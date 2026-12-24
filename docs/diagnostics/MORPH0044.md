@@ -1,5 +1,7 @@
 # MORPH0044: Nested mapping types cannot be determined
 
+[Documentation](../README.md) → [Compiler diagnostics](../diagnostics.md) → `MORPH0044`
+
 ## Cause
 
 Morphant cannot determine the exact source/destination pair for `Map`, `Create`,
@@ -19,5 +21,3 @@ Cast `null` or `default` to the intended source type instead of leaving it
 untyped.
 
 See [Nested mapping](../nested-mapping.md).
-
-[All diagnostics](../diagnostics.md)

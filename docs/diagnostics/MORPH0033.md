@@ -1,5 +1,7 @@
 # MORPH0033: Invalid declarative API use
 
+[Documentation](../README.md) → [Compiler diagnostics](../diagnostics.md) → `MORPH0033`
+
 ## Cause
 
 A declarative API such as `Auto`, `Ignore`, `Value`, `ByConvention`, `Map`,
@@ -13,5 +15,3 @@ Use these methods only in the positions shown in
 their marker values for later runtime use, or wrap them in unrelated runtime
 operations. Pass [`ByConvention()`](../api/declarative-expressions.md#convention-and-value-helpers)
 directly to the construction expression.
-
-[All diagnostics](../diagnostics.md)

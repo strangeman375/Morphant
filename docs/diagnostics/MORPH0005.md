@@ -1,5 +1,7 @@
 # MORPH0005: Mapper must derive from TypeMapper
 
+[Documentation](../README.md) → [Compiler diagnostics](../diagnostics.md) → `MORPH0005`
+
 ## Cause
 
 A type marked with `[MorphantMapper]` does not derive from
@@ -18,5 +20,3 @@ public sealed partial class ApplicationMapper : TypeMapper
         builder.Map<Source, Destination>();
 }
 ```
-
-[All diagnostics](../diagnostics.md)

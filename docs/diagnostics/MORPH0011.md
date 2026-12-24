@@ -1,5 +1,7 @@
 # MORPH0011: Mapping type is inaccessible
 
+[Documentation](../README.md) → [Compiler diagnostics](../diagnostics.md) → `MORPH0011`
+
 ## Cause
 
 The registered source or destination type cannot be named from generated
@@ -18,5 +20,3 @@ move the mapper and mapping types to a location where the required access is
 available. For an aliased reference, also expose the assembly through the
 `global` alias and ensure the qualified type name is unambiguous, or use
 globally nameable mapping contract types.
-
-[All diagnostics](../diagnostics.md)

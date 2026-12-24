@@ -1,5 +1,7 @@
 # MORPH0036: Constructor cannot be selected
 
+[Documentation](../README.md) → [Compiler diagnostics](../diagnostics.md) → `MORPH0036`
+
 ## Cause
 
 The configured `ConstructorSelection` cannot choose one callable constructor.
@@ -19,5 +21,3 @@ creation, use
 `ConstructUsing` or `ResolveUsing`.
 
 See [Constructor selection](../settings/constructor-selection.md).
-
-[All diagnostics](../diagnostics.md)

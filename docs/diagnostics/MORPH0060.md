@@ -1,5 +1,7 @@
 # MORPH0060: Mapper family parameter is absent from mapping
 
+[Documentation](../README.md) → [Removed diagnostics](../diagnostics.md#removed-diagnostics) → `MORPH0060`
+
 > **Removed in Morphant 0.6.0.** Mappers in an assembly share configuration
 > methods for each mapping pair, so a mapper's type parameters need not occur
 > in its pairs.
@@ -14,5 +16,3 @@ pair. See the
 ## After upgrading
 
 No change is required.
-
-[All diagnostics](../diagnostics.md)

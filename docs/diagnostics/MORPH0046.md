@@ -1,5 +1,7 @@
 # MORPH0046: Nested Update destination is invalid
 
+[Documentation](../README.md) → [Compiler diagnostics](../diagnostics.md) → `MORPH0046`
+
 ## Cause
 
 An explicit nested `Update` has no destination value that can be used in every
@@ -18,5 +20,3 @@ For a standalone call, use `Update(source.Child, members.Child)`, where
 `members` is the generated object returned from `Members`. Access through the
 callback's `result.Child` or an unrelated object is not supported. See the
 [read-only member example](../nested-mapping.md#read-only-members).
-
-[All diagnostics](../diagnostics.md)

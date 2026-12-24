@@ -1,5 +1,7 @@
 # MORPH0071: Nested mapping may assign null
 
+[Documentation](../README.md) → [Compiler diagnostics](../diagnostics.md) → `MORPH0071`
+
 ## Cause
 
 A [nested call](../nested-mapping.md) receives a possibly null source and
@@ -13,5 +15,3 @@ Guard the source, for example with `source.Child is null ? Ignore() : Map()`,
 or make the target nullable. Use
 [`NullSourceHandling.Throw`](../settings/null-handling.md) on the nested pair
 if null indicates invalid input.
-
-[All diagnostics](../diagnostics.md)

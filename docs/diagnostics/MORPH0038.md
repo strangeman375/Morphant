@@ -1,5 +1,7 @@
 # MORPH0038: Previous destination is unavailable
 
+[Documentation](../README.md) → [Compiler diagnostics](../diagnostics.md) → `MORPH0038`
+
 ## Cause
 
 `Resolve` reads or returns the value of `previous` on a reachable path where no existing
@@ -21,5 +23,3 @@ that evaluation in the guard and check `previous.HasValue` inside the
 case, preserving the original fallback when the check fails.
 
 See [Declarative mapping](../declarative-mapping.md).
-
-[All diagnostics](../diagnostics.md)

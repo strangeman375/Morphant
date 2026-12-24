@@ -1,5 +1,7 @@
 # MORPH0006: Mapper must be partial
 
+[Documentation](../README.md) → [Compiler diagnostics](../diagnostics.md) → `MORPH0006`
+
 ## Cause
 
 A mapper marked with `[MorphantMapper]` is not declared `partial`. Morphant
@@ -18,5 +20,3 @@ public sealed partial class ApplicationMapper : TypeMapper
         builder.Map<Source, Destination>();
 }
 ```
-
-[All diagnostics](../diagnostics.md)

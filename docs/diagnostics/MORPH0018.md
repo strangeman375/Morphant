@@ -1,5 +1,7 @@
 # MORPH0018: Mapping configuration cannot be analyzed
 
+[Documentation](../README.md) → [Compiler diagnostics](../diagnostics.md) → `MORPH0018`
+
 ## Cause
 
 Morphant found a `Map` registration but cannot determine one fixed chain of
@@ -25,5 +27,3 @@ branch.
 If the diagnostic points to a fluent callback method, remove or rename the
 competing extension overload, or call it outside the Morphant configuration
 chain.
-
-[All diagnostics](../diagnostics.md)

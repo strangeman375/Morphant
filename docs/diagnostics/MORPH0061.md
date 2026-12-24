@@ -1,5 +1,7 @@
 # MORPH0061: Polymorphic branch relationship is not known
 
+[Documentation](../README.md) → [Compiler diagnostics](../diagnostics.md) → `MORPH0061`
+
 ## Cause
 
 Morphant cannot determine the relative specificity of `ForDerived` source
@@ -27,4 +29,4 @@ can still be called explicitly by their exact source and destination types.
 Calling the affected mapping after suppressing this diagnostic throws
 `MappingConfigurationException`. Independent valid mappings remain available.
 
-[Runtime polymorphism](../runtime-polymorphism.md) · [All diagnostics](../diagnostics.md)
+[Runtime polymorphism](../runtime-polymorphism.md)

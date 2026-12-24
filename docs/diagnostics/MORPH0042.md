@@ -1,5 +1,7 @@
 # MORPH0042: Member rule cannot be applied
 
+[Documentation](../README.md) → [Compiler diagnostics](../diagnostics.md) → `MORPH0042`
+
 ## Cause
 
 A member rule needs a destination too early, runs too late to initialize
@@ -51,5 +53,3 @@ Move the parse before the return in `Members`. Use
 `var ok = int.TryParse(s.Text, out n);` for an existing local or
 `out var n` for a new one. Then write `return new() { Ok = ok, Value = n };`.
 Reusing a destination skips construction and preserves statement order.
-
-[All diagnostics](../diagnostics.md)
