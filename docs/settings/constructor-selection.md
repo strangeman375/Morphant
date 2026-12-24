@@ -12,17 +12,14 @@ default is `Unambiguous`.
 | `Greediest` | Select the unique applicable constructor with the most mapped arguments |
 | `Largest` | Select the unique supported constructor with the most declared parameters |
 
-Only constructors accessible to generated code with ordinary by-value,
-nameable parameters are considered.
+Morphant considers accessible constructors with ordinary by-value parameters
+whose types the generated code can name.
 
-`Unambiguous` deliberately prefers one parameterized constructor over a
-simultaneously available parameterless constructor. Multiple parameterized
-constructors are ambiguous.
-
-`Greediest` considers whether arguments can actually be supplied. `Largest`
-selects by declared parameter count first. If the selected constructor cannot
-be called, Morphant does not silently fall back to a smaller one. Ties are
-also ambiguous.
+- `Unambiguous` prefers a single parameterized constructor even if a
+  parameterless one exists. Several parameterized constructors are ambiguous.
+- `Greediest` checks which arguments can be supplied. `Largest` counts declared
+  parameters first. A tie is ambiguous. If the chosen constructor cannot
+  be called, Morphant does not fall back to a smaller one.
 
 ## Configure selection
 
@@ -31,11 +28,10 @@ builder.Map<OrderDto, Order>()
     .ConstructorSelection(ConstructorSelection.Greediest);
 ```
 
-`ByConvention()` combines automatic constructor selection with explicit rules
-for selected parameters. For example, suppose `Order` has `id`, `name` and
-`tenantId` constructor parameters, while `OrderDto` exposes `Id`, `Name`,
-`Tenant.Id` and `Tenant.ExternalId`. `Id` and `Name` can be matched
-automatically, while an explicit rule can deliberately select `ExternalId`:
+## Override a parameter
+
+Use `ByConvention()` to keep automatic selection. Here `id` and `name`
+can match `Id` and `Name`, while `tenantId` comes from `Tenant.ExternalId`.
 
 ```csharp
 builder.Map<OrderDto, Order>()
@@ -48,25 +44,20 @@ builder.Map<OrderDto, Order>()
         }));
 ```
 
-The configured `ConstructorSelection` chooses the constructor used by
-`ByConvention()`. Rules in the second argument override convention for the
-named parameters; the remaining parameters are matched automatically.
-For an automatic parameter, a corresponding
+The second argument overrides only the named parameters. A matching
 [`Members` rule](../api/members.md#constructor-parameters) available before
-construction supplies the argument value and is also considered when checking
-constructor applicability. A member's `Ignore()` skips an implicit argument.
-Overriding the parameter with `Auto()` still requests its value by convention.
-Explicit parameter values remain independent.
+construction can supply an automatic argument and affects whether a
+constructor is applicable.
 
-Remove a mapping-level `ConstructorSelection` when using `ConstructUsing`,
-`ResolveUsing` or only explicit constructors. In `Construct` and `Resolve`,
-at least one enabled operation must be able to reach `ByConvention()`.
-Shared defaults are ignored when automatic selection is unavailable.
-For `Convert`, see [setting applicability](README.md#applicability).
+## When selection applies
 
-Scalar and tuple destinations ignore inherited constructor-selection settings.
-Setting `ConstructorSelection` explicitly on these mappings produces
-[`MORPH0023`](../diagnostics/MORPH0023.md).
+Set `ConstructorSelection` on a mapping with `Construct` or `Resolve` only
+if an enabled operation can reach `ByConvention()`. Omit this setting for
+explicit constructors alone, factories, [`Convert`](README.md#applicability)
+and scalar or tuple destinations.
+
+Morphant ignores inherited settings where automatic selection is unavailable.
+An explicit setting in these cases produces [`MORPH0023`](../diagnostics/MORPH0023.md).
 
 Configure an assembly default with `MorphantConstructorSelection`. See the
 [settings overview](README.md) for levels and precedence.

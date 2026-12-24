@@ -5,10 +5,10 @@
 
 | Value | Unmentioned destination member |
 |---|---|
-| `Auto` | Map it by exact-name convention when the conversion is valid |
+| `Auto` | Use [conventions](../conventions.md#members), including [flattening](../flattening.md) |
 | `Explicit` | Leave it unchanged |
 
-Explicit rules always take precedence:
+Explicit rules always take precedence.
 
 ```csharp
 builder.Map<OrderDto, Order>()
@@ -29,12 +29,10 @@ If you enable [destination validation](unmapped-member-validation.md),
 `Explicit` still reports unmapped members. Use `Ignore()` for intentional
 omissions.
 
-Conventions and `Auto()` require a warning-free implicit C# conversion. They
-prefer an exact, case-sensitive direct name and can use
-[`auto flattening`](../flattening.md). They never start a nested mapping; use
-an explicit [`Map`, `Create` or `Update`](../nested-mapping.md).
-Members exposed through [`IncludeMembers`](../include-members.md) participate
-in the same lookup.
+Conventions and `Auto()` require a warning-free implicit C# conversion.
+They prefer an exact, case-sensitive direct name. Members exposed through
+[`IncludeMembers`](../include-members.md) also participate.
+To call another mapping, use [`Map`, `Create` or `Update`](../nested-mapping.md).
 
 `MemberSelection` applies to declarative mappings. For `Convert`, see
 [setting applicability](README.md#applicability).

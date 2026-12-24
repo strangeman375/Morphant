@@ -1,36 +1,48 @@
 # Settings
 
-Morphant settings can be configured for an assembly, a mapper, or one
-source/destination mapping.
+Set an option for [one mapping](#mapping-overrides), [a mapper](#mapper-defaults)
+or [the assembly](#assembly-defaults). Open the setting for examples.
 
 | Setting | Default | MSBuild property |
 |---|---|---|
 | [`MappingMode`](mapping-mode.md) | `CreateAndUpdate` | `MorphantMappingMode` |
-| [`NullSourceHandling`](null-handling.md) | `ReturnDestination` | `MorphantNullSourceHandling` |
-| [`NullDestinationHandling`](null-handling.md) | `Create` | `MorphantNullDestinationHandling` |
+| [`NullSourceHandling`](null-handling.md#null-source) | `ReturnDestination` | `MorphantNullSourceHandling` |
+| [`NullDestinationHandling`](null-handling.md#null-update-destination) | `Create` | `MorphantNullDestinationHandling` |
 | [`UnknownDerivedTypeHandling`](unknown-derived-type-handling.md) | `UseBaseMapping` | `MorphantUnknownDerivedTypeHandling` |
 | [`MemberSelection`](member-selection.md) | `Auto` | `MorphantMemberSelection` |
 | [`Flattening`](flattening.md) | `Auto` | `MorphantFlattening` |
 | [`ConstructorSelection`](constructor-selection.md) | `Unambiguous` | `MorphantConstructorSelection` |
 | [`UnmappedMemberValidation`](unmapped-member-validation.md) | `None` | `MorphantUnmappedMemberValidation` |
 
-## Assembly defaults
+## Precedence
 
-Set MSBuild properties in a project file or `Directory.Build.props`:
+For each setting, Morphant takes the first value other than `Default`.
 
-```xml
-<PropertyGroup>
-  <MorphantNullSourceHandling>Throw</MorphantNullSourceHandling>
-  <MorphantUnknownDerivedTypeHandling>Throw</MorphantUnknownDerivedTypeHandling>
-  <MorphantMemberSelection>Explicit</MorphantMemberSelection>
-  <MorphantFlattening>None</MorphantFlattening>
-</PropertyGroup>
+1. Current mapping.
+2. Included mappings, nearest first.
+3. Current mapper.
+4. Connected base mappers, nearest first.
+5. MSBuild property.
+6. Morphant default.
+
+Base mappers and included mappings participate only through
+[`base.Configure` and `IncludeBase`](../configuration-inheritance.md).
+
+## Mapping overrides
+
+Chain settings on `Map` to override defaults for one pair.
+
+```csharp
+builder.Map<OrderDto, Order>(MappingMode.Create)
+    .NullSourceHandling(NullSourceHandling.ReturnNull)
+    .UnknownDerivedTypeHandling(UnknownDerivedTypeHandling.UseBaseMapping)
+    .MemberSelection(MemberSelection.Auto);
 ```
 
-Names are case-insensitive. A missing, empty or `Default` value continues to
-the next configuration level.
-
 ## Mapper defaults
+
+Set defaults on the builder in `Configure`. They apply to every mapping
+declared in this mapper regardless of call order.
 
 ```csharp
 protected override void Configure(MapperBuilder builder)
@@ -45,45 +57,35 @@ protected override void Configure(MapperBuilder builder)
 }
 ```
 
-Mapper settings apply to every mapping declared in that mapper regardless of
-call order. Set each default once per mapper. Each mapping can override it
-once. Repeated calls at one level produce [`MORPH0066`](../diagnostics/MORPH0066.md),
-even when the values agree or the last call uses `Default`.
+Set each option once per mapper and once per pair at most. Repeated calls
+at the same level produce [`MORPH0066`](../diagnostics/MORPH0066.md), even
+if the values agree or the last call uses `Default`.
 
-## Mapping overrides
+## Assembly defaults
 
-```csharp
-builder.Map<OrderDto, Order>(MappingMode.Create)
-    .NullSourceHandling(NullSourceHandling.ReturnNull)
-    .UnknownDerivedTypeHandling(UnknownDerivedTypeHandling.UseBaseMapping)
-    .MemberSelection(MemberSelection.Auto);
+Use a project file or `Directory.Build.props`. Names are case-insensitive.
+Missing, empty and `Default` values fall through to Morphant's defaults.
+
+```xml
+<PropertyGroup>
+  <MorphantNullSourceHandling>Throw</MorphantNullSourceHandling>
+  <MorphantUnknownDerivedTypeHandling>Throw</MorphantUnknownDerivedTypeHandling>
+  <MorphantMemberSelection>Explicit</MorphantMemberSelection>
+  <MorphantFlattening>None</MorphantFlattening>
+</PropertyGroup>
 ```
-
-## Precedence
-
-Each setting is resolved independently:
-
-1. Current mapping.
-2. Included mappings, nearest first.
-3. Current mapper.
-4. Connected base mappers, nearest first.
-5. MSBuild property.
-6. Morphant default.
-
-`Default` means “continue”, not a separate runtime behavior. Base mapper and
-included-mapping values participate only through
-[`base.Configure` and `IncludeBase`](../configuration-inheritance.md).
 
 ## Applicability
 
-Use supported compile-time constants for settings. An explicit mapping-level
-`NullDestinationHandling` requires Update. An explicit `ConstructorSelection`
-requires automatic selection, including `ByConvention()`. Remove an
-inapplicable setting even if its value is `Default`. Shared defaults are
-ignored where they do not apply.
+Use supported compile-time constants. Morphant ignores shared defaults
+where they do not apply. An unsupported setting on an individual mapping
+produces [`MORPH0023`](../diagnostics/MORPH0023.md) even with `Default`.
 
-`Convert` owns null handling, construction and member mapping. Inherited
-defaults for those behaviors are ignored. Setting them explicitly on the same
-mapping as `Convert` produces [`MORPH0023`](../diagnostics/MORPH0023.md), which
-lists the unsupported settings. `MappingMode` and `UnknownDerivedTypeHandling`
-still apply.
+- `NullDestinationHandling` requires Update.
+- `ConstructorSelection` requires automatic selection. A reachable
+  `ByConvention()` counts.
+- With [`Convert`](../api/convert.md), only `MappingMode` and
+  `UnknownDerivedTypeHandling` apply. The callback handles nulls,
+  construction and member assignments.
+
+[All guides and reference pages](../README.md)
