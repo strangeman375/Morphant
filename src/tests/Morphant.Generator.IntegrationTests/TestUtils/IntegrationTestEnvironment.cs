@@ -6,6 +6,23 @@ internal static class IntegrationTestEnvironment
 
     public static string BuildConfiguration { get; } = GetBuildConfiguration();
 
+    public static string GetPhysicalTempPath()
+    {
+        // Roslyn matches .editorconfig against source paths. Resolve ancestor
+        // links such as /var on macOS so both paths use the same directory.
+        var directory = new DirectoryInfo(Path.GetTempPath());
+        var parts = new Stack<string>();
+        for (var current = directory; current.Parent is not null; current = current.Parent)
+            parts.Push(current.Name);
+        var path = directory.Root.FullName;
+        foreach (var part in parts)
+        {
+            var child = new DirectoryInfo(Path.Combine(path, part));
+            path = child.ResolveLinkTarget(true)?.FullName ?? child.FullName;
+        }
+        return path;
+    }
+
     private static string FindRepositoryRoot()
     {
         for (DirectoryInfo? directory = new(

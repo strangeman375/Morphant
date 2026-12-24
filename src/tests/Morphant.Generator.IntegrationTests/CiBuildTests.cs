@@ -717,23 +717,10 @@ internal sealed class CiBuildTests
     private sealed class Consumer : IDisposable
     {
         private readonly string packageFeed;
-        public string Root { get; } = Path.Combine(TemporaryDirectory(), nameof(CiBuildTests), Guid.NewGuid().ToString("N"));
-        private static string TemporaryDirectory()
-        {
-            // Resolve ancestor links such as macOS /var before checking exact diagnostic paths.
-            var directory = new DirectoryInfo(Path.GetTempPath());
-            var parts = new Stack<string>();
-            for (var current = directory; current.Parent is not null; current = current.Parent)
-                parts.Push(current.Name);
-            var path = directory.Root.FullName;
-            foreach (var part in parts)
-            {
-                var child = new DirectoryInfo(Path.Combine(path, part));
-                path = child.ResolveLinkTarget(true)?.FullName ?? child.FullName;
-            }
-            return path;
-        }
-
+        public string Root { get; } = Path.Combine(
+            IntegrationTestEnvironment.GetPhysicalTempPath(),
+            nameof(CiBuildTests),
+            Guid.NewGuid().ToString("N"));
         public string ProjectDirectory { get; }
         public string ProjectPath { get; set; }
         public string SnapshotRoot => Path.Combine(ProjectDirectory, "Generated", "Morphant");

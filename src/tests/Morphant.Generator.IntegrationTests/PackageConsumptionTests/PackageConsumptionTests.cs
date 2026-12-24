@@ -50,7 +50,10 @@ internal sealed partial class PackageConsumptionTests
     [SetUp]
     public void CreateConsumer()
     {
-        _testDirectory = Path.Combine(Path.GetTempPath(), "Morphant.PackageConsumptionTests", Guid.NewGuid().ToString("N"));
+        _testDirectory = Path.Combine(
+            IntegrationTestEnvironment.GetPhysicalTempPath(),
+            "Morphant.PackageConsumptionTests",
+            Guid.NewGuid().ToString("N"));
         var sourceDirectory = Path.Combine(RepositoryRoot, "src", "tests", "Morphant.Generator.PackageTests.Consumer");
         Directory.CreateDirectory(ConsumerDirectory);
         File.Copy(Path.Combine(sourceDirectory, Path.GetFileName(ConsumerProject)), ConsumerProject);
