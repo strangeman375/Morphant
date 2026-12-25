@@ -965,7 +965,7 @@ internal static class MappingCompletenessObservationBuilder
         var arguments = unbound.Invocation.ArgumentList.Arguments;
         if (arguments.Count == 1 && arguments[0].Expression is LambdaExpressionSyntax lambda &&
             model.GetOperation(lambda, cancellationToken) is IAnonymousFunctionOperation result)
-            ObserveReads(result);
+            ObserveReads(result, model);
 
         // A broken result callback can leave the entire tail of the chain unbound.
         // Rebind just Members on the registered pair, for diagnostics only.
@@ -984,7 +984,7 @@ internal static class MappingCompletenessObservationBuilder
                 IDelegateCreationOperation { Target: IAnonymousFunctionOperation callback })
             return;
 
-        ObserveReads(callback);
+        ObserveReads(callback, binding);
         foreach (var assignment in callback.Descendants().OfType<ISimpleAssignmentOperation>())
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -1003,17 +1003,18 @@ internal static class MappingCompletenessObservationBuilder
                 addUncertain(inferred);
         }
 
-        void ObserveReads(IAnonymousFunctionOperation callback)
+        void ObserveReads(IAnonymousFunctionOperation function, SemanticModel semanticModel)
         {
-            if (callback.Symbol.Parameters.IsEmpty)
+            if (function.Symbol.Parameters.IsEmpty || function.Syntax is not LambdaExpressionSyntax syntax)
                 return;
-            foreach (var read in callback.Descendants().OfType<IMemberReferenceOperation>())
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-                if (read.Instance is IParameterReferenceOperation parameter &&
-                    SymbolEqualityComparer.Default.Equals(parameter.Parameter, callback.Symbol.Parameters[0]))
-                    addUncertain(read.Member);
-            }
+
+            // Apply the same rules for whole-source arguments, aliases and nameof
+            // as in a valid callback. No recovered expression is used for generation.
+            var reads = ImmutableArray.CreateBuilder<SourceUseObservation>();
+            ObserveSourceReferences(syntax, function.Symbol.Parameters[0], semanticModel,
+                sourceMembers, reads, cancellationToken);
+            foreach (var read in reads)
+                addUncertain(read.Member);
         }
     }
 
@@ -1060,8 +1061,6 @@ internal static class MappingCompletenessObservationBuilder
         }
 
         var discardedStatements = new HashSet<SyntaxNode>();
-        var tupleSource = BclTupleShapePolicy.TryCreate(sourceParameter.Type);
-
         if (allowsCompileTimeDiscard && lambda.Block is not null)
         {
             foreach (var statement in lambda.Block.Statements
@@ -1118,6 +1117,21 @@ internal static class MappingCompletenessObservationBuilder
             }
         }
 
+        ObserveSourceReferences(lambda, sourceParameter, callback.SemanticModel,
+            supportedSourceMembers, sourceUses, cancellationToken, discardedStatements, unreachableRuleOrigins);
+    }
+
+    private static void ObserveSourceReferences(
+        LambdaExpressionSyntax lambda,
+        IParameterSymbol sourceParameter,
+        SemanticModel semanticModel,
+        ImmutableArray<ISymbol> supportedSourceMembers,
+        ImmutableArray<SourceUseObservation>.Builder sourceUses,
+        CancellationToken cancellationToken,
+        HashSet<SyntaxNode>? discardedStatements = null,
+        HashSet<SyntaxNode>? unreachableRuleOrigins = null)
+    {
+        var tupleSource = BclTupleShapePolicy.TryCreate(sourceParameter.Type);
         foreach (var identifier in lambda.DescendantNodes(
                      descendIntoChildren: node =>
                          node is not LocalFunctionStatementSyntax)
@@ -1126,17 +1140,17 @@ internal static class MappingCompletenessObservationBuilder
             cancellationToken.ThrowIfCancellationRequested();
 
             if (!SymbolEqualityComparer.Default.Equals(
-                    callback.SemanticModel.GetSymbolInfo(
+                    semanticModel.GetSymbolInfo(
                             identifier,
                             cancellationToken)
                         .Symbol,
                     sourceParameter) ||
-                identifier.Ancestors().Any(discardedStatements.Contains))
+                discardedStatements is not null && identifier.Ancestors().Any(discardedStatements.Contains))
             {
                 continue;
             }
 
-            if (identifier.AncestorsAndSelf().Any(node =>
+            if (unreachableRuleOrigins is not null && identifier.AncestorsAndSelf().Any(node =>
                     unreachableRuleOrigins.Any(origin =>
                         IsSameSyntax(node, origin))))
             {
@@ -1144,7 +1158,7 @@ internal static class MappingCompletenessObservationBuilder
             }
 
             if (identifier.Ancestors().Any(ancestor =>
-                    callback.SemanticModel.GetOperation(
+                    semanticModel.GetOperation(
                         ancestor,
                         cancellationToken) is INameOfOperation))
             {
@@ -1160,14 +1174,14 @@ internal static class MappingCompletenessObservationBuilder
                 if (tupleSource is not null && ObserveTupleSourceAccess(
                         memberAccess,
                         tupleSource,
-                        callback.SemanticModel,
+                        semanticModel,
                         sourceUses,
                         cancellationToken))
                 {
                     continue;
                 }
 
-                var sourceMember = callback.SemanticModel.GetSymbolInfo(
+                var sourceMember = semanticModel.GetSymbolInfo(
                         memberAccess,
                         cancellationToken)
                     .Symbol;
@@ -1191,7 +1205,7 @@ internal static class MappingCompletenessObservationBuilder
             {
                 ObservePatternSourceUses(
                     isPattern,
-                    callback,
+                    semanticModel,
                     supportedSourceMembers,
                     sourceUses,
                     cancellationToken);
@@ -1296,7 +1310,7 @@ internal static class MappingCompletenessObservationBuilder
 
     private static void ObservePatternSourceUses(
         IsPatternExpressionSyntax isPattern,
-        BoundConfigurationExpression callback,
+        SemanticModel semanticModel,
         ImmutableArray<ISymbol> supportedSourceMembers,
         ImmutableArray<SourceUseObservation>.Builder sourceUses,
         CancellationToken cancellationToken)
@@ -1318,7 +1332,7 @@ internal static class MappingCompletenessObservationBuilder
             return;
         }
 
-        var operation = callback.SemanticModel.GetOperation(
+        var operation = semanticModel.GetOperation(
             isPattern,
             cancellationToken);
 

@@ -76,6 +76,44 @@ public sealed partial class SalesMapper : TypeMapper
     }
 
     [Test]
+    public void Broken_constructor_keeps_whole_source_and_aliased_reads()
+    {
+        var expected = new[]
+        {
+            ("MORPH0048", "Destination member 'Receipt.Flag' is not mapped by mapping 'Purchase -> Receipt'.", "Receipt")
+        };
+        var whole = Input.Replace("int number", "Purchase purchase").Replace("new(s.Id)", "new(s)");
+        var alias = Input.Replace("s => new() { Buyer = Map() }",
+            "s => { var copy = s; return new() { Buyer = Map(copy.Buyer) }; }");
+        foreach (var (input, location) in new[] { (whole, "s"), (alias, "s.Id") })
+        {
+            var before = MappingCompletenessDiagnosticsGeneratorTest.Run(input.Replace(", string key", ""));
+            Assert.That(before.CompilerWarningsAndErrors, Is.Empty);
+            Assert.That(Diagnostics(before), Is.EqualTo(expected));
+            var broken = MappingCompletenessDiagnosticsGeneratorTest.Run(input, driver: before.Driver);
+            AssertCompilerError(broken, "CS1503", location);
+            Assert.That(Diagnostics(broken), Is.EqualTo(expected));
+        }
+    }
+
+    [Test]
+    public void Nameof_does_not_hide_an_unused_source_after_a_constructor_edit()
+    {
+        var input = Input.Replace("Buyer = Map()", "Buyer = Map(), Flag = nameof(s.Code).Length");
+        var before = MappingCompletenessDiagnosticsGeneratorTest.Run(input.Replace(", string key", ""));
+        var broken = MappingCompletenessDiagnosticsGeneratorTest.Run(input, driver: before.Driver);
+        Assert.That(before.CompilerWarningsAndErrors, Is.Empty);
+        AssertCompilerError(broken, "CS1503", "s.Id");
+        var expected = new[]
+        {
+            ("MORPH0047", "Source member 'Purchase.Code' is not used by mapping 'Purchase -> Receipt'.", "Purchase"),
+            ("MORPH0047", "Source member 'Purchase.Flag' is not used by mapping 'Purchase -> Receipt'.", "Purchase")
+        };
+        Assert.That(Diagnostics(before), Is.EqualTo(expected));
+        Assert.That(Diagnostics(broken), Is.EqualTo(expected));
+    }
+
+    [Test]
     public void Removing_members_restores_the_missing_destination_warning_while_constructor_is_invalid()
     {
         var input = Input.Replace("Strict", "Destination");
