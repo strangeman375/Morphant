@@ -4,8 +4,14 @@
 
 ## View generated code in Rider
 
-Open **Dependencies | Source Generators** in Solution Explorer to see the
-current generated output. No project settings are required.
+In the Solution window, expand **Dependencies**, your target framework
+(for example, **.NET 8.0**), then **Source Generators** and
+**Morphant.Generator.MorphantGenerator**. No project settings are required.
+
+If clicking a link in a rendered XML comment shows `Malformed URL`
+([RIDER-138395](https://youtrack.jetbrains.com/issue/RIDER-138395)),
+click the pencil in the gutter to show the XML. Use **Go to Declaration**
+on the name inside `cref`.
 
 If Rider shows stale output, run **Restart Roslyn Analyzers and Source
 Generators** and reopen the generated file. For a generator failure, follow
