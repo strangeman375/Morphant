@@ -3,20 +3,20 @@
 
 |||
 |:---|:---|
-| Generated on: | 12/24/2026 - 13:45:40 |
-| Coverage date: | 12/24/2026 - 13:30:23 - 12/24/2026 - 13:45:33 |
+| Generated on: | 12/25/2026 - 07:22:41 |
+| Coverage date: | 12/25/2026 - 07:11:12 - 12/25/2026 - 07:22:36 |
 | Parser: | MultiReport (2x Cobertura) |
 | Assemblies: | 4 |
-| Classes: | 413 |
+| Classes: | 414 |
 | Files: | 228 |
-| **Line coverage:** | 91.8% (42288 of 46016) |
-| Covered lines: | 42288 |
-| Uncovered lines: | 3728 |
-| Coverable lines: | 46016 |
-| Total lines: | 77435 |
-| **Branch coverage:** | 81% (18065 of 22282) |
-| Covered branches: | 18065 |
-| Total branches: | 22282 |
+| **Line coverage:** | 91.9% (42350 of 46080) |
+| Covered lines: | 42350 |
+| Uncovered lines: | 3730 |
+| Coverable lines: | 46080 |
+| Total lines: | 77535 |
+| **Branch coverage:** | 81% (18133 of 22364) |
+| Covered branches: | 18133 |
+| Total branches: | 22364 |
 | **Method coverage:** | [Feature is only available for sponsors](https://reportgenerator.io/pro) |
 
 </details>
@@ -243,6 +243,7 @@
 |Morphant.Generator.PairConfiguration.PolymorphismDiagnosticPipeline|95.6%|73.8%|
 |Morphant.Generator.PairConfiguration.ResultPolicyConfigurationModel|100%||
 |Morphant.Generator.PairConfiguration.UnavailableBaseConfigurationModel|100%||
+|Morphant.Generator.PairConfiguration.UnboundResultPolicy|100%||
 |Morphant.Generator.Settings.AssemblyMappingSettingsPipeline|100%|92.8%|
 |Morphant.Generator.Settings.EffectiveMappingSettings|98.4%|100%|
 |Morphant.Generator.Settings.InvalidMsBuildSettingValues|100%||
@@ -319,7 +320,7 @@
 |Morphant.Generator.TypeMapperGeneration.DeclarativeMemberValueLeafSyntaxNod<br/>e|100%||
 |Morphant.Generator.TypeMapperGeneration.DeclarativeMemberValueSwitchSection<br/>Syntax|0%||
 |Morphant.Generator.TypeMapperGeneration.DeclarativeMemberValueSwitchSyntaxN<br/>ode|0%||
-|Morphant.Generator.TypeMapperGeneration.DeclarativeNestedMapExpression|93.3%|77%|
+|Morphant.Generator.TypeMapperGeneration.DeclarativeNestedMapExpression|93.3%|77.3%|
 |Morphant.Generator.TypeMapperGeneration.DeclarativeNestedMapTargetContext|100%||
 |Morphant.Generator.TypeMapperGeneration.DeclarativeNestedMapUsageRegistry|100%|85%|
 |Morphant.Generator.TypeMapperGeneration.DeclarativeObjectArgumentSyntax|100%||
@@ -364,7 +365,7 @@
 |Morphant.Generator.TypeMapperGeneration.MappingCompletenessDiagnosticCandid<br/>ate|100%||
 |Morphant.Generator.TypeMapperGeneration.MappingCompletenessDiagnosticDescri<br/>ptors|100%||
 |Morphant.Generator.TypeMapperGeneration.MappingCompletenessDiagnosticPipeli<br/>ne|92.6%|87.5%|
-|Morphant.Generator.TypeMapperGeneration.MappingCompletenessObservationBuild<br/>er|97.8%|94.6%|
+|Morphant.Generator.TypeMapperGeneration.MappingCompletenessObservationBuild<br/>er|97.7%|93.3%|
 |Morphant.Generator.TypeMapperGeneration.MappingExpressionCompatibility|98.5%|100%|
 |Morphant.Generator.TypeMapperGeneration.MappingFailureObservation|96.5%|100%|
 |Morphant.Generator.TypeMapperGeneration.MemberDiagnosticAnalyzer|93.1%|75.2%|
@@ -386,7 +387,7 @@
 |Morphant.Generator.TypeMapperGeneration.NestedMappingDiagnosticCandidate|100%||
 |Morphant.Generator.TypeMapperGeneration.NestedMappingDiagnosticDescriptors|100%||
 |Morphant.Generator.TypeMapperGeneration.NestedMappingDiagnosticPipeline|93.5%|72.2%|
-|Morphant.Generator.TypeMapperGeneration.NestedMappingObservation|92.5%||
+|Morphant.Generator.TypeMapperGeneration.NestedMappingObservation|92.8%||
 |Morphant.Generator.TypeMapperGeneration.NestedMappingRecoveryPlanner|96.8%|87.9%|
 |Morphant.Generator.TypeMapperGeneration.NestedPairContract|100%||
 |Morphant.Generator.TypeMapperGeneration.NestedSite|100%|66.6%|
@@ -466,4 +467,4 @@
 
 ---
 
-Full HTML report: download the **coverage** artifact from [CI run #1090](https://github.com/strangeman375/Morphant/actions/runs/51593673251).
+Full HTML report: download the **coverage** artifact from [CI run #1103](https://github.com/strangeman375/Morphant/actions/runs/51744283227).
