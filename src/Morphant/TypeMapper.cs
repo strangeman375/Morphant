@@ -13,14 +13,15 @@ namespace Morphant;
 /// The declared source type. Calls may pass an instance of a derived type.
 /// </typeparam>
 /// <typeparam name="TDestination">
-/// The destination type. Use a nullable reference type when the mapping can
-/// return null.
+/// Generated mappers omit the outer <c>?</c> on reference destinations.
+/// The result can still be <see langword="null"/>.
 /// </typeparam>
 /// <remarks>
 /// For direct calls, <see cref="IMapper"/> and <see cref="TypeMapperExtensions"/>
 /// supply the mapping context for you.
 /// </remarks>
 /// <seealso href="https://github.com/strangeman375/Morphant/blob/main/docs/runtime-dispatch.md#calling-without-di"/>
+/// <seealso href="https://github.com/strangeman375/Morphant/blob/main/docs/settings/null-handling.md#result-nullability"/>
 public interface ITypeMapper<TSource, TDestination>
 {
     /// <summary>
@@ -33,7 +34,8 @@ public interface ITypeMapper<TSource, TDestination>
     /// The current mapping context.
     /// </param>
     /// <returns>
-    /// The result; may be <see langword="default"/> if the mapping allows it.
+    /// The mapped value or <see langword="default"/>. A reference result
+    /// can be <see langword="null"/> even when declared non-nullable.
     /// </returns>
     /// <exception cref="MappingConfigurationException">
     /// The mapping configuration is invalid.
@@ -60,7 +62,8 @@ public interface ITypeMapper<TSource, TDestination>
     /// The current mapping context.
     /// </param>
     /// <returns>
-    /// The result; may replace <paramref name="destination"/> or be default.
+    /// The original destination, a replacement or <see langword="default"/>.
+    /// A reference result can be <see langword="null"/> even when declared non-nullable.
     /// </returns>
     /// <exception cref="MappingConfigurationException">
     /// The mapping configuration is invalid.

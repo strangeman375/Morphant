@@ -89,6 +89,9 @@ var created = typeMapper.Create(orderDto);
 var updated = typeMapper.Update(orderDto, order);
 ```
 
+Direct calls can return null even when the generated interface declares
+a non-nullable reference result. See [result nullability](settings/null-handling.md#result-nullability).
+
 The source type is invariant. An `ITypeMapper<Animal, Dto>` accepts a `Dog`
 value in both `Create` and `Update`. A caller that requests
 `ITypeMapper<Dog, Dto>` needs a mapper that implements that pair.

@@ -58,22 +58,22 @@ The assembly properties are `MorphantNullSourceHandling` and
 
 ## Result nullability
 
-The caller chooses the result's nullable annotation through `TDestination`.
-Use a nullable destination when your inputs and mapping can produce null:
+**Through `IMapper.Map`**, choose a nullable reference destination when your
+inputs or mapping can produce null.
 
 ```csharp
 var order = mapper.Map<OrderDto, Order?>(orderDto);
 ```
 
-A non-nullable destination expresses your expectation; Morphant does not add
-a null-result check. Reference-type nullable annotations do not change the
-registered mapping or its null-handling settings. Nullable value types such as
-`int?` are distinct mapping types.
+**For direct `Create` and `Update` calls**, use the interface the generated
+mapper implements. For reference types, both `Map<Source, Destination>` and
+`Map<Source?, Destination?>` generate `ITypeMapper<Source, Destination>`.
+Assigning the mapper to `ITypeMapper<Source, Destination?>` can trigger
+`CS8619` with nullable warnings enabled.
 
-`Map<Source, Destination>` and `Map<Source?, Destination?>` generate the same
-code. The mapper implements `ITypeMapper<Source, Destination>`, so direct
-`Create` and `Update` calls return an unannotated `Destination`. The result can
-still be null when `Convert`, `ConstructUsing`, `ResolveUsing` or null handling
-produces null; check it wherever your mapping allows that.
+Check the result if null handling, a factory or `Convert` can return null,
+even if your IDE marks the check as redundant. Reference annotations
+neither change null handling nor add runtime checks. Nullable value types
+such as `int?` are distinct mapping types.
 
 See the [settings overview](README.md) for levels and precedence.

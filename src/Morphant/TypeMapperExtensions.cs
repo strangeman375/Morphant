@@ -18,14 +18,13 @@ public static class TypeMapperExtensions
     /// </summary>
     /// <typeparam name="TSource">The source type.</typeparam>
     /// <typeparam name="TDestination">
-    /// The destination type. Use a nullable reference type when the mapping
-    /// can return null.
+    /// The destination type inferred from <paramref name="mapper"/>.
     /// </typeparam>
     /// <param name="mapper">The mapper to invoke.</param>
     /// <param name="source">The source to map.</param>
     /// <returns>
-    /// The mapping result, which may be <see langword="default"/> when allowed
-    /// by the mapping.
+    /// The mapped value or <see langword="default"/>. A reference result
+    /// can be <see langword="null"/> even when declared non-nullable.
     /// </returns>
     /// <exception cref="ArgumentNullException"><paramref name="mapper"/> is
     /// <see langword="null"/>.</exception>
@@ -61,15 +60,14 @@ public static class TypeMapperExtensions
     /// </summary>
     /// <typeparam name="TSource">The source type.</typeparam>
     /// <typeparam name="TDestination">
-    /// The destination type. Use a nullable reference type when the mapping
-    /// can return null.
+    /// The destination type inferred from <paramref name="mapper"/>.
     /// </typeparam>
     /// <param name="mapper">The mapper to invoke.</param>
     /// <param name="source">The source to map.</param>
     /// <param name="destination">The supplied destination.</param>
     /// <returns>
-    /// The mapping result. It may replace <paramref name="destination"/> or be
-    /// <see langword="default"/> when allowed by the mapping.
+    /// The original destination, a replacement or <see langword="default"/>.
+    /// A reference result can be <see langword="null"/> even when declared non-nullable.
     /// </returns>
     /// <exception cref="ArgumentNullException"><paramref name="mapper"/> is
     /// <see langword="null"/>.</exception>
