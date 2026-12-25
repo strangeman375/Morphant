@@ -584,6 +584,14 @@ internal static class MappingCompletenessObservationBuilder
             }
         }
 
+        var nestedCalls = ReachableNestedCalls(slices, unreachableRuleOrigins, cancellationToken);
+        foreach (var call in nestedCalls)
+        {
+            // Map() reads a source member without a member access in the callback.
+            if (call.InferredSourceMember is { } member)
+                AddSourceUse(sourceUses, member, SourceUseKind.Semantic, call.Producer);
+        }
+
         return mapping with
         {
             CompletenessObservation = new CompletenessPlanningObservation(
@@ -594,7 +602,7 @@ internal static class MappingCompletenessObservationBuilder
                 occupancy.ToImmutable(),
                 errorDerivedUncertainty.ToImmutable(),
                 mismatches.ToImmutable(),
-                ReachableNestedCalls(slices, unreachableRuleOrigins, cancellationToken),
+                nestedCalls,
                 HasOnlyCreationValues())
         };
 

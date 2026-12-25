@@ -351,7 +351,7 @@ internal static class DeclarativeNestedMapExpression
         var sourceArgument = FindArgument(operation, "source");
         ITypeSymbol? sourceType;
         var sourceMayBeNull = false;
-        string? inferredSourceMemberName = null;
+        ConventionReadableMember? inferredSourceMember = null;
 
         if (sourceArgument is not null)
         {
@@ -375,7 +375,7 @@ internal static class DeclarativeNestedMapExpression
                      cancellationToken) is { } sourceMember)
         {
             sourceType = sourceMember.Type;
-            inferredSourceMemberName = sourceMember.Name;
+            inferredSourceMember = sourceMember;
             if (targetType is { IsReferenceType: true, NullableAnnotation: NullableAnnotation.NotAnnotated } &&
                 MayReadNull(sourceType, sourceMember.ReadNullability))
             {
@@ -562,7 +562,7 @@ internal static class DeclarativeNestedMapExpression
             TypeMapperMappingTypePolicy.GetGeneratedTypeName(
                 destinationType),
             nestedOperation,
-            inferredSourceMemberName,
+            inferredSourceMember?.Name,
             generatedDestinationExpression,
             generatedDestinationType,
             readOnlyTarget is not null,
@@ -607,7 +607,8 @@ internal static class DeclarativeNestedMapExpression
                 GetSourceMapper(invocation, semanticModel, mapperType),
                 targetContext?.Paths ?? usageRegistry.Paths,
                 sourceMayBeNull,
-                destinationMayBeNull));
+                destinationMayBeNull,
+                inferredSourceMember?.Symbol));
         usageRegistry.Observe(mapping.Observation);
         return true;
     }
