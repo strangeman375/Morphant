@@ -53,17 +53,26 @@ public sealed partial class SalesMapper : TypeMapper
         var initial = MappingCompletenessDiagnosticsGeneratorTest.Run(input);
         AssertUnused(initial, "Unused");
         var edited = MappingCompletenessDiagnosticsGeneratorTest.Run(disabled, driver: initial.Driver);
-        AssertUnused(edited, "Buyer", "Unused");
+        Assert.That(edited.CompilerWarningsAndErrors, Is.Empty);
+        Assert.That(edited.EffectiveDiagnostics.Select(d => (d.Id, d.GetMessage(),
+            MappingCompletenessDiagnosticsGeneratorTest.SourceText(d.Location))), Is.EqualTo(new[]
+        {
+            ("MORPH0047", "Source member 'Purchase.Buyer' is not used by mapping 'Purchase -> Receipt'.", "Purchase"),
+            ("MORPH0047", "Source member 'Purchase.Unused' is not used by mapping 'Purchase -> Receipt'.", "Purchase"),
+            ("MORPH0067", "Convention skips 'Receipt.Buyer' in mapping 'Purchase -> Receipt' because " +
+                "'Buyer' (Person) has no supported implicit conversion to 'Card'. " +
+                "Use an explicit value, a nested mapping or Ignore().", "Receipt")
+        }));
         var restored = MappingCompletenessDiagnosticsGeneratorTest.Run(input, driver: edited.Driver);
         AssertUnused(restored, "Unused");
     }
 
-    private static void AssertUnused(MappingCompletenessDiagnosticsGeneratorResult result, params string[] names)
+    private static void AssertUnused(MappingCompletenessDiagnosticsGeneratorResult result, string name)
     {
         Assert.That(result.CompilerWarningsAndErrors, Is.Empty);
         Assert.That(result.EffectiveDiagnostics.Select(d => (d.Id, d.GetMessage(),
             MappingCompletenessDiagnosticsGeneratorTest.SourceText(d.Location))),
-            Is.EqualTo(names.Select(name => ("MORPH0047",
-                $"Source member 'Purchase.{name}' is not used by mapping 'Purchase -> Receipt'.", "Purchase"))));
+            Is.EqualTo(new[] { ("MORPH0047",
+                $"Source member 'Purchase.{name}' is not used by mapping 'Purchase -> Receipt'.", "Purchase") }));
     }
 }
