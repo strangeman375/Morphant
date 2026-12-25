@@ -139,7 +139,7 @@ namespace TestCase
     {
         var target = rule.StartsWith(".Members", StringComparison.Ordinal)
             ? "public ChildDestination Child { get; set; } = new();"
-            : "public Destination(ChildDestination Child) { }";
+            : "public Destination(ChildDestination child) => Child = child; public ChildDestination Child { get; }";
         // lang=c#
         var source = $$"""
 #nullable enable
