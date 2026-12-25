@@ -3,12 +3,37 @@ using System.IO.Compression;
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
 using System.Security.Cryptography;
+using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
 namespace Morphant.Generator.IntegrationTests.PackageConsumptionTests;
 
 internal sealed partial class PackageConsumptionTests
 {
+    [Test]
+    public async Task Packaged_readme_mapper_compiles_in_a_CSharp9_netstandard20_library()
+    {
+        using var package = ZipFile.OpenRead(Path.Combine(PackageFeed, $"Morphant.{PackageVersion}.nupkg"));
+        var readme = ReadEntryText(package, "README.md").ReplaceLineEndings("\n");
+        var example = Regex.Match(readme, @"^```csharp\n(.*?)^```", RegexOptions.Multiline | RegexOptions.Singleline);
+        Assert.That(example.Success, Is.True, "Missing introductory C# example in the package README.");
+
+        var project = XDocument.Load(ConsumerProject);
+        project.Descendants("TargetFramework").Single().Value = "netstandard2.0";
+        project.Descendants("OutputType").Single().Value = "Library";
+        project.Descendants("MorphantMemberSelection").Remove();
+        project.Save(ConsumerProject);
+        await File.WriteAllTextAsync(ConsumerSource, example.Groups[1].Value + """
+
+            public static class Usage
+            {
+                public static ITypeMapper<Customer, CustomerDto> CreateMapper() => new ApplicationMapper();
+            }
+            """);
+
+        AssertSucceeded(await DotNetCli.Run(RepositoryRoot, BuildArguments(BaseConsumerArguments, ConsumerProject)));
+    }
+
     [Test]
     public void Package_contains_complete_assets_and_metadata()
     {

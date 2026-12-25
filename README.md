@@ -39,8 +39,17 @@ One rule builds `Name`. Morphant maps `Address.City` to `AddressCity`
 ```csharp
 using Morphant;
 
-public sealed record Address(string City);
-public sealed record Customer(string FirstName, string LastName, Address Address);
+public sealed class Address
+{
+    public string City { get; set; } = "";
+}
+
+public sealed class Customer
+{
+    public string FirstName { get; set; } = "";
+    public string LastName { get; set; } = "";
+    public Address Address { get; set; } = new();
+}
 
 public sealed class CustomerDto
 {
@@ -77,7 +86,11 @@ services.AddScoped<IMapper, Mapper>();
 Inject `IMapper` into your service as `mapper`.
 
 ```csharp
-var customer = new Customer("Ada", "Lovelace", new Address("London"));
+var customer = new Customer
+{
+    FirstName = "Ada", LastName = "Lovelace",
+    Address = new Address { City = "London" }
+};
 var dto = mapper.Map<Customer, CustomerDto>(customer);
 // dto.Name == "Ada Lovelace", dto.AddressCity == "London"
 
