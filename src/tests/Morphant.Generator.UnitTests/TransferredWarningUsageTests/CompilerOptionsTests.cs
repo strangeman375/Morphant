@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Morphant.Generator.UnitTests.TestUtils;
@@ -46,7 +47,7 @@ namespace TestCase
         {
             Assert.That(result.EffectiveDiagnostics, Is.Empty);
             Assert.That(result.CompilerWarningsAndErrors.Select(diagnostic =>
-                (diagnostic.Id, diagnostic.Severity, diagnostic.GetMessage(),
+                (diagnostic.Id, diagnostic.Severity, diagnostic.GetMessage(CultureInfo.InvariantCulture),
                     diagnostic.Location.SourceTree!.GetText().ToString(diagnostic.Location.SourceSpan))),
                 Is.EquivalentTo(new[]
                 {

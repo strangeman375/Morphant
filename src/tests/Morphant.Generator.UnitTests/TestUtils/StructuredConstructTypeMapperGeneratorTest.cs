@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Globalization;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Testing;
@@ -85,13 +86,14 @@ internal sealed class StructuredConstructTypeMapperGeneratorTest
             out var outputCompilation,
             out var generatorDiagnostics);
 
+        var formatter = new DiagnosticFormatter();
         var actualDiagnostics = generatorDiagnostics
             .Concat(outputCompilation.GetDiagnostics())
             .Where(diagnostic =>
                 diagnostic.Severity is
                     DiagnosticSeverity.Warning or
                     DiagnosticSeverity.Error)
-            .Select(diagnostic => diagnostic.ToString())
+            .Select(diagnostic => formatter.Format(diagnostic, CultureInfo.InvariantCulture))
             .ToArray();
 
         Assert.That(

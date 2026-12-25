@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
@@ -167,7 +168,7 @@ internal static class Consumer
             Assert.That(diagnostics, Has.Length.EqualTo(1));
             Assert.That(diagnostics[0].Id, Is.EqualTo("CS8602"));
             Assert.That(
-                diagnostics[0].GetMessage(),
+                diagnostics[0].GetMessage(CultureInfo.InvariantCulture),
                 Is.EqualTo("Dereference of a possibly null reference."));
         });
     }
