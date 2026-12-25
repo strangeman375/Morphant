@@ -962,7 +962,8 @@ internal static class MappingCompletenessObservationBuilder
         CancellationToken cancellationToken)
     {
         var model = unbound.SemanticModel;
-        if (unbound.Invocation.ArgumentList.Arguments is [{ Expression: LambdaExpressionSyntax lambda }] &&
+        var arguments = unbound.Invocation.ArgumentList.Arguments;
+        if (arguments.Count == 1 && arguments[0].Expression is LambdaExpressionSyntax lambda &&
             model.GetOperation(lambda, cancellationToken) is IAnonymousFunctionOperation result)
             ObserveReads(result);
 
