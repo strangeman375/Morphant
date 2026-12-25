@@ -36,7 +36,7 @@ public sealed partial class SalesMapper : TypeMapper
     [TestCase(".Construct(s => new(new Card())).Members(s => new() { Buyer = Map<Card>() })")]
     [TestCase(".Construct(s => new(Map()))")]
     [TestCase(".Construct(s => new(Map<Card>()))")]
-    [TestCase(".Resolve((s, previous) => previous.HasValue ? previous.Value : new(Map()))")]
+    [TestCase(".Resolve((s, previous) => { if (previous.HasValue) return previous.Value; return new(Map()); })")]
     public void Reachable_inferred_read_counts_only_the_selected_source(string rules)
     {
         var result = MappingCompletenessDiagnosticsGeneratorTest.Run(Input.Replace("/*rules*/", rules));
@@ -47,8 +47,8 @@ public sealed partial class SalesMapper : TypeMapper
     public void Disabling_creation_removes_the_inferred_read_until_reenabled()
     {
         var input = Input.Replace("Strict", "Source").Replace("/*rules*/", ".Construct(s => new(Map()))");
-        var disabled = input.Replace(".Construct(",
-            ".MappingMode(MappingMode.Update).NullDestinationHandling(NullDestinationHandling.Throw).Construct(");
+        var disabled = input.Replace("Map<Purchase, Receipt>()",
+            "Map<Purchase, Receipt>(MappingMode.Update).NullDestinationHandling(NullDestinationHandling.Throw)");
 
         var initial = MappingCompletenessDiagnosticsGeneratorTest.Run(input);
         AssertUnused(initial, "Unused");
