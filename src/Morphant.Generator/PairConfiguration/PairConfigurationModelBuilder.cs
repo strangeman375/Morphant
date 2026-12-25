@@ -1240,6 +1240,7 @@ internal static class PairConfigurationModelBuilder
         var includeBaseCalls =
             ImmutableArray.CreateBuilder<IncludeBaseConfigurationModel>();
         var reachedRegistration = false;
+        UnboundResultPolicy? unboundResult = null;
 
         foreach (var invocation in chain.Invocations)
         {
@@ -1253,8 +1254,8 @@ internal static class PairConfigurationModelBuilder
                 continue;
             }
 
-            var boundMethod = semanticModel.GetSymbolInfo(
-                invocation, cancellationToken).Symbol as IMethodSymbol;
+            var binding = semanticModel.GetSymbolInfo(invocation, cancellationToken);
+            var boundMethod = binding.Symbol as IMethodSymbol;
             var invocationName = invocation.Expression switch
             {
                 MemberAccessExpressionSyntax access => access.Name,
@@ -1289,6 +1290,19 @@ internal static class PairConfigurationModelBuilder
 
             if (boundMethod is not { } method)
             {
+                if (invocationName?.Identifier.ValueText is
+                        "Construct" or "Resolve" or "ConstructUsing" or "ResolveUsing" &&
+                    binding.CandidateSymbols.OfType<IMethodSymbol>().Any(candidate =>
+                        GeneratedMappingExtensionBinding.IsAssignedMethod(
+                            candidate, pair.Registration.Syntax, semanticModel, cancellationToken)))
+                {
+                    unboundResult = new UnboundResultPolicy(invocation, semanticModel);
+                }
+                else if (unboundResult is not null && invocationName?.Identifier.ValueText == "Members")
+                {
+                    unboundResult = unboundResult with { FollowingMembers = invocation };
+                }
+
                 if (IsPotentialForDerivedInvocation(invocation) &&
                     TryBuildDerivedMappingConfiguration(
                         invocation,
@@ -1556,7 +1570,8 @@ internal static class PairConfigurationModelBuilder
                 ImmutableArray<PairConfigurationSettings>.Empty,
                 ImmutableArray<InheritanceCompositionIssueModel>.Empty,
                 ImmutableArray<InheritedCallbackAccessibilityModel>.Empty),
-            conflicts);
+            conflicts,
+            UnboundResult: unboundResult);
     }
 
     private static PolymorphicPairConfigurationModel

@@ -380,6 +380,12 @@ internal static class MappingCompletenessObservationBuilder
         var errorDerivedUncertainty =
             ImmutableArray.CreateBuilder<ISymbol>();
 
+        if (configuration.UnboundResult is { } unbound)
+        {
+            ObserveUnboundResult(unbound, configuration.Pair.Registration.Syntax,
+                destination, supportedSourceMembers, supportedDestinationMembers, AddUncertain, cancellationToken);
+        }
+
         foreach (var slice in mappingSlices)
         {
             AddFailureUncertainty(
@@ -944,6 +950,70 @@ internal static class MappingCompletenessObservationBuilder
                 member,
                 origin,
                 originNode));
+    }
+
+    private static void ObserveUnboundResult(
+        UnboundResultPolicy unbound,
+        InvocationExpressionSyntax registration,
+        ITypeSymbol destination,
+        ImmutableArray<ISymbol> sourceMembers,
+        ImmutableArray<ISymbol> destinationMembers,
+        Action<ISymbol> addUncertain,
+        CancellationToken cancellationToken)
+    {
+        var model = unbound.SemanticModel;
+        if (unbound.Invocation.ArgumentList.Arguments is [{ Expression: LambdaExpressionSyntax lambda }] &&
+            model.GetOperation(lambda, cancellationToken) is IAnonymousFunctionOperation result)
+            ObserveReads(result);
+
+        // A broken result callback can leave the entire tail of the chain unbound.
+        // Rebind just Members on the registered pair, for diagnostics only.
+        if (unbound.FollowingMembers is not { Expression: MemberAccessExpressionSyntax access } members ||
+            destination is not INamedTypeSymbol namedDestination)
+            return;
+
+        var statement = SyntaxFactory.ExpressionStatement(
+            members.WithExpression(access.WithExpression(registration)));
+        if (!model.TryGetSpeculativeSemanticModel(members.SpanStart, statement, out var binding) ||
+            binding.GetOperation(statement, cancellationToken) is not
+                IExpressionStatementOperation { Operation: IInvocationOperation call } ||
+            !GeneratedMappingExtensionBinding.IsAssignedMethod(
+                call.TargetMethod, registration, model, cancellationToken) ||
+            call.Arguments.LastOrDefault()?.Value is not
+                IDelegateCreationOperation { Target: IAnonymousFunctionOperation callback })
+            return;
+
+        ObserveReads(callback);
+        foreach (var assignment in callback.Descendants().OfType<ISimpleAssignmentOperation>())
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (assignment.Target is not IPropertyReferenceOperation target ||
+                !SymbolEqualityComparer.Default.Equals(target.Property.ContainingType, callback.Symbol.ReturnType))
+                continue;
+
+            var name = GeneratedMemberNaming.GetDestinationName(namedDestination, target.Property.Name);
+            if (destinationMembers.FirstOrDefault(member => member.Name == name) is { } member)
+                addUncertain(member);
+
+            if (assignment.Value.DescendantsAndSelf().OfType<IInvocationOperation>().Any(static nested =>
+                    nested.TargetMethod.Name == "Map" && nested.Arguments.IsEmpty &&
+                    DeclarativeNestedMapExpression.IsMapMarkerType(nested.Type)) &&
+                sourceMembers.FirstOrDefault(source => source.Name == name) is { } inferred)
+                addUncertain(inferred);
+        }
+
+        void ObserveReads(IAnonymousFunctionOperation callback)
+        {
+            if (callback.Symbol.Parameters.IsEmpty)
+                return;
+            foreach (var read in callback.Descendants().OfType<IMemberReferenceOperation>())
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (read.Instance is IParameterReferenceOperation parameter &&
+                    SymbolEqualityComparer.Default.Equals(parameter.Parameter, callback.Symbol.Parameters[0]))
+                    addUncertain(read.Member);
+            }
+        }
     }
 
     private static void ObserveCallback(

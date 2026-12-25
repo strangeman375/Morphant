@@ -39,7 +39,13 @@ internal readonly record struct PairConfigurationModel(
     PolymorphicPairConfigurationModel Polymorphism,
     PairConfigurationCompositionModel Composition,
     PairConfigurationConflict Conflicts,
-    PairConfigurationOriginModel? HiddenBase = null);
+    PairConfigurationOriginModel? HiddenBase = null,
+    UnboundResultPolicy? UnboundResult = null);
+
+internal sealed record UnboundResultPolicy(
+    InvocationExpressionSyntax Invocation,
+    SemanticModel SemanticModel,
+    InvocationExpressionSyntax? FollowingMembers = null);
 
 internal readonly record struct MappingPlanSlotOccurrenceModel(
     InvocationExpressionSyntax Invocation,
