@@ -131,6 +131,52 @@ namespace TestCase
         });
     }
 
+    [TestCase(".Members(s => new() { Child = Map() })")]
+    [TestCase(".Members(s => new() { Child = Map<ChildDestination>() })")]
+    [TestCase(".Construct(s => new(Map()))")]
+    [TestCase(".Resolve((s, previous) => new(Map()))")]
+    public void Renaming_an_inferred_source_reports_a_missing_pair_and_recovers(string rule)
+    {
+        var target = rule.StartsWith(".Members", StringComparison.Ordinal)
+            ? "public ChildDestination Child { get; set; } = new();"
+            : "public Destination(ChildDestination Child) { }";
+        // lang=c#
+        var source = $$"""
+#nullable enable
+#pragma warning disable CS1591
+using Morphant;
+public sealed class ChildSource { }
+public sealed class ChildDestination { }
+public sealed class Source { public ChildSource Child { get; } = new(); }
+public sealed class Destination { {{target}} }
+[MorphantMapper]
+public sealed partial class TestMapper : TypeMapper
+{
+    protected override void Configure(MapperBuilder builder) =>
+        builder.Map<Source, Destination>(){{rule}};
+}
+""";
+        var renamed = source.Replace("ChildSource Child", "ChildSource Other", StringComparison.Ordinal);
+        var before = NestedMappingDiagnosticsGeneratorTest.Run(source);
+        var edited = NestedMappingDiagnosticsGeneratorTest.Run(renamed, driver: before.Driver);
+        var clean = NestedMappingDiagnosticsGeneratorTest.Run(renamed);
+        var restored = NestedMappingDiagnosticsGeneratorTest.Run(source, driver: edited.Driver);
+
+        Assert.That(before.EffectiveDiagnostics, Is.Empty);
+        Assert.That(restored.EffectiveDiagnostics, Is.Empty);
+        foreach (var broken in new[] { edited, clean })
+        {
+            var diagnostic = broken.EffectiveDiagnostics.Single();
+            Assert.That(diagnostic.Id, Is.EqualTo("MORPH0044"));
+            Assert.That(NestedMappingDiagnosticsGeneratorTest.SourceText(diagnostic.Location), Is.EqualTo("Map"));
+            Assert.That(diagnostic.GetMessage(), Does.Contain("readable source member named 'Child'"));
+        }
+        foreach (var result in new[] { before, edited, clean, restored })
+            Assert.That(result.CompilerWarningsAndErrors, Is.Empty);
+        Assert.That(Sources(edited), Is.EqualTo(Sources(clean)));
+        Assert.That(Sources(restored), Is.EqualTo(Sources(before)));
+    }
+
     [Test]
     public void Actualizes_target_and_current_slot_types_on_one_driver()
     {

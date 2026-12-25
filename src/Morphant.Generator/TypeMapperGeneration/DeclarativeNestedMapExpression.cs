@@ -1079,14 +1079,17 @@ internal static class DeclarativeNestedMapExpression
                     mapperType.OriginalDefinition)) ??
             mapperType;
 
-        return ConventionMemberMappingPlanner.BuildReadableMembers(
-                sourceParameter.Type,
-                compilation,
-                accessibleWithin,
-                cancellationToken)
-            .FirstOrDefault(member => StringComparer.Ordinal.Equals(
-                member.Name,
-                memberName));
+        foreach (var member in ConventionMemberMappingPlanner.BuildReadableMembers(
+                     sourceParameter.Type,
+                     compilation,
+                     accessibleWithin,
+                     cancellationToken))
+        {
+            if (StringComparer.Ordinal.Equals(member.Name, memberName))
+                return member;
+        }
+
+        return null;
     }
 
     private static bool TryBuildReadOnlyMemberUpdateTarget(
