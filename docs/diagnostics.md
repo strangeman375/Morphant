@@ -138,6 +138,9 @@ Supported severities include `none`, `silent`, `suggestion`, `warning` and
 `error`. Suppressing a diagnostic leaves the mapping unchanged. An invalid
 configuration remains invalid.
 
+If Rider skips compilation after a change to `.editorconfig`, use
+**Rebuild Solution** or run `dotnet build` to check the new severity.
+
 Enable [unmapped member validation](settings/unmapped-member-validation.md)
 in `Strict` mode to run both checks. The compiler cannot check DI
 registrations. For missing or duplicate pairs, see [mapping lookup](runtime-dispatch.md#how-a-mapping-is-found).

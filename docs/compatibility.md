@@ -2,12 +2,18 @@
 
 [Documentation](README.md) → [Compatibility](README.md#compatibility) → Version compatibility
 
+## Compiler and runtime
+
+Morphant targets `netstandard2.0`. Use C# 9 or later with a compiler host
+running Roslyn 4.4.0 or later. You can use newer C# features when your
+compiler and target framework support them.
+
+## Which versions work together
+
 Code compiled with Morphant, including generated mappers, depends on the
 Morphant runtime. An application loads one runtime version, which NuGet selects
 for the whole application. A library therefore runs with that version, which
 can differ from the one the library was built with.
-
-## Which versions work together
 
 - Before `1.0`, build every library that uses Morphant with the same minor
   version as the application, for example `0.6.x`. Patch releases within a

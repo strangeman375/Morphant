@@ -33,7 +33,8 @@ assemblies or generate DI registrations.
 
 The application `IMapper` asks the current `IServiceProvider` for
 `IEnumerable<ITypeMapper<TSource, TDestination>>`. A custom provider must
-support this exact lookup.
+support this exact lookup. Morphant never retries with a base type or an
+open generic type.
 
 | Registrations for the pair | Result |
 |---|---|

@@ -18,9 +18,10 @@ To copy a value such as `Customer.Name` directly, use
 | `Create(source)` | Always Create |
 | `Update(source, destination)` | Always Update with the supplied destination |
 
-`Map()` infers the source by the target name. Pass an expression for a
-different source and specify the destination type when Morphant cannot
-infer it.
+In `Members`, `Customer = Map()` looks for a readable source member named
+`Customer`, including the exact casing. If the name differs or changes,
+[pass the source explicitly](diagnostics/MORPH0044.md). Specify the
+destination type when Morphant cannot infer it.
 
 ```csharp
 builder.Map<OrderDto, Order>()
