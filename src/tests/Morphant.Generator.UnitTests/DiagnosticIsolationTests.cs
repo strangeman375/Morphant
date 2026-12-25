@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Text;
@@ -127,7 +128,7 @@ namespace TestCase
             Assert.That(error.Location.SourceTree!.FilePath, Is.EqualTo("TestCase.cs"));
             Assert.That(error.Location.SourceSpan,
                 Is.EqualTo(new TextSpan(source.IndexOf("MissingValue", StringComparison.Ordinal), 12)));
-            Assert.That(error.GetMessage(),
+            Assert.That(error.GetMessage(CultureInfo.InvariantCulture),
                 Is.EqualTo("The name 'MissingValue' does not exist in the current context"));
         });
     }

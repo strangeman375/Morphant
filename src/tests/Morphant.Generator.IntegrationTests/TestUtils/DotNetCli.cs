@@ -28,6 +28,8 @@ internal static class DotNetCli
 
         process.StartInfo.Environment["DOTNET_CLI_TELEMETRY_OPTOUT"] = "1";
         process.StartInfo.Environment["DOTNET_NOLOGO"] = "1";
+        // CompilerDiagnosticOutput uses the English build summary to stop before repeated diagnostics.
+        process.StartInfo.Environment["DOTNET_CLI_UI_LANGUAGE"] = "en-US";
         if (environment is not null)
             foreach (var entry in environment)
                 process.StartInfo.Environment[entry.Key] = entry.Value;

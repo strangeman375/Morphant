@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Morphant.Generator.UnitTests.TestUtils;
@@ -52,7 +53,7 @@ internal static class ConstructionAndMembersSnapshot
             return $"{span.Path}({span.StartLinePosition.Line + 1},{span.StartLinePosition.Character + 1}" +
                    $"-{span.EndLinePosition.Line + 1},{span.EndLinePosition.Character + 1})";
         });
-        return $"{diagnostic.Id} {diagnostic.Severity}: {diagnostic.GetMessage()}\n" +
+        return $"{diagnostic.Id} {diagnostic.Severity}: {diagnostic.GetMessage(CultureInfo.InvariantCulture)}\n" +
                $"  at {string.Join("; ", spans)}";
     }
 }
