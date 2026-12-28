@@ -3,20 +3,20 @@
 
 |||
 |:---|:---|
-| Generated on: | 12/25/2026 - 07:22:41 |
-| Coverage date: | 12/25/2026 - 07:11:12 - 12/25/2026 - 07:22:36 |
+| Generated on: | 12/28/2026 - 12:13:35 |
+| Coverage date: | 12/28/2026 - 12:02:14 - 12/28/2026 - 12:13:30 |
 | Parser: | MultiReport (2x Cobertura) |
 | Assemblies: | 4 |
 | Classes: | 414 |
 | Files: | 228 |
-| **Line coverage:** | 91.9% (42350 of 46080) |
-| Covered lines: | 42350 |
-| Uncovered lines: | 3730 |
-| Coverable lines: | 46080 |
-| Total lines: | 77535 |
-| **Branch coverage:** | 81% (18133 of 22364) |
-| Covered branches: | 18133 |
-| Total branches: | 22364 |
+| **Line coverage:** | 91.9% (42355 of 46083) |
+| Covered lines: | 42355 |
+| Uncovered lines: | 3728 |
+| Coverable lines: | 46083 |
+| Total lines: | 77552 |
+| **Branch coverage:** | 81.1% (18144 of 22370) |
+| Covered branches: | 18144 |
+| Total branches: | 22370 |
 | **Method coverage:** | [Feature is only available for sponsors](https://reportgenerator.io/pro) |
 
 </details>
@@ -80,7 +80,7 @@
 
 |**Name**|**Line**|**Branch**|
 |:---|---:|---:|
-|**Morphant.Generator**|**91.8%**|**81%**|
+|**Morphant.Generator**|**91.8%**|**81.1%**|
 |Morphant.Generator.CodeWriter|100%|96.6%|
 |Morphant.Generator.Compatibility.CompatibilityDiagnosticDescriptors|100%||
 |Morphant.Generator.Compatibility.CompilationCompatibility|93.3%|90.9%|
@@ -320,7 +320,7 @@
 |Morphant.Generator.TypeMapperGeneration.DeclarativeMemberValueLeafSyntaxNod<br/>e|100%||
 |Morphant.Generator.TypeMapperGeneration.DeclarativeMemberValueSwitchSection<br/>Syntax|0%||
 |Morphant.Generator.TypeMapperGeneration.DeclarativeMemberValueSwitchSyntaxN<br/>ode|0%||
-|Morphant.Generator.TypeMapperGeneration.DeclarativeNestedMapExpression|93.3%|77.3%|
+|Morphant.Generator.TypeMapperGeneration.DeclarativeNestedMapExpression|93.4%|78%|
 |Morphant.Generator.TypeMapperGeneration.DeclarativeNestedMapTargetContext|100%||
 |Morphant.Generator.TypeMapperGeneration.DeclarativeNestedMapUsageRegistry|100%|85%|
 |Morphant.Generator.TypeMapperGeneration.DeclarativeObjectArgumentSyntax|100%||
@@ -365,7 +365,7 @@
 |Morphant.Generator.TypeMapperGeneration.MappingCompletenessDiagnosticCandid<br/>ate|100%||
 |Morphant.Generator.TypeMapperGeneration.MappingCompletenessDiagnosticDescri<br/>ptors|100%||
 |Morphant.Generator.TypeMapperGeneration.MappingCompletenessDiagnosticPipeli<br/>ne|92.6%|87.5%|
-|Morphant.Generator.TypeMapperGeneration.MappingCompletenessObservationBuild<br/>er|97.7%|93.3%|
+|Morphant.Generator.TypeMapperGeneration.MappingCompletenessObservationBuild<br/>er|97.7%|93.1%|
 |Morphant.Generator.TypeMapperGeneration.MappingExpressionCompatibility|98.5%|100%|
 |Morphant.Generator.TypeMapperGeneration.MappingFailureObservation|96.5%|100%|
 |Morphant.Generator.TypeMapperGeneration.MemberDiagnosticAnalyzer|93.1%|75.2%|
@@ -408,7 +408,7 @@
 |Morphant.Generator.TypeMapperGeneration.SourceDiscardObservation|100%||
 |Morphant.Generator.TypeMapperGeneration.SourceUseObservation|100%||
 |Morphant.Generator.TypeMapperGeneration.StructuredConstructLeafNode|100%||
-|Morphant.Generator.TypeMapperGeneration.StructuredConstructMappingPlanner|74.9%|66.7%|
+|Morphant.Generator.TypeMapperGeneration.StructuredConstructMappingPlanner|75%|67.2%|
 |Morphant.Generator.TypeMapperGeneration.StructuredConstructMappingResult|100%||
 |Morphant.Generator.TypeMapperGeneration.StructuredConstructorCandidatePlann<br/>ingResult|100%||
 |Morphant.Generator.TypeMapperGeneration.StructuredConstructorParameterRule|100%||
@@ -467,4 +467,4 @@
 
 ---
 
-Full HTML report: download the **coverage** artifact from [CI run #1103](https://github.com/strangeman375/Morphant/actions/runs/51744283227).
+Full HTML report: download the **coverage** artifact from [CI run #1109](https://github.com/strangeman375/Morphant/actions/runs/52289586878).
