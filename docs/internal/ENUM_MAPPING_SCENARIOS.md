@@ -272,8 +272,8 @@ builder.Map<DomainStatus, DomainStatus>();
 
 | Стратегия / правило | Вход | Результат |
 |---|---|---|
-| Default ByName | `Active` | `Active` |
-| Default ByName | `(DomainStatus)123` | Исключение маппинга |
+| Default ByNameIgnoreCase | `Active` | `Active` |
+| Default ByNameIgnoreCase | `(DomainStatus)123` | Исключение маппинга |
 | `ByValue` | `(DomainStatus)123` | Исключение маппинга |
 | `ByValueAllowUndefined` | `(DomainStatus)123` | Неназванное число 123 |
 
@@ -1173,10 +1173,12 @@ builder.Map<DomainStatus, ApiStatus>()
 |---|---|---|---|
 | Нет | Auto из included pair | Active | Unknown |
 | `.MemberSelection(Explicit)` | Explicit | Unknown | Unknown |
-| `.MemberSelection(Explicit).MemberSelection(Default)` | Auto из included pair | Active | Unknown |
+| `.MemberSelection(Default)` | Auto из включённой пары | Active | Unknown |
+| `.MemberSelection(Explicit).MemberSelection(Default)` | [`MORPH0066`](../diagnostics/MORPH0066.md) на втором вызове | — | — |
 
-Имена MemberSelection в таблице сокращены. Последняя запись побеждает; Default продолжает
-наследование; расположение mapper-level вызова относительно Map не влияет.
+Имена `MemberSelection` сокращены. `Default` продолжает наследование.
+Повтор на одном уровне ошибочен и при одинаковых значениях. Вызов на
+маппере и вызов на паре относятся к разным уровням. Их порядок не важен.
 
 ### 49. Default не сбрасывает унаследованную числовую стратегию
 
@@ -1257,7 +1259,7 @@ builder.Map<SourceAccess, TargetAccess>()
     });
 ```
 
-| Вход | Результат default ByBit + ByName |
+| Вход | Результат default ByBit + ByNameIgnoreCase |
 |---|---|
 | Read | View = 16 |
 | ReadWrite = 3 | View \| Edit = 48 |
@@ -2576,9 +2578,14 @@ destination вместо него Members/Using/Convert.
 | `int → Access` | `.FlagsMappingMode(FlagsMappingMode.ByMask)` | MORPH0023 |
 | `Access → string` с ByValue | `.FlagsMappingMode(FlagsMappingMode.ByBit)` | MORPH0023 |
 | `DomainStatus → ApiStatus` | `.ConstructorSelection(ConstructorSelection.Default)` | MORPH0023 даже при значении Default |
+| `DomainStatus → ApiStatus`, `Explicit` и только явные результаты | `.EnumMappingStrategy(EnumMappingStrategy.ByValue)` | MORPH0023. Достижимый `Auto()` сделал бы стратегию применимой |
+| `DomainStatus → ApiStatus`, `Members` сразу возвращает `ApiStatus.Active` | `.EnumMappingStrategy(EnumMappingStrategy.Default)` | MORPH0023 даже при явном `Default` |
+| `DomainStatus → ApiStatus`, только `ConstructUsing` или `ResolveUsing`, без `Members` | `.EnumMappingStrategy(EnumMappingStrategy.ByName)` | MORPH0023. Готовый результат не проходит конвенцию |
+| `DomainStatus → ApiStatus` с `Convert`, в том числе унаследованным | Локальная `EnumMappingStrategy`, `FlagsMappingMode` или `UnmappedEnumMemberValidation` | MORPH0023 для каждой такой настройки |
 
-Неприменимый общий default игнорируется; неверное значение настройки диагностируется. Using
-без Members допускает совместимую настройку без конвенции поверх результата.
+Неприменимое общее значение игнорируется. Некорректное значение настройки
+диагностируется. Фабрика с `Members` допускает стратегию, если правило
+действительно обращается к конвенции.
 
 ### 114. Ошибки типов и ограничения маркеров не скрываются
 
@@ -3130,7 +3137,7 @@ GetDetails вызывается один раз; конвенция не выб�
 
 Используются SourceAccess и TargetAccess из раздела flags между enum.
 `NormalizeFlag` записывает переданный бит в список и всегда возвращает
-SourceAccess.Audit. Конфигурация сохраняет default ByBit и ByName:
+SourceAccess.Audit. Конфигурация сохраняет default ByBit и ByNameIgnoreCase:
 
 ```csharp
 builder.Map<SourceAccess, TargetAccess>()
@@ -3149,8 +3156,12 @@ fallback — [150–158](#составной-вход-bybit-и-вычислен�
 
 ## IncludeBase и разные входы switch
 
+В сценариях 136–142 пока приведены исходные ожидания для разных входов.
+При проверке настроек действует [решение D3](ENUM_MAPPING_ROADMAP.md#d3-как-сочетаются-includebase-и-вычисляемые-входы)
+об общем входе. Пример с унаследованным `Auto()` приведён в сценарии 148.
+
 Используются DomainStatus и ApiStatus из начала каталога. Настройки по умолчанию —
-ByName и MemberSelection.Auto. Фрагменты базы и локальной пары размещаются в той
+ByNameIgnoreCase и MemberSelection.Auto. Фрагменты базы и локальной пары размещаются в той
 же конструкции наследования, что в сценарии 45: точная пара включается через
 IncludeBase после base.Configure. Все результаты относятся к Create и Update.
 
@@ -3363,8 +3374,8 @@ builder.Map<WireCode, StoredCode>()
 | Large = 300 | int 300 | Unknown через fallback; число не помещается в byte |
 
 Default здесь — строгий ByValue для int → StoredCode. Он не фиксируется как
-ByName при регистрации WireCode → StoredCode. Вариант с `code switch` использует
-ByName и даёт Active → Active, Pending → Pending. Явное значение настройки
+ByNameIgnoreCase при регистрации WireCode → StoredCode. Вариант с `code switch` использует
+ByNameIgnoreCase и даёт Active → Active, Pending → Pending. Явное значение настройки
 `EnumMappingStrategy.Default` без настроек на других уровнях не меняет результаты.
 
 Обратное изменение типа также меняет library default:
@@ -3395,8 +3406,10 @@ NormalizeText возвращает string и вызывается один ра�
 | `" Active "` | Unknown; скрытого Trim нет |
 | `"Missing"` | Unknown |
 
-Auto вместо fallback бросает для последних трёх входов; typed Auto эквивалентен. ByName
-допустим; ByValue/AllowUndefined дают MORPH0023 независимо от fallback, без numeric parsing.
+При `Auto()` вместо fallback последние три входа приводят к исключению.
+По умолчанию действует `ByNameIgnoreCase`. При явном `ByName` вход
+`"active"` даёт `Unknown` через fallback. Любая числовая стратегия пары даёт
+`MORPH0023` независимо от fallback.
 
 ### 145. Совместимая явная стратегия сохраняется при смене типа
 
@@ -3446,15 +3459,20 @@ builder.Map<WireCode, StoredCode>()
 
 | Настройка пары | Active = 1, условие true | Active = 1, условие false |
 |---|---|---|
-| Не задана | Pending = 1, int → enum по ByValue | Active = 2, enum → enum по ByName |
+| Не задана | Pending = 1, int → enum по ByValue | Active = 2, enum → enum по ByNameIgnoreCase |
 | ByValue | Pending = 1 | Pending = 1 |
 | ByValueAllowUndefined | Pending = 1 | Pending = 1 |
 | ByName | MORPH0023 для числового пути; конфигурация ошибочна независимо от результата UseNumericInput | Та же диагностика |
 
-Explicit без Auto: обе ветви дают Unknown, ByName остаётся допустимой по исходной enum-паре.
-Auto в int-пути снова делает её несовместимой. Auto вне switch использует WireCode, поэтому
-ByName допустима. Прямой результат/Using также допускает ByName без конвенции поверх
-результата.
+При `Explicit` без `Auto()` обе ветви возвращают `Unknown`. Явная стратегия
+на такой паре даёт `MORPH0023`, поскольку ни одна ветвь её не использует.
+Если добавить `Auto()` только в ветвь с enum, `ByName` допустима.
+Если конвенция доступна и для `int`, указываем на настройку и несовместимый
+числовой вход. Значение `UseNumericInput()` при вызове маппера не снимает ошибку.
+
+Отдельный вариант с `MappingMode.Create` выбирает числовую ветвь только
+при `context.Operation == MappingOperation.Update`. В этом случае она
+недостижима. Для оставшейся конвенции по enum выбор `ByName` допустим.
 
 ### 147. Общий default отличается от явной настройки пары
 
@@ -3492,22 +3510,25 @@ builder.Map<int, StoredCode>()
     });
 ```
 
-Decode возвращает WireCode; строки задают отдельные варианты результата метода.
-Настройка ByValue/ByValueAllowUndefined, когда указана, задаётся локальной паре.
+Если `Decode` возвращает `WireCode`, у локального и базового `switch`
+разные типы входа. Это [ошибка композиции](ENUM_MAPPING_ROADMAP.md#d3-как-сочетаются-includebase-и-вычисляемые-входы)
+при любой стратегии.
 
-| Исходный code | Decode вернул | Стратегия не задана | ByValue | ByValueAllowUndefined |
-|---|---|---|---|---|
-| 1 | Active = 1 | Active = 2 по локальному ByName | Pending = 1 | Pending = 1 |
-| 1 | Large = 300 | Pending = 1 через базовый Auto с default ByValue | Pending = 1 через базовый Auto | Pending = 1 через базовый Auto; локальное 300 вне диапазона |
-| 42 | `(WireCode)42` | Исключение базового Auto | Исключение базового Auto | Неназванное 42 по локальной конвенции |
+Для проверки настроек заменим в базе `code switch` на `Decode(code) switch`.
+Теперь оба входа имеют тип `WireCode`. Локальное выражение вычисляется один раз.
+Унаследованный `Auto()` использует тот же вход, в том числе при `Explicit`.
 
-Default выбирается отдельно: локальный enum — ByName, базовый int — ByValue. Explicit
-пропускает локальную попытку; базовый Auto для 42 бросает. Decode один раз.
+| Результат Decode | Стратегия не задана | ByValue | ByValueAllowUndefined |
+|---|---|---|---|
+| Active = 1 | Active = 2 по имени | Pending = 1 | Pending = 1 |
+| Large = 300 | Исключение | Исключение | Исключение, 300 вне диапазона byte |
+| `(WireCode)42` | Исключение | Исключение | Неназванное 42 |
 
-Inherited AllowUndefined сохраняется через локальный Default и выше mapper ByName; локальный
-ByValue задаёт строгую стратегию обоим входам. Локальный ByName несовместим с базовым int
-Auto. Замена этого fallback локальным Unknown убирает конфликт: при source 1 и Decode = Large
-результат Unknown. Без локального Members ByName по-прежнему неприменима.
+Локальный `Default` сохраняет `ByValueAllowUndefined` включённой пары даже при
+общем `ByName` текущего маппера. Локальный `ByValue` переопределяет этот выбор.
+Если оставить исходную базу с `code switch` и убрать локальный `Members`,
+унаследованный `Auto()` получит `int`. Локальный `ByName` тогда даёт
+`MORPH0023` со ссылкой на несовместимый вход в базе.
 
 ### 149. Смена типа не создаёт новых видов автоматического преобразования
 
@@ -3528,7 +3549,7 @@ Auto вместо fallback во всех строках диагностируе
 
 Сценарии 150–152 используют SourceAccess и TargetAccess из раздела flags между
 enum; последующие примеры задают свои типы. Настройки по умолчанию — ByBit,
-ByName и MemberSelection.Auto. Проверяются
+ByNameIgnoreCase и MemberSelection.Auto. Проверяются
 [побитовая конвенция вычисленной маски и fallback всего текущего вклада](ENUM_MAPPING_DESIGN.md#составной-вычисленный-вход-в-bybit),
 с сохранением исходных проходов и однократных пользовательских вычислений.
 
@@ -3785,7 +3806,7 @@ builder.Map<InputAccess, string>()
 
 | Конфигурация и вход | Результат | Причина в сообщении |
 |---|---|---|
-| Bare Map<DomainStatus, ApiStatus>(), Legacy | EnumMappingException | Для DomainStatus.Legacy = 6 нет ByName-соответствия |
+| Bare Map<DomainStatus, ApiStatus>(), Legacy | EnumMappingException | Для DomainStatus.Legacy = 6 нет ByNameIgnoreCase-соответствия |
 | Явное `DomainStatus.Legacy => Auto()` и fallback Unknown; вход Legacy | EnumMappingException | Неуспех выбранного Auto для Legacy; ветка уже совпала |
 | Explicit, только правило `Active => ApiStatus.Active`; вход Pending | EnumMappingException | Подходящего явного правила нет; конвенция отключена, хотя имя Pending есть в destination |
 | Bare Map<int, StoredCode>(), 42 | EnumMappingException | Число 42 не объявлено в destination при строгом ByValue |
@@ -3812,7 +3833,7 @@ Audit не переводится; итог — EnumMappingException. Сообщ
 
 - вход попытки: InputAccess со значением 5;
 - проблемный бит: Audit = 4, для которого нет имени в OutputAccess;
-- причину: отсутствие ByName-соответствия.
+- причину: отсутствие ByNameIgnoreCase-соответствия.
 
 Сообщения только об исходном Read = 1 недостаточно. Частичный OutputAccess.Read
 не возвращается; ради сообщения Normalize не запускается повторно.
@@ -4035,10 +4056,12 @@ enum-настроек; IncludeBase при наличии подключён об
 | Destination | None | Strict | Default | Strict / New и Internal |
 | Destination | None | Strict | Source | Source / New |
 | Destination | None | Strict | None | None / нет |
-| Destination | None | Strict | Сначала None, затем Default | Strict / New и Internal |
+| Destination | None | Strict | Сначала None, затем Default | MORPH0066 на Default |
+| Destination | Дважды Source | Нет | Нет | MORPH0066 на втором Source |
 
-Default продолжает enum-цепочку, None отключает coverage, последняя запись побеждает. Runtime
-всех строк: Active → Active, Cancelled → Deleted, New бросает.
+`Default` продолжает поиск, `None` отключает проверку. Во всех корректных
+вариантах `Active` даёт `Active`, `Cancelled` даёт `Deleted`, а `New` приводит
+к исключению.
 
 ### 169. Source не меняет сторону проверки для string/integer
 
@@ -4399,10 +4422,12 @@ builder.Map<AccessRequest, ApiAccess>()
 | ReadWrite = 3 | Read \| Write = 24 | Unknown = 64: у destination нет имени ReadWrite |
 | Read \| Legacy = 5 | Unknown = 64 | Unknown = 64 |
 
-Один внешний проход/чтение Access, одинаково Create и Update с Special. Read | Legacy: весь
-fallback 64, не 72. Без fallback/с Auto неуспех бросает. Explicit + обычный fallback даёт
-Unknown с допустимым неактивным mode; Auto (включая typed) возвращает конвенцию. Tuple
-эквивалентен.
+На Create и Update с `Special` свойство `Access` читается один раз.
+Для `Read | Legacy` общий fallback даёт 64. Без fallback или с `Auto()`
+неуспех конвенции приводит к исключению. При `Explicit` с обычным fallback
+получаем `Unknown`. Явный режим на такой паре даёт `MORPH0023`.
+При `Auto()` или `Auto<T>()` режим снова влияет на перевод маски.
+Для кортежа действуют те же правила.
 
 ### 180. Whole-mask override не становится правилом для каждого бита
 
@@ -4441,7 +4466,7 @@ builder.Map<AccessRequest, ApiAccess>()
     });
 ```
 
-| Text | Результат при ByBit и ByMask |
+| Text | Результат без настройки пары, включая общие ByBit и ByMask |
 |---|---|
 | `"Read"` | Special = 32 по whole-string ветке |
 | `"Read, Write"` | Read \| Write = 24 по встроенному разбору |
@@ -4451,10 +4476,14 @@ builder.Map<AccessRequest, ApiAccess>()
 | `""`, `"   "`, `"0"` | None = 0 |
 | `"8"` | Unknown: произвольный numeric parsing не включён |
 
-Text читается один раз; Read-ветка не применяется к токенам списка. В обоих режимах
-неизвестный токен отменяет весь разбор, fallback один раз. Для правил на токенах нужен nested
-string → flags ByBit. Explicit + обычный fallback даёт Unknown для списка/пустоты с допустимым
-mode; Auto включает разбор и бросает для "Read|Missing".
+Свойство `Text` читается один раз. Ветка `"Read"` получает целую строку.
+Неизвестный токен отменяет весь разбор, fallback выполняется один раз.
+При `Explicit` список или пустая строка дают `Unknown`. С `Auto()` разбор
+включён, а `"Read|Missing"` приводит к исключению.
+
+Явный `FlagsMappingMode` на этой паре даёт `MORPH0023` во всех этих вариантах.
+Для правил на каждом токене нужна отдельная пара `string → flags` с `ByBit`.
+В ней режим влияет на вызовы `Members` даже при `Explicit` без `Auto()`.
 
 ### 182. Ignore сохраняет начальный result внешнего scalar-прохода
 
@@ -4472,9 +4501,11 @@ builder.Map<AccessRequest, ApiAccess>()
 | Read \| Legacy / ByBit | Special = 32 | Unknown = 64 |
 | ReadWrite / ByMask | Special = 32 | Unknown = 64 |
 
-Ignore/typed Ignore сохраняет initial result без частичного Read. Фабрика: один раз на Create,
-пропуск на non-null Update. Explicit сохраняет result для всех входов, mode допустим
-неактивным.
+Обе формы `Ignore` сохраняют начальный результат без частичного вклада `Read`.
+Фабрика вызывается один раз на Create и пропускается на Update с текущим
+значением. Если добавить `Explicit`, явный `ByBit` даёт `MORPH0023`.
+После удаления настройки режима при `Explicit` сохраняется начальный
+результат для всех входов.
 
 Без фабрики Create диагностируется; Update-only non-nullable допускает previous, включая 0.
 Nullable: non-null Special сохраняется; null Update destination вызывает фабрику при policy
@@ -4498,19 +4529,20 @@ builder.Map<AccessRequest, ApiAccess>()
 | Default или отсутствует | 64: inherited ByMask |
 | ByMask | 64 |
 
-Если базовый fallback заменить на Auto, ByBit по-прежнему даёт 24, а ByMask
-бросает вместо 64. Inherited Auto использует собственный вход и effective mode
-текущей пары; дополнительных проходов Members не появляется.
+Если базовый fallback заменить на `Auto()`, `ByBit` по-прежнему даёт 24,
+а `ByMask` приводит к исключению. Унаследованный `Auto()` использует общий
+вход и действующий режим текущей пары. Дополнительных вызовов `Members` нет.
 
 Отдельные варианты без IncludeBase:
 
 | Конфигурация AccessRequest → ApiAccess | Применимость FlagsMappingMode.ByBit |
 |---|---|
 | `request.Access switch { _ => Auto() }` | Применима к flags-входу |
-| `request.Text switch { _ => Auto() }` | Применима к string → flags конвенции |
+| `request.Text switch { _ => Auto() }` | MORPH0023. Оба режима разбирают строку целиком |
 | `((int)request.Access) switch { _ => Auto() }` | Явная pair-настройка даёт MORPH0023; общий default игнорируется, число переводится целиком |
 | Прямой `ApiAccess.Special`, либо Using без Members | Явная pair-настройка даёт MORPH0023: нет применимого исходного прохода или flags-конвенции |
-| Один путь Members выбирает flags-вход, другой — int-вход | Режим применим к flags-пути; int переводится целиком |
+| Один путь переводит маску `request.Access`, другой переводит число | Режим применим к маске. Число переводится целиком |
+| Один путь переводит маску `request.Access`, другой разбирает `request.Text` | Режим применим к маске. Строка разбирается целиком |
 
 У исходной flags-пары mode применим к проходам даже при выбранном int-входе Auto или
 отсутствии конвенции (157).
@@ -4694,16 +4726,18 @@ Null входа передаёт управление fallback текущего 
 
 | Пара | Явная EnumMappingStrategy | Вход → результат |
 |---|---|---|
-| string → DomainStatus | ByName | `"active"` → Active; `"2"` → EnumMappingException |
+| string → DomainStatus | ByNameIgnoreCase | `"active"` → Active, `"2"` → EnumMappingException |
 | WireCode → byte | ByValue | Active → 1; `(WireCode)42` → 42; Large = 300 → EnumMappingException |
 | WireCode → byte | ByValueAllowUndefined | Те же результаты, включая проверку диапазона |
-| string → DomainStatus | ByValue / ByValueAllowUndefined | MORPH0023; numeric parsing не добавляется |
+| string → DomainStatus | ByName | `"Active"` → Active, `"active"` → EnumMappingException |
+| string → DomainStatus | Любая числовая стратегия | MORPH0023 |
 | WireCode → byte | ByName | MORPH0023 |
 
-Первые три строки равнозначны отсутствию настройки. Обычный fallback обрабатывает неуспех;
-Auto бросает. Выбранный вход/inherited-настройка следуют тому же правилу.
+В первых трёх строках результат совпадает со стандартным. Явная стратегия
+участвует в выборе алгоритма, поэтому ошибки нет. Для вычисленного входа
+и унаследованного `Auto()` действует то же правило.
 
-### 191. Explicit сохраняет совместимую настройку неактивной
+### 191. Применимость настроек при Explicit
 
 ```csharp
 builder.Map<AccessRequest, ApiAccess>()
@@ -4714,24 +4748,28 @@ builder.Map<AccessRequest, ApiAccess>()
 
 | Вариант | Результат для Access = ReadWrite |
 |---|---|
-| Как выше | Unknown = 64; MORPH0023 нет |
-| Заменить ByBit на ByMask | Unknown = 64; настройка также неактивна |
+| Как выше | MORPH0023 на `FlagsMappingMode`, правила получают объект целиком и не вызывают конвенцию |
+| Заменить ByBit на ByMask или Default | MORPH0023 |
+| Удалить настройку режима с пары | Unknown = 64 даже при общем ByBit |
 | Удалить Explicit, сохранив ByBit | Read \| Write = 24 |
 | Сохранить Explicit и заменить fallback на Auto | 24 с ByBit; EnumMappingException с ByMask |
 | Настройка ByBit и Members унаследованы; локально только Explicit | Unknown = 64; удалять настройку базы не требуется |
 
-CoverageEnvelope → CoverageTarget: ByName + Explicit + Status switch с fallback Internal
-допустимы, итог Internal. С Auto: Active → Active, New бросает.
+Для `CoverageEnvelope → CoverageTarget` с `Explicit` и `Status switch`,
+содержащим только fallback `Internal`, локальный `ByName` даёт `MORPH0023`.
+Без настройки результат равен `Internal`. При замене fallback на `Auto()`
+явный `ByName` применим. Тогда `Active` даёт `Active`, а `New` приводит
+к исключению.
 
-Без автопутей достаточно исходной пары либо выбранного статического входа; реальные Auto
-должны быть совместимы все (ByName для int Auto — MORPH0023). Прямой результат/Using object →
-enum без подходящего входа не делает настройку применимой; исходные flags-пары сохраняют свой
-режим.
+Для исходной пары `string → flags` режим задаёт единицу обработки `Members`.
+При `Explicit` с правилами `"view" => Read` и `_ => Unknown` вход
+`"view|Missing"` даёт `Read | Unknown` в `ByBit` и `Unknown` в `ByMask`.
+Оба режима допустимы.
 
 ### 192. Точные совпадения выбираются для всей группы aliases
 
 Все source-имена в строке имеют число 1; меняются только объявления enum.
-Регистрация без Members, default ByName:
+Регистрация без Members, default ByNameIgnoreCase:
 
 | Source aliases | Destination | Результат для 1 |
 |---|---|---|
