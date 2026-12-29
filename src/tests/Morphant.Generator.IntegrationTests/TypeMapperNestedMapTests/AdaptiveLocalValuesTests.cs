@@ -54,7 +54,7 @@ internal sealed class AdaptiveLocalValuesTests
 
         var created = mapper.Create(source);
         var updated = mapper.Update(source,
-            (ApiStatus.Frozen, new Revision<ApiStatus>(ApiStatus.Bad, 5)));
+            (Status: ApiStatus.Frozen, History: new Revision<ApiStatus>(ApiStatus.Bad, 5)));
 
         Assert.Multiple(() =>
         {
