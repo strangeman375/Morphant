@@ -392,6 +392,69 @@ namespace TestCase
         });
     }
 
+    [TestCase("ApiStatus", "Map()")]
+    [TestCase("ApiStatus", "Map(source.Status)")]
+    [TestCase("ApiStatus", "Map<ApiStatus>(source.Status)")]
+    [TestCase("ApiStatus?", "Map(source.Status)")]
+    [TestCase("ApiStatus?", "Map<ApiStatus>(source.Status)")]
+    [TestCase("Token", "Map(source.Status)")]
+    [TestCase("IToken", "Map<Token>(source.Status)")]
+    [TestCase("Envelope<ApiStatus?>.Entry<Token>", "Map(source.Status)")]
+    [TestCase("(ApiStatus Status, Token? Token)", "Map(source.Status)")]
+    public void Accepts_local_value_types_in_adaptive_current_destinations(
+        string slotType, string call)
+    {
+        // lang=c#
+        string source = $$"""
+#nullable enable
+#pragma warning disable CS1591
+
+using Morphant;
+
+namespace TestCase
+{
+    public enum Wire { New, Old }
+    public enum ApiStatus { Good, Bad }
+    public interface IToken { }
+    public readonly struct Token : IToken { }
+    public class Envelope<T>
+    {
+        public readonly struct Entry<TValue> { }
+    }
+
+    public sealed class Source
+    {
+        public Wire Status { get; set; }
+    }
+
+    public sealed class Destination
+    {
+        public {{slotType}} Status { get; set; } = default!;
+    }
+
+    [MorphantMapper]
+    public partial class TestMapper : TypeMapper
+    {
+        protected override void Configure(MapperBuilder builder)
+        {
+            builder.Map<Wire, ApiStatus>()
+                .Convert(value => value == Wire.New ? ApiStatus.Good : ApiStatus.Bad);
+            builder.Map<Source, Destination>()
+                .Members(source => new() { Status = {{call}} });
+        }
+    }
+}
+""";
+
+        var result = NestedMappingDiagnosticsGeneratorTest.Run(source);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.EffectiveDiagnostics, Is.Empty);
+            Assert.That(result.CompilerWarningsAndErrors, Is.Empty);
+        });
+    }
+
     [Test]
     public void Rejects_a_numeric_current_slot_that_cannot_contain_the_pair()
     {
