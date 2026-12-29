@@ -401,6 +401,8 @@ namespace TestCase
     [TestCase("IToken", "Map<Token>(source.Status)")]
     [TestCase("Envelope<ApiStatus?>.Entry<Token>", "Map(source.Status)")]
     [TestCase("(ApiStatus Status, Token? Token)", "Map(source.Status)")]
+    [TestCase("(ApiStatus Status, int Count)?", "Map<(ApiStatus, int)>(source.Status)")]
+    [TestCase("(ApiStatus Status, int Count)?", "Map<(ApiStatus Key, int Size)>(source.Status)")]
     public void Accepts_local_value_types_in_adaptive_current_destinations(
         string slotType, string call)
     {
@@ -451,6 +453,53 @@ namespace TestCase
         Assert.Multiple(() =>
         {
             Assert.That(result.EffectiveDiagnostics, Is.Empty);
+            Assert.That(result.CompilerWarningsAndErrors, Is.Empty);
+        });
+    }
+
+    [TestCase("(int Id, string? Text)", "(int Id, string Text)")]
+    [TestCase("(int Id, string? Text)?", "(int Id, string Text)?")]
+    [TestCase("(int Id, string? Text)?", "(int Id, string Text)")]
+    [TestCase("(int Id, int Count)?", "(int Id, short Count)")]
+    [TestCase("IEnumerable<string?>", "IEnumerable<string>")]
+    public void Rejects_current_values_that_cannot_be_passed_back_to_the_nested_mapping(
+        string slotType, string nestedType)
+    {
+        // lang=c#
+        string source = $$"""
+#nullable enable
+#pragma warning disable CS1591
+
+using System.Collections.Generic;
+using Morphant;
+
+namespace TestCase
+{
+    public sealed class Destination
+    {
+        public {{slotType}} Value { get; set; } = default!;
+    }
+
+    [MorphantMapper]
+    public partial class TestMapper : TypeMapper
+    {
+        protected override void Configure(MapperBuilder builder) =>
+            builder.Map<int, Destination>()
+                .Members(source => new() { Value = Map<{{nestedType}}>(source) });
+    }
+}
+""";
+
+        var result = NestedMappingDiagnosticsGeneratorTest.Run(source);
+        var diagnostic = result.EffectiveDiagnostics.Single();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(diagnostic.Id, Is.EqualTo("MORPH0046"));
+            Assert.That(
+                NestedMappingDiagnosticsGeneratorTest.SourceText(diagnostic.Location),
+                Is.EqualTo("Map"));
+            Assert.That(diagnostic.GetMessage(), Does.Contain("current destination of type"));
             Assert.That(result.CompilerWarningsAndErrors, Is.Empty);
         });
     }

@@ -1249,30 +1249,44 @@ internal static class DeclarativeNestedMapExpression
             cancellationToken);
         if (model is not null)
         {
-            var value = model.SyntaxTree.GetRoot(cancellationToken)
-                .DescendantNodes().OfType<ArrowExpressionClauseSyntax>()
-                .Single().Expression;
-            var containment = model.GetConversion(value, cancellationToken);
-            if (containment.IsIdentity)
+            var declaration = model.SyntaxTree.GetRoot(cancellationToken)
+                .DescendantNodes().OfType<MethodDeclarationSyntax>().Single();
+            var containment = model.GetConversion(
+                declaration.ExpressionBody!.Expression, cancellationToken);
+            if (containment.IsImplicit &&
+                (containment.IsReference || containment.IsBoxing))
             {
-                requiresDestinationCheck = false;
                 return true;
             }
 
-            var types = model.GetTypeInfo(value, cancellationToken);
-            var exactNullableSlot = types.ConvertedType is INamedTypeSymbol
-                {
-                    OriginalDefinition.SpecialType: SpecialType.System_Nullable_T,
-                    TypeArguments.Length: 1
-                } nullableSlot &&
-                SymbolEqualityComparer.IncludeNullability.Equals(
-                    nullableSlot.TypeArguments[0], types.Type);
-
-            if (containment.IsImplicit &&
-                (containment.IsReference || containment.IsBoxing) ||
-                exactNullableSlot)
+            if (containment.IsIdentity || containment.IsNullable)
             {
-                return true;
+                // ConvertedType can retain the expression's nullable annotations.
+                // The declared return type describes what the slot can actually hold.
+                var method = model.GetDeclaredSymbol(declaration, cancellationToken)!;
+                var result = method.Parameters[0].Type;
+                var slot = method.ReturnType;
+                requiresDestinationCheck = !containment.IsIdentity;
+                if (requiresDestinationCheck)
+                {
+                    if (slot is not INamedTypeSymbol
+                        { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable ||
+                        !model.Compilation.ClassifyCommonConversion(
+                            nullable.TypeArguments[0], result).IsIdentity)
+                    {
+                        return false;
+                    }
+
+                    slot = nullable.TypeArguments[0];
+                }
+
+                // Update accepts a null reference. Nested annotations still
+                // apply when reading the current value back into the pair.
+                slot = slot.WithNullableAnnotation(NullableAnnotation.NotAnnotated);
+                result = result.WithNullableAnnotation(NullableAnnotation.NotAnnotated);
+                return SymbolEqualityComparer.IncludeNullability.Equals(slot, result) ||
+                    HasWarningFreeImplicitConversion(
+                        slot, result, compilation, mapperType, cancellationToken);
             }
         }
 
