@@ -1,6 +1,6 @@
 # Enum mapping: пользовательские сценарии
 
-Обновлено 2026-11-17. Каталог для проверки **будущего поведения** до реализации feature.
+Обновлено 2026-12-29. Каталог для проверки **будущего поведения** до реализации маппинга enum.
 Примеры не являются отчётом о прошедших runtime-тестах. Канонические правила —
 в [согласованном дизайне](ENUM_MAPPING_DESIGN.md); здесь они показаны на задачах,
 коде конфигурации, конкретных входах и ожидаемых результатах.
@@ -25,10 +25,10 @@
   ошибки конфигурации и lifecycle названы отдельно. Контракт — в
   [дизайне](ENUM_MAPPING_DESIGN.md#ошибки-выполнения).
 - «Диагностика» относится к конфигурации/компиляции, а не к возвращаемому значению.
-  Enum coverage по умолчанию — `UnmappedEnumMemberValidation` со значением
-  `UnmappedMemberValidation.Source`: необработанные объявленные source-значения
-  дают warnings. Таблицы runtime-результатов не являются полным перечнем диагностик;
-  отключить только coverage можно через `.UnmappedEnumMemberValidation(UnmappedMemberValidation.None)`.
+  По умолчанию действует `UnmappedEnumMemberValidation.Source`. Необработанные
+  объявленные значения источника дают предупреждения. В таблицах результатов
+  перечислены только относящиеся к примеру диагностики. Отключить проверку
+  покрытия можно через `.UnmappedEnumMemberValidation(UnmappedEnumMemberValidation.None)`.
 - В таблицах значения enum приводятся именами и при необходимости числами.
   Это не результат вызова `Enum.ToString()`.
 
@@ -2209,7 +2209,7 @@ enum CoverageTarget { Active = 10, Deleted = 20, Internal = 30 }
 
 ```csharp
 builder.Map<CoverageSource, CoverageTarget>()
-    .UnmappedEnumMemberValidation(UnmappedMemberValidation.Source)
+    .UnmappedEnumMemberValidation(UnmappedEnumMemberValidation.Source)
     .Members(value => value switch
     {
         CoverageSource.Cancelled => CoverageTarget.Deleted
@@ -2227,7 +2227,7 @@ builder.Map<CoverageSource, CoverageTarget>()
 
 ### 98. Явный запрет закрывает source coverage, Auto — не обязательно
 
-В конфигурации 97 добавить одну из веток:
+К конфигурации 97 с режимом `Source` добавляем по одной ветке.
 
 | Добавление | Вход New | Source coverage New |
 |---|---|---|
@@ -2237,25 +2237,45 @@ builder.Map<CoverageSource, CoverageTarget>()
 | `_ => CoverageTarget.Internal` | Internal | Закрыт для всех оставшихся source-значений |
 | `_ => throw new InvalidOperationException()` | Пользовательское исключение | Закрыт для всех оставшихся source-значений |
 
-После добавления `Suspended = 4` в CoverageSource, без изменений mapping и
-CoverageTarget, действуют те же правила:
+Теперь зададим явное правило для `New` и общий fallback. В `CoverageSource`
+добавим `Suspended = 4`, оставив `CoverageTarget` без изменений.
 
-| Завершающая ветка | Runtime для Suspended | Source coverage Suspended |
-|---|---|---|
-| `_ => CoverageTarget.Internal` | Internal | Покрыт; warning нет |
-| `_ => throw new InvalidOperationException()` | Пользовательское исключение | Покрыт; warning нет |
-| `_ => Auto()` | Исключение маппинга | Warning: конвенционного соответствия нет |
-| Отсутствует | Исключение маппинга | Warning: значение не обработано |
+```csharp
+builder.Map<CoverageSource, CoverageTarget>()
+    .UnmappedEnumMemberValidation(UnmappedEnumMemberValidation.ExhaustiveSource)
+    .Members(value => value switch
+    {
+        CoverageSource.Cancelled or CoverageSource.New => CoverageTarget.Deleted,
+        _ => CoverageTarget.Internal
+    });
+```
 
-Общий fallback закрывает новые Source-значения и source-часть Strict без отдельных cases;
-Destination проверяется отдельно. [Контракт
-coverage](ENUM_MAPPING_DESIGN.md#проверка-покрытия).
+`Active` проходит по конвенции. Для `Suspended` сравним варианты завершающей
+ветки. Таблица показывает только предупреждения об этом входе.
+
+| Завершающая ветка | Результат для Suspended | Source, Strict | ExhaustiveSource, Exhaustive |
+|---|---|---|---|
+| `_ => CoverageTarget.Internal` | Internal | Нет | Предупреждение |
+| `_ => throw new InvalidOperationException()` | Пользовательское исключение | Нет | Предупреждение |
+| `_ => Auto()` | Исключение маппинга | Предупреждение | Предупреждение |
+| Отсутствует | Исключение маппинга | Предупреждение | Предупреждение |
+
+Если перед `_ => CoverageTarget.Internal` добавить
+`CoverageSource.Suspended => CoverageTarget.Internal`, предупреждение исчезнет.
+Результат останется прежним. Для `(CoverageSource)123` по-прежнему сработает
+fallback. Необъявленный код в [проверку покрытия](ENUM_MAPPING_DESIGN.md#проверка-покрытия)
+не входит.
+
+В отдельном варианте заменим в исходном примере только fallback на
+`_ => CoverageTarget.Deleted`. Значение `Internal` теперь не используется.
+`Strict` предупредит только об `Internal`, `ExhaustiveSource` — только
+о `Suspended`, а `Exhaustive` — об обоих значениях.
 
 ### 99. Destination coverage и many-to-one
 
 ```csharp
 builder.Map<CoverageSource, CoverageTarget>()
-    .UnmappedEnumMemberValidation(UnmappedMemberValidation.Destination)
+    .UnmappedEnumMemberValidation(UnmappedEnumMemberValidation.Destination)
     .Members(value => value switch
     {
         CoverageSource.Cancelled or CoverageSource.New => CoverageTarget.Deleted
@@ -2269,7 +2289,7 @@ many-to-one допустим.
 
 ```csharp
 builder.Map<CoverageSource, CoverageTarget>()
-    .UnmappedEnumMemberValidation(UnmappedMemberValidation.Strict)
+    .UnmappedEnumMemberValidation(UnmappedEnumMemberValidation.Strict)
     .Members(value =>
     {
         _ = CoverageTarget.Internal;
@@ -2296,7 +2316,7 @@ enum ReviewStatus { Active = 1, Hidden = 2 }
 
 builder.Map<ReviewStatus, ReviewStatus>(MappingMode.Update)
     .MemberSelection(MemberSelection.Explicit)
-    .UnmappedEnumMemberValidation(UnmappedMemberValidation.Strict)
+    .UnmappedEnumMemberValidation(UnmappedEnumMemberValidation.Strict)
     .Members(status =>
     {
         _ = ReviewStatus.Hidden;
@@ -2320,7 +2340,7 @@ enum DeclaredTarget { Active = 1, Archived = 2 }
 
 builder.Map<DeclaredSource, DeclaredTarget>()
     .EnumMappingStrategy(EnumMappingStrategy.ByValue)
-    .UnmappedEnumMemberValidation(UnmappedMemberValidation.Destination);
+    .UnmappedEnumMemberValidation(UnmappedEnumMemberValidation.Destination);
 ```
 
 Active → Active; (DeclaredSource)2 → Archived с Destination warning: объявленного соответствия
@@ -2337,7 +2357,7 @@ Active → Active; (DeclaredSource)2 → Archived с Destination warning: объ
 
 builder.Map<CoverageFlags, CoverageFlagsDto>()
     .MemberSelection(MemberSelection.Explicit)
-    .UnmappedEnumMemberValidation(UnmappedMemberValidation.Strict)
+    .UnmappedEnumMemberValidation(UnmappedEnumMemberValidation.Strict)
     .Members(flag =>
     {
         _ = CoverageFlagsDto.Audit;
@@ -2366,7 +2386,7 @@ Warnings нет, отдельная достижимость Edit не треб�
 
 ```csharp
 builder.Map<CoverageSource, CoverageTarget>()
-    .UnmappedEnumMemberValidation(UnmappedMemberValidation.Source)
+    .UnmappedEnumMemberValidation(UnmappedEnumMemberValidation.Source)
     .Members(value => value switch
     {
         CoverageSource.Cancelled => CoverageTarget.Deleted,
@@ -2380,7 +2400,10 @@ builder.Map<CoverageSource, CoverageTarget>()
 | New | false | Исключение: конвенции для New нет |
 | Active | Не вызывается | Active |
 
-Warning для New: false-путь произвольного guard не обработан.
+Для `New` выдаётся предупреждение, поскольку при ложном условии нет результата.
+Если добавить `_ => CoverageTarget.Internal`, при ложном условии вернётся
+`Internal`. В режиме `Source` предупреждение исчезнет, а в `ExhaustiveSource`
+сохранится.
 
 ### 105. Динамический результат отличается от доказанно непокрытого значения
 
@@ -2389,7 +2412,7 @@ Warning для New: false-путь произвольного guard не обр�
 
 ```csharp
 builder.Map<CoverageSource, CoverageTarget>()
-    .UnmappedEnumMemberValidation(UnmappedMemberValidation.Strict)
+    .UnmappedEnumMemberValidation(UnmappedEnumMemberValidation.Strict)
     .Members(value => ComputeTarget(value));
 ```
 
@@ -2404,7 +2427,7 @@ enum CoveredAlias { Ready = 1, Active = 1 }
 enum CoveredAliasDto { Ready = 10, Available = 10 }
 
 builder.Map<CoveredAlias, CoveredAliasDto>()
-    .UnmappedEnumMemberValidation(UnmappedMemberValidation.Strict)
+    .UnmappedEnumMemberValidation(UnmappedEnumMemberValidation.Strict)
     .Members(value => value switch { CoveredAlias.Ready => CoveredAliasDto.Ready });
 ```
 
@@ -2415,9 +2438,9 @@ builder.Map<CoveredAlias, CoveredAliasDto>()
 
 ```csharp
 builder.Map<int, StoredCode>()
-    .UnmappedEnumMemberValidation(UnmappedMemberValidation.Destination);
+    .UnmappedEnumMemberValidation(UnmappedEnumMemberValidation.Destination);
 builder.Map<DomainStatus, string>()
-    .UnmappedEnumMemberValidation(UnmappedMemberValidation.Source);
+    .UnmappedEnumMemberValidation(UnmappedEnumMemberValidation.Source);
 ```
 
 Integer → StoredCode: 0/1/2 закрывают Destination, 42 бросает. DomainStatus → string: все
@@ -3847,7 +3870,7 @@ Record добавляет полученный non-null SourceAccess в спис
 ```csharp
 builder.Map<SourceAccess?, TargetAccess?>()
     .MemberSelection(MemberSelection.Explicit)
-    .UnmappedEnumMemberValidation(UnmappedMemberValidation.Source)
+    .UnmappedEnumMemberValidation(UnmappedEnumMemberValidation.Source)
     .Members(flag =>
     {
         var recorded = Record(flag);
@@ -3956,7 +3979,7 @@ class CoverageOrderDto
 }
 
 builder.UnmappedMemberValidation(UnmappedMemberValidation.Destination);
-builder.UnmappedEnumMemberValidation(UnmappedMemberValidation.Source);
+builder.UnmappedEnumMemberValidation(UnmappedEnumMemberValidation.Source);
 
 builder.Map<CoverageSource, CoverageTarget>()
     .Members(value => value switch
@@ -3989,6 +4012,8 @@ enum-настроек; IncludeBase при наличии подключён об
 | MSBuild | Текущий mapper | Включённая пара | Текущая пара | Effective / warnings текущей пары |
 |---|---|---|---|---|
 | Нет | Default | Нет | Default | Source / New |
+| Exhaustive | Default | Нет | Default | Exhaustive / New и Internal |
+| Exhaustive | Default | Нет | ExhaustiveSource | ExhaustiveSource / New |
 | Destination | Default | Нет | Default | Destination / Internal |
 | Destination | None | Нет | Default | None / нет |
 | Destination | None | Strict | Default | Strict / New и Internal |
@@ -4013,8 +4038,8 @@ builder.Map<string, CoverageTarget>()
 
 | Enum coverage | Диагностика |
 |---|---|
-| Не задан / Source | Нет: у string нет объявленных enum source-значений |
-| Destination / Strict | Warning для неиспользованного CoverageTarget.Internal |
+| Не задан / Source / ExhaustiveSource | Нет предупреждений, у string нет объявленных значений enum |
+| Destination / Strict / Exhaustive | Предупреждение о неиспользованном CoverageTarget.Internal |
 | None | Нет |
 
 Все варианты: "active" → Active, остальные non-null строки → Deleted. Bare int →
@@ -4131,8 +4156,10 @@ builder.Map<StatusCarrier, ApiStatus>()
 | Active | Active по конвенции после специальных веток |
 | Legacy | Unknown по унаследованному fallback |
 
-Два source.Status — независимые чтения одной включённой пары; базовое лениво и не выполняется
-для локального Cancelled. Общий inherited fallback закрывает Source coverage всей композиции.
+`source.Status` читается один раз для локальных и унаследованных правил.
+В режиме `Source` унаследованный fallback закрывает все оставшиеся входы.
+В режиме `ExhaustiveSource` предупреждения получают `Legacy` и `Corrupt`.
+Для `Suspended` достаточно специальной ветки из базы.
 
 ### 174. Nullable object, previous, result и Operation сохраняют lifecycle
 
@@ -4231,9 +4258,9 @@ builder.Map<CoverageEnvelope, CoverageTarget>()
 
 | UnmappedEnumMemberValidation | Warnings |
 |---|---|
-| Не задан / Source | CoverageSource.New не обработан |
+| Не задан / Source / ExhaustiveSource | CoverageSource.New не обработан |
 | Destination | CoverageTarget.Internal не используется |
-| Strict | New и Internal |
+| Strict / Exhaustive | New и Internal |
 | None | Нет coverage warnings; runtime тот же |
 
 Source проверяет объявления CoverageSource, хотя TSource пары — CoverageEnvelope.
@@ -4247,11 +4274,11 @@ Note не анализируется этой enum-проверкой. Для st
 | `CoverageSource.New => CoverageTarget.Internal` | Закрыт |
 | `CoverageSource.New when IsEnabled() => CoverageTarget.Internal` | Warning: false-путь не обработан |
 | `_ => CoverageTarget.Internal` | Закрыт обычным fallback |
-| `_ => throw new InvalidOperationException()` | Закрыт явным запретом |
+| `_ => throw new InvalidOperationException()` | Закрыт общим fallback |
 | `_ => Auto()` | Warning: у New нет конвенционного соответствия |
 
-Inherited общий fallback также закрывает coverage всей композиции, не отдельных неполных
-Members (173).
+В `ExhaustiveSource` обе ветки с общим fallback оставляют предупреждение
+для `New`. Это относится и к унаследованному fallback (173).
 
 ### 177. Local и Normalize не сужают набор объявлений enum для проверки
 
@@ -4278,8 +4305,9 @@ builder.Map<CoverageEnvelope, CoverageTarget>()
 | `Normalize(source.Status) switch` | Active | Warning для New |
 | Normalize через local, как выше | Active | Warning для New |
 
-Normalize один раз; проверяются все объявления его return type без анализа тела и обещания
-достижимости New. Fallback закрывает coverage, None отключает; фактический Active сохраняется.
+`Normalize` вызывается один раз. Проверяются все объявления возвращаемого типа.
+Общий fallback снимает предупреждение о `New` в режиме `Source` и оставляет его
+в `ExhaustiveSource`. В обоих случаях фактический результат остаётся `Active`.
 Это относится и к enum-input метода внутри string/integer-регистрации; сами string/integer
 следуют 169.
 
@@ -4306,13 +4334,13 @@ CoverageSource.New не появится: enum-свойства whole-object pat
 
 ```csharp
 builder.Map<CoverageSource, CoverageTarget>()
-    .UnmappedEnumMemberValidation(UnmappedMemberValidation.Source)
+    .UnmappedEnumMemberValidation(UnmappedEnumMemberValidation.Source)
     .Members(value => value switch
     {
         CoverageSource.Cancelled => CoverageTarget.Deleted
     });
 builder.Map<CoverageEnvelope, CoverageTarget>()
-    .UnmappedEnumMemberValidation(UnmappedMemberValidation.None)
+    .UnmappedEnumMemberValidation(UnmappedEnumMemberValidation.None)
     .Members(source => Map<CoverageTarget>(source.Status));
 ```
 
