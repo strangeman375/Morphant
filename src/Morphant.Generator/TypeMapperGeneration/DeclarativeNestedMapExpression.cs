@@ -1302,15 +1302,14 @@ internal static class DeclarativeNestedMapExpression
             usedNames);
         var sourceTypeName =
             TypeMapperMappingTypePolicy.GetGeneratedTypeName(sourceType);
-        var destinationTypeName = BuildMaybeNullTypeName(
-            destinationType);
+        // A user-defined cast can convert the value without making it
+        // compatible with the type pattern used by the generated Update.
+        var patternType = TypeMapperMappingTypePolicy.GetGeneratedTypePatternName(destinationType);
         var probeTree = MapperProbeSyntax.Build(
             mapperType,
             "Morphant.NestedUpdateDestinationProbe.g.cs",
-            writer =>
-            {
-                writer.Line($"private {destinationTypeName} {methodName}({sourceTypeName} value) => ({destinationTypeName})value;");
-            });
+            writer => writer.Line(
+                $"private bool {methodName}({sourceTypeName} value) => value is {patternType} _;"));
         var diagnostics = csharpCompilation
             .WithOptions(
                 csharpCompilation.Options
@@ -1321,27 +1320,6 @@ internal static class DeclarativeNestedMapExpression
 
         return diagnostics.All(diagnostic =>
             diagnostic.DefaultSeverity != DiagnosticSeverity.Error);
-    }
-
-    private static string BuildMaybeNullTypeName(ITypeSymbol type)
-    {
-        var typeName =
-            TypeMapperMappingTypePolicy.GetGeneratedTypeName(type);
-
-        if (type is INamedTypeSymbol namedType &&
-            namedType.OriginalDefinition.SpecialType ==
-                SpecialType.System_Nullable_T)
-        {
-            return typeName;
-        }
-
-        if (type.IsValueType)
-        {
-            return typeName;
-        }
-
-        return TypeMapperMappingTypePolicy.GetGeneratedTypeName(
-            type.WithNullableAnnotation(NullableAnnotation.Annotated));
     }
 
     private static ExpressionSyntax UnwrapParentheses(

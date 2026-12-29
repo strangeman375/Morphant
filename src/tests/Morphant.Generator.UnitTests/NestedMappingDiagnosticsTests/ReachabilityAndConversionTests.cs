@@ -620,12 +620,17 @@ namespace TestCase
         });
     }
 
-    [Test]
-    public void Rejects_incompatible_factory_members_on_Create_and_Update()
+    [TestCase("")]
+    [TestCase("explicit")]
+    [TestCase("implicit")]
+    public void Rejects_incompatible_factory_members_on_Create_and_Update(string reverseOperator)
     {
+        var reverseConversion = reverseOperator.Length == 0
+            ? string.Empty
+            : $"public static {reverseOperator} operator ChildDestination(RuntimeSlot value) => new();";
+
         // lang=c#
-        const string source =
-"""
+        string source = $$"""
 #nullable enable
 #pragma warning disable CS1591
 
@@ -640,6 +645,7 @@ namespace TestCase
     {
         public static implicit operator RuntimeSlot(
             ChildDestination value) => new();
+        {{reverseConversion}}
     }
 
     public sealed class Source
@@ -668,7 +674,7 @@ namespace TestCase
 """;
 
         var result = NestedMappingDiagnosticsGeneratorTest.Run(source);
-        var diagnostic = result.NestedMappingDiagnostics.Single();
+        var diagnostic = result.EffectiveDiagnostics.Single();
 
         Assert.Multiple(() =>
         {
