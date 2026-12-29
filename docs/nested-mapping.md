@@ -44,8 +44,8 @@ See [all call forms](api/declarative-expressions.md#nested-mapping-helpers).
 ## How `Map` chooses an operation
 
 **Creating a parent can update a child.** A constructor or factory may
-already have supplied a child. If `Map` can read that value, it passes it
-to Update, even when the value is null.
+already have supplied a child. If `Map` can read that value, it selects
+Update, even when the value is [null](#null-values).
 
 | Where the child comes from | Nested operation |
 |---|---|
@@ -65,14 +65,22 @@ getter is inaccessible.
 
 ### Null values
 
+The current value must fit the nested destination type. For example, if
+an `int?` member is null, `Map<int>(source.Id)` throws
+[`NestedDestinationTypeMismatchException`](exceptions.md) before calling
+Update. Use `Map<int?>` with a mapping to `int?` to pass null through, or
+`Create<int>` to ignore the current value.
+
+For declarative child mappings, the following policies apply.
+[`Convert`](api/convert.md) handles nulls itself.
+
 - **Null source.** By default, Create returns the destination type's default
   value and Update keeps the current child. Set
   [`NullSourceHandling.ReturnNull`](settings/null-handling.md#null-source)
   on the child mapping to clear a nullable child.
-- **Null child with a non-null source.** If the member is readable and writable,
-  Update applies the child mapping's
+- **Null child with a non-null source.** When the nested destination type
+  accepts null, Update applies the child mapping's
   [`NullDestinationHandling`](settings/null-handling.md#null-update-destination).
-  The operation remains Update.
 
 [`MORPH0071`](diagnostics/MORPH0071.md) warns when a nullable source can
 produce null for a non-nullable target under the known policy. To skip a

@@ -12,8 +12,14 @@ See [current limitations](docs/limitations.md) for features not yet included.
 
 - Nested `Map` now accepts compatible current values when an enum or struct
   is declared in the mapper's project. This also covers nullable values,
-  generic structs and tuple elements. For inherited `Map` calls, destination
-  diagnostics now use the concrete type supplied by the mapper.
+  generic structs and tuples with different element names.
+- Nested `Map<T>` and `Map<T?>` now check whether the actual type argument
+  can accept a null current value. For a non-nullable value type, Morphant
+  throws `NestedDestinationTypeMismatchException` before calling Update.
+- [`MORPH0046`](docs/diagnostics/MORPH0046.md) now identifies incompatible
+  current values involving nested nullable annotations or user-defined casts.
+  For inherited `Map` calls, destination diagnostics now use the concrete type
+  supplied by the mapper.
 
 ## [0.6.0]
 

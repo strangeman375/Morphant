@@ -398,9 +398,13 @@ each callback and the boundary between mapping rules and C# expressions.
   updates mutate their target. Apply existing inheritance and lifecycle rules.
 - Adaptive `Map` in `Members` uses an available current destination element,
   including one prepared by construction or a factory during outer Create.
-  Pass that value to nested Update and retain the returned value. A null
-  current value follows nested Update's null-destination policy. When the
-  element is not yet available (for example, a constructor input), use Create.
+  Pass that value to nested Update and retain the returned value. Validate
+  the current value against the nested destination's type pattern without
+  invoking user-defined conversions. A null current value follows nested
+  Update's null-destination policy only when the closed destination type
+  can represent null. Otherwise throw `NestedDestinationTypeMismatchException`
+  before calling Update. When the element is not yet available (for example,
+  a constructor input), use Create.
   Preserve explicit `Create` and `Update`, independent evaluations, and one
   final tuple construction where no user-written `result` read requires an
   earlier tuple. Apply this consistently to ordinary objects and BCL tuples.

@@ -9,6 +9,9 @@ when [`Map` selects Update](../nested-mapping.md#how-map-chooses-an-operation).
 The current value may be unavailable, ambiguous or incompatible with the
 nested destination type. For example, a member of type `long` can accept the
 result of `Map<int>`, but its current value cannot serve as the `int` destination.
+User-defined casts cannot make an existing object an instance of an unrelated
+class. For tuples, element names can differ, but a `string?` element cannot
+safely supply a required `string` element.
 
 A standalone `Update` for a read-only member must refer to that member through
 the generated `Members` callback result type.
