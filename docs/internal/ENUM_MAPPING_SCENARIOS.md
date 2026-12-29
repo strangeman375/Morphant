@@ -12,8 +12,12 @@
   обозначает отдельный вариант той же конфигурации.
 - Фрагменты `builder.Map<...>()` находятся внутри
   `protected override void Configure(MapperBuilder builder)` обычного
-  `[MorphantMapper] public partial class ExampleMapper : TypeMapper<ExampleMapper>`.
-  Используются `using System;` и `using Morphant;`; вспомогательные методы доступны mapper.
+  `[MorphantMapper] public partial class ExampleMapper : TypeMapper`.
+  Используются `using System;`, `using Morphant;` и `using Morphant.Context;`
+  для `MappingOperation`. Вспомогательные методы доступны мапперу.
+- Счётчики вызовов и запись аргументов в примерах служат для проверки порядка
+  и числа вычислений в тестах. В самой конфигурации действуют
+  [общие границы DSL](DSL_OPERATIONS.md#как-определить-границу).
 - Без явных настроек действуют library defaults. «Создать» означает
   `mapper.Map<TSource, TDestination>(source)`, «обновить» —
   `mapper.Map<TSource, TDestination>(source, destination)`.
@@ -438,14 +442,14 @@ Normalize = Legacy явный Auto бросает: исходный Active не 
 Normalize вызывается один раз. С `_ => Auto()` Pending переводится и при Explicit, Legacy
 бросает; local не меняет конвенцию.
 
-### 17. Изменённая переменная source и вложенный обычный switch
+### 17. Локальный вход, исходный параметр и вложенный switch
 
 ```csharp
 builder.Map<DomainStatus, ApiStatus>()
     .Members(status =>
     {
-        status = DomainStatus.Pending;
-        return status switch
+        var current = status == DomainStatus.Legacy ? DomainStatus.Pending : status;
+        return current switch
         {
             DomainStatus.Cancelled => ApiStatus.Deleted,
             _ => Auto()
@@ -453,28 +457,20 @@ builder.Map<DomainStatus, ApiStatus>()
     });
 ```
 
-Исходный `Active` даёт `ApiStatus.Pending`: switch захватывает уже присвоенный
-Pending, и Auto использует это же значение. Если после присваивания вместо
-switch написать `return Auto();`, результат также Pending: вне mapping switch
-Auto получает текущее source в точке вызова.
+Для `Legacy` параметр `status` сохраняет исходное значение. Входом `switch`
+и `Auto()` служит `current`, поэтому результат равен `ApiStatus.Pending`.
+Для `Cancelled` срабатывает явная ветка `Deleted`. Если заменить тело лямбды
+на `return Auto();`, конвенция получит исходный `Legacy` и возникнет
+`EnumMappingException`.
 
-Изменение source **внутри guard** не меняет уже вычисленный вход switch:
+Оба варианта с присваиванием параметру дают [MORPH0031](../diagnostics/MORPH0031.md).
 
-```csharp
-builder.Map<DomainStatus, ApiStatus>()
-    .Members(status => status switch
-    {
-        DomainStatus.Active when (status = DomainStatus.Pending) == DomainStatus.Active
-            => ApiStatus.Disabled,
-        _ => Auto()
-    });
-```
+| Где | Недопустимая запись |
+|---|---|
+| До `switch` | `status = DomainStatus.Pending;` |
+| В условии ветки | `when (status = DomainStatus.Pending) == DomainStatus.Active` |
 
-Для исходного Active guard присваивает status = Pending и возвращает false.
-Auto всё равно получает захваченное Active и возвращает ApiStatus.Active.
-Обычное выражение с переменной status после guard видело бы уже Pending.
-
-Отдельный вариант:
+В следующем варианте вложенный `switch` вычисляет результат одной ветки.
 
 ```csharp
 builder.Map<DomainStatus, ApiStatus>()
@@ -1061,8 +1057,7 @@ DSL-конвенции/Auto/Ignore.
 ### 45. Общие правила плюс локальные переопределения
 
 ```csharp
-public abstract class StatusMapperBase<TMapper> : TypeMapper<TMapper>
-    where TMapper : StatusMapperBase<TMapper>
+public abstract class StatusMapperBase : TypeMapper
 {
     protected override void Configure(MapperBuilder builder) =>
         builder.Map<DomainStatus, ApiStatus>()
@@ -1075,7 +1070,7 @@ public abstract class StatusMapperBase<TMapper> : TypeMapper<TMapper>
 }
 
 [MorphantMapper]
-public partial class ApplicationMapper : StatusMapperBase<ApplicationMapper>
+public partial class ApplicationMapper : StatusMapperBase
 {
     protected override void Configure(MapperBuilder builder)
     {
@@ -1418,23 +1413,26 @@ builder.Map<SourceAccess, TargetAccess>()
 | 0 | Исключение: специальная конвенция нуля тоже отключена |
 | 0, добавить `SourceAccess.None => Auto()` | 0 |
 
-### 59. Эффекты выполняются по физическим битам, не по объявлениям
+### 59. Вычисление прав по отдельным битам
 
-`Record` добавляет вход в список и возвращает TargetAccess.None.
+`GetGrant` определяет доступ для каждого запрошенного права. В таблице
+у пользователя нет разрешений, поэтому каждый вызов даёт `TargetAccess.None`.
 
 ```csharp
 builder.Map<SourceAccess, TargetAccess>()
-    .Members(flag => Record(flag));
+    .Members(flag => GetGrant(flag));
 ```
 
-| Вход | Список Record | Результат |
+| Вход | Аргументы GetGrant по порядку | Результат |
 |---|---|---|
 | Read \| Delete \| Audit = 13 | Read, Delete, Audit | 0 |
 | ReadWrite = 3 | Read, Write | 0 |
 | 0 | 0 один раз | 0 |
 
-Alias View = Read не добавляет вызов. При исключении на Delete запись Read сохраняется, Audit
-не вызывается, частичный результат не возвращается.
+Если разрешить чтение и вернуть `TargetAccess.View` для `Read`, результат
+для `ReadWrite` станет равен 16. Псевдоним `View = Read` в источнике
+не добавляет вызов. При исключении на `Delete` метод уже вызван для `Read`.
+До `Audit` выполнение не доходит, частичный результат не возвращается.
 
 ### 60. Null из одного бита завершает nullable mapping
 
@@ -1845,26 +1843,31 @@ builder.Map<string, Access>()
 
 Единица — токен, включая composite name; повторного flags → flags mapping нет.
 
-### 80. Повторы и порядок токенов сохраняют эффекты
+### 80. Нормализация сохраняет повторы и порядок токенов
 
-`Record` записывает строку в список и возвращает её без изменений.
+`NormalizeToken` заменяет сокращение `"R"` на `"Read"`, остальные токены
+возвращает без изменений.
 
 ```csharp
 builder.Map<string, Access>()
     .Members(part =>
     {
-        var recorded = Record(part);
-        return recorded switch { _ => Auto() };
+        var token = NormalizeToken(part);
+        return token switch { _ => Auto() };
     });
 ```
 
-| Вход | Вызовы Record по порядку | Результат |
-|---|---|---|
-| `"Write,Read,Read"` | `"Write"`, `"Read"`, `"Read"` | 3 |
-| `"Read,,Read;"` | `"Read"`, `""`, `"Read"`, `""` | 1 |
-| `"Read,Missing,Write"` | `"Read"`, `"Missing"` | Исключение; Write не достигнут |
+| Вход | Аргументы NormalizeToken в ByBit по порядку | Результат ByBit | Результат ByMask |
+|---|---|---|---|
+| `"Write,Read,Read"` | `"Write"`, `"Read"`, `"Read"` | 3 | 3 |
+| `"Write,R,R"` | `"Write"`, `"R"`, `"R"` | 3 | Исключение |
+| `"Read,,Read;"` | `"Read"`, `""`, `"Read"`, `""` | 1 | 1 |
+| `"Read,Missing,Write"` | `"Read"`, `"Missing"` | Исключение до `Write` | Исключение |
 
-ByMask: один Record с исходной строкой, ошибка всей попытки.
+В `ByMask` метод вызывается один раз с исходной строкой. Конвенция
+[разбирает весь список имён](ENUM_MAPPING_DESIGN.md#строковый-ввод-flags).
+Для `"Write,R,R"` она не знает сокращения `"R"`, поскольку `NormalizeToken`
+не вызывается для отдельных токенов.
 
 ### 81. Using видит полную строку, Ignore пропускает токен
 
@@ -2617,8 +2620,11 @@ destination вместо него Members/Using/Convert.
 })
 ```
 
-Здесь `_` — переменная: Internal не исключён, warning сохраняется; runtime — Active/Deleted.
-Настоящий discard нужен отдельным statement верхнего уровня Members.
+Здесь `_` обозначает локальную переменную. Присваивание `_ = CoverageTarget.Internal;`
+даёт [MORPH0031](../diagnostics/MORPH0031.md) и не исключает `Internal`
+из проверки назначения. Для настоящего discard достаточно убрать объявление
+`var _ = …` и оставить `_ = CoverageTarget.Internal;` на верхнем уровне
+`Members`, как в [сценарии 100](#100-discard-исключает-destination-из-coverage-сохраняя-алгоритм).
 
 ### 116. Отложенные возможности не появляются из сходства имён
 
@@ -2633,9 +2639,10 @@ builder.Map<ProtocolStatus, BusinessStatus>()
     });
 ```
 
-STATUS_PENDING_APPROVAL → PendingApproval по правилу; без него ByName не находит соответствия.
-Префиксы, подчёркивания, EnumMember/Description, reverse, общий numeric parsing,
-коллекции/проекции и настройка разделителей остаются вне feature.
+`STATUS_PENDING_APPROVAL` даёт `PendingApproval` по явному правилу.
+Без него даже `ByNameIgnoreCase` не находит соответствия и возникает
+`EnumMappingException`. Удаление префикса и преобразование слов отложены
+вместе с [политиками именования](ENUM_MAPPING_ROADMAP.md#n1-где-должны-работать-политики-именования).
 
 ### 117. Result можно читать только на пути, где он существует
 
@@ -3622,28 +3629,33 @@ Normalize/ReadBaseInput по одному разу, RecordBaseRead не вызы
 
 ### 152. Полный result передаётся конвенции без повторного Members
 
-CreateInitial считает вызовы и возвращает TargetAccess.View | TargetAccess.Edit.
-Observe записывает исходный бит; RecordView считает вызовы и возвращает TargetAccess.Audit.
+`CreateInitial` возвращает `TargetAccess.View | TargetAccess.Edit` (48).
+`CanGrant` разрешает `Read` и `Write` для этой маски и запрещает `Delete`.
+`MapView` возвращает `TargetAccess.Audit`.
 
 ```csharp
 builder.Map<SourceAccess, TargetAccess>()
     .ResolveUsing((mask, previous) => CreateInitial(mask))
-    .Members((flag, previous, result) =>
+    .Members((flag, previous, result) => result switch
     {
-        Observe(flag);
-        return result switch
-        {
-            TargetAccess.View => RecordView(),
-            _ => Auto()
-        };
+        _ when !CanGrant(flag, result) => TargetAccess.None,
+        TargetAccess.View => MapView(),
+        _ => Auto()
     });
 ```
 
-Source Read: фабрика/Observe по одному разу, RecordView не вызывается; Auto переводит полный
-result = 48, итог 48 (также при Explicit/typed Auto). ByMask бросает: целого имени 48 нет.
+| Вход и режим | Аргументы CanGrant по порядку | Результат |
+|---|---|---|
+| `Read`, ByBit | `(Read, 48)` | 48, в том числе при Explicit или типизированном Auto |
+| `Delete`, ByBit | `(Delete, 48)` | 0 по явному правилу |
+| `Read`, ByMask | `(Read, 48)` | Исключение маппинга, у 48 нет целого имени |
+| `Read \| Write`, ByBit, Explicit с `_ => result` | `(Read, 48)`, `(Write, 48)` | 48 без конвенции |
 
-Explicit с `_ => result`, source Read | Write: итог 48 без конвенции, Observe(Read),
-Observe(Write), одна фабрика. Result не накапливает вклады.
+В каждой строке фабрика вызывается один раз, `MapView` не вызывается.
+В первой строке `Auto()` обрабатывает биты маски 48 без повторного входа
+в `Members`. В последней оба прохода получают исходный `result`.
+Отдельный вызов `Observe(flag);` перед `return` в блоке `Members` дал бы
+[MORPH0031](../diagnostics/MORPH0031.md).
 
 ### 153. Конвенция вычисленной маски переводит биты, даже если есть composite name
 
@@ -3902,7 +3914,8 @@ GetDetails один раз, ToString ни разу, поля ради сообщ
 ### 164. Ignore без фабрики: Create, Update, nullable и независимые вклады
 
 Используются SourceAccess/TargetAccess из раздела «Flags между enum».
-Record добавляет полученный non-null SourceAccess в список и возвращает его:
+`FilterAccess` заменяет запрещённое право на `SourceAccess.None`.
+В таблице фильтр пропускает все входные значения без изменений.
 
 ```csharp
 builder.Map<SourceAccess?, TargetAccess?>()
@@ -3910,8 +3923,8 @@ builder.Map<SourceAccess?, TargetAccess?>()
     .UnmappedEnumMemberValidation(UnmappedEnumMemberValidation.Source)
     .Members(flag =>
     {
-        var recorded = Record(flag);
-        return recorded switch
+        var allowed = FilterAccess(flag);
+        return allowed switch
         {
             SourceAccess.Read => TargetAccess.View | TargetAccess.Edit,
             SourceAccess.Write => Ignore(),
@@ -3920,7 +3933,7 @@ builder.Map<SourceAccess?, TargetAccess?>()
     });
 ```
 
-| Source | Результат Create и Update | Вызовы Record по порядку |
+| Source | Результат Create и Update | Аргументы FilterAccess по порядку |
 |---|---|---|
 | null | Create возвращает null, Update сохраняет previous | Нет |
 | None = 0 | Non-null 0 | None один раз |
@@ -3931,8 +3944,9 @@ builder.Map<SourceAccess?, TargetAccess?>()
 
 При `source != null` результаты Update те же для Unknown и для null destination
 с политикой Create. Source coverage закрыт. Ignore не требует result и не очищает
-Edit от Read. Record сохраняется при всех
-Ignore. Замена Write на null/default nullable завершит операцию до Delete.
+Edit от Read. Фильтр вызывается и для битов, которые затем пропускает
+`Ignore()`. Если запретить `Read`, вход `Read | Write` даст 0.
+Замена Write на null/default nullable завершит операцию до Delete.
 
 ### 165. Унаследованный Ignore использует effective mode текущей пары
 
@@ -4672,9 +4686,21 @@ builder.Map<DomainStatus, ApiStatus?>()
 | CreateInitial вернул null | null, Members пропущен | Только CreateInitial |
 | Create, Normalize бросил пользовательское исключение | То же исключение; fallback не выполняется | CreateInitial, Normalize |
 
-Каждый вызов — один раз, без повторных policies/фабрики; local сохраняет результат. В string →
-ApiStatus `text = null!; return Auto();` бросает для текущего null. Явные .Value/.Trim()
-сохраняют собственные исключения даже с fallback.
+Каждый достигнутый вызов выполняется один раз. Вынос результата `Normalize`
+в локальную переменную сохраняет поведение.
+
+Для пары `string → ApiStatus` метод `NormalizeText` возвращает `string?`.
+
+```csharp
+builder.Map<string, ApiStatus>()
+    .Members(text => NormalizeText(text) switch { _ => Auto() });
+```
+
+Если для `"Active"` метод вернёт `null`, явный `Auto()` бросит
+`EnumMappingException`. Проверка корневого входа не повторяется.
+Присваивание `text = null!;` перед `return Auto();` даёт
+[MORPH0031](../diagnostics/MORPH0031.md). Явные `.Value` и `.Trim()`
+сохраняют собственные исключения даже при наличии fallback.
 
 ### 188. Null выбранной строки, числа или flags не означает нулевое значение
 
