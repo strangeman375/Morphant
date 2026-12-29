@@ -59,6 +59,7 @@
 - [Flags-конвенция для выбранного входа](#flags-конвенция-для-выбранного-входа) — 179–184
 - [Null выбранного входа конвенции](#null-выбранного-входа-конвенции) — 185–189
 - [Совместимые настройки и aliases](#совместимые-настройки-и-aliases) — 190–192
+- [Проверки при сборке](#проверки-при-сборке) — 193
 
 ## Обычные enum
 
@@ -4729,6 +4730,45 @@ enum без подходящего входа не делает настройк
 Порядок объявлений не влияет. Неоднозначность даёт Warning и неуспех: fallback — свой
 результат, отсутствие/Auto — EnumMappingException. Явное правило 1 разрешает всю группу. Enum
 → string с aliases по-прежнему требует canonical output.
+
+## Проверки при сборке
+
+### 193. Отсутствие алгоритма для включённой операции
+
+```csharp
+builder.MemberSelection(MemberSelection.Explicit);
+builder.Map<string, ApiStatus>();
+```
+
+Ожидается [ошибка сборки](ENUM_MAPPING_DESIGN.md#проверка-наличия-алгоритма)
+для Create и Update. В сообщении указаны пара `string → ApiStatus` и причина —
+`MemberSelection.Explicit` отключил единственную конвенцию. Исправить пару
+можно локальным `MemberSelection.Auto` или явным правилом в `Members`.
+При `UnmappedEnumMemberValidation.None` ошибка сохраняется.
+
+Каждая строка меняет только исходную регистрацию.
+
+| Изменение | Ожидаемое поведение |
+|---|---|
+| Указать `MappingMode.Create` | Ошибка только для Create |
+| Указать `MappingMode.Update` | Ошибка только для Update |
+| Добавить `.MemberSelection(MemberSelection.Auto)` | `"Active"` даёт `ApiStatus.Active` |
+| Добавить `.Members(s => s switch { _ => Auto() })` | `"Active"` даёт `ApiStatus.Active` даже при `Explicit` |
+| Задать в `switch` только `"ok" => ApiStatus.Active` | Для `"ok"` результат `Active`, для `"other"` возникает `EnumMappingException` |
+| В [форме с контекстом](#37-четвёртая-форма-members-различает-операции) задать только `"ok" when context.Operation == MappingOperation.Create => ApiStatus.Active` | Ошибка только для Update |
+| Задать `_ => throw new FormatException()` | Намеренный запрет. При вызове возникает `FormatException` |
+| Унаследовать через `IncludeBase` правило `"ok" => ApiStatus.Active` | Для обеих операций `"ok"` даёт `Active` |
+
+Для отдельной пары `enum → enum` с единственным исходным значением `Sent`
+и единственным целевым значением `Delivered` оставим `MemberSelection.Auto`
+и конвенцию по имени. Алгоритм есть. Режим `Source` предупреждает о пропуске
+`Sent`, а при вызове для `Sent` возникает `EnumMappingException`.
+
+У `Order` из [сценария 108](#108-enum-пара-внутри-обычного-объекта) есть свойство
+`Status`. Даже при `Auto` регистрация `builder.Map<Order, ApiStatus>();` даёт ошибку
+для обеих операций. Для целого объекта конвенции нет. После явного выбора входа
+в `.Members(order => order.Status switch { _ => Auto() })` значение
+`DomainStatus.Active` переходит в `ApiStatus.Active`.
 
 ## Статус проверки каталога
 
