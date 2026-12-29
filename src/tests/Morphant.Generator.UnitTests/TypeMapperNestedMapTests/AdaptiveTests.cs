@@ -19,6 +19,8 @@ using Morphant;
 
 namespace TestCase
 {
+    public enum ApiStatus { Good, Bad }
+
     public sealed record ChildSource(int Value);
 
     public sealed record ChildDestination(int Value);
@@ -33,6 +35,10 @@ namespace TestCase
         }
 
         public ChildDestination Child { get; set; }
+
+        public ApiStatus Status { get; set; }
+
+        public ApiStatus? Optional { get; set; }
 
         public object? Reference { get; set; } = new ChildDestination(-1);
 
@@ -55,6 +61,8 @@ namespace TestCase
                 .Members((source, _) => new()
                 {
                     Child = Map(source.Child),
+                    Status = Map<ApiStatus>(source.Number),
+                    Optional = Map(source.Number),
                     Reference = Map<ChildDestination>(source.Child),
                     Value = Map<int>(source.Number),
                     Pair = Map<(string? Name, int Count)?>(source.Number),
@@ -323,6 +331,26 @@ namespace Morphant.Generated.N_5e01468111660761710199b9666fe80e
         }
 
         /// <summary>
+        /// Maps <see cref="global::TestCase.Destination.Status"/>.
+        /// The matching implicit argument follows this rule. An explicit <c>Auto()</c> still requires a value even with <c>Ignore()</c>.
+        /// </summary>
+        public global::Morphant.Members.Member<global::TestCase.ApiStatus> Status
+        {
+            get => null!;
+            set { }
+        }
+
+        /// <summary>
+        /// Maps <see cref="global::TestCase.Destination.Optional"/>.
+        /// The matching implicit argument follows this rule. An explicit <c>Auto()</c> still requires a value even with <c>Ignore()</c>.
+        /// </summary>
+        public global::Morphant.Members.Member<global::TestCase.ApiStatus?>? Optional
+        {
+            get => null!;
+            set { }
+        }
+
+        /// <summary>
         /// Maps <see cref="global::TestCase.Destination.Reference"/>.
         /// The matching implicit argument follows this rule. An explicit <c>Auto()</c> still requires a value even with <c>Ignore()</c>.
         /// </summary>
@@ -493,6 +521,8 @@ namespace TestCase
                 child: new global::TestCase.ChildDestination(0));
 
             result.Child = context.Mapper.Map<global::TestCase.ChildSource, global::TestCase.ChildDestination>(source.Child, destination: result.Child);
+            result.Status = context.Mapper.Map<int, global::TestCase.ApiStatus>(source.Number, destination: result.Status);
+            result.Optional = context.Mapper.Map<int, global::TestCase.ApiStatus?>(source.Number, destination: result.Optional);
             var referenceSource = source.Child;
             var referenceDestination = result.Reference switch
             {
@@ -566,6 +596,8 @@ namespace TestCase
                 child: new global::TestCase.ChildDestination(40));
 
             result.Child = context.Mapper.Map<global::TestCase.ChildSource, global::TestCase.ChildDestination>(source.Child, destination: result.Child);
+            result.Status = context.Mapper.Map<int, global::TestCase.ApiStatus>(source.Number, destination: result.Status);
+            result.Optional = context.Mapper.Map<int, global::TestCase.ApiStatus?>(source.Number, destination: result.Optional);
             var referenceSource = source.Child;
             var referenceDestination = result.Reference switch
             {
