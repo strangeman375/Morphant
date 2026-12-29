@@ -3,20 +3,20 @@
 
 |||
 |:---|:---|
-| Generated on: | 12/29/2026 - 10:43:19 |
-| Coverage date: | 12/29/2026 - 10:27:48 - 12/29/2026 - 10:43:12 |
+| Generated on: | 12/29/2026 - 12:54:27 |
+| Coverage date: | 12/29/2026 - 12:42:12 - 12/29/2026 - 12:54:22 |
 | Parser: | MultiReport (2x Cobertura) |
 | Assemblies: | 4 |
 | Classes: | 414 |
 | Files: | 228 |
-| **Line coverage:** | 91.9% (42355 of 46083) |
-| Covered lines: | 42355 |
-| Uncovered lines: | 3728 |
-| Coverable lines: | 46083 |
-| Total lines: | 77552 |
-| **Branch coverage:** | 81.1% (18144 of 22370) |
-| Covered branches: | 18144 |
-| Total branches: | 22370 |
+| **Line coverage:** | 91.9% (42353 of 46082) |
+| Covered lines: | 42353 |
+| Uncovered lines: | 3729 |
+| Coverable lines: | 46082 |
+| Total lines: | 77568 |
+| **Branch coverage:** | 81.1% (18142 of 22362) |
+| Covered branches: | 18142 |
+| Total branches: | 22362 |
 | **Method coverage:** | [Feature is only available for sponsors](https://reportgenerator.io/pro) |
 
 </details>
@@ -270,7 +270,7 @@
 |Morphant.Generator.TypeMapperGeneration.CollectionInitializerLowerer|97.4%|86.1%|
 |Morphant.Generator.TypeMapperGeneration.CompletenessPlanningObservation|100%||
 |Morphant.Generator.TypeMapperGeneration.ConditionEvaluation|100%|93.3%|
-|Morphant.Generator.TypeMapperGeneration.ConstructExpressionRewriter|81.1%|78.1%|
+|Morphant.Generator.TypeMapperGeneration.ConstructExpressionRewriter|81%|78.1%|
 |Morphant.Generator.TypeMapperGeneration.ConstructionDiagnosticAnalyzer|88.2%|75.9%|
 |Morphant.Generator.TypeMapperGeneration.ConstructionDiagnosticCandidate|94.4%||
 |Morphant.Generator.TypeMapperGeneration.ConstructionDiagnosticDescriptors|100%||
@@ -320,7 +320,7 @@
 |Morphant.Generator.TypeMapperGeneration.DeclarativeMemberValueLeafSyntaxNod<br/>e|100%||
 |Morphant.Generator.TypeMapperGeneration.DeclarativeMemberValueSwitchSection<br/>Syntax|0%||
 |Morphant.Generator.TypeMapperGeneration.DeclarativeMemberValueSwitchSyntaxN<br/>ode|0%||
-|Morphant.Generator.TypeMapperGeneration.DeclarativeNestedMapExpression|93.4%|78%|
+|Morphant.Generator.TypeMapperGeneration.DeclarativeNestedMapExpression|93.4%|78.5%|
 |Morphant.Generator.TypeMapperGeneration.DeclarativeNestedMapTargetContext|100%||
 |Morphant.Generator.TypeMapperGeneration.DeclarativeNestedMapUsageRegistry|100%|85%|
 |Morphant.Generator.TypeMapperGeneration.DeclarativeObjectArgumentSyntax|100%||
@@ -445,7 +445,7 @@
 |Morphant.Generator.TypeMapperGeneration.TypeMapperMemberSwitchSectionModel|100%||
 |Morphant.Generator.TypeMapperGeneration.TypeMapperMethodLocalNames|96.9%|97%|
 |Morphant.Generator.TypeMapperGeneration.TypeMapperModel|100%||
-|Morphant.Generator.TypeMapperGeneration.TypeMapperModelBuilder|96.8%|92.7%|
+|Morphant.Generator.TypeMapperGeneration.TypeMapperModelBuilder|96.8%|93%|
 |Morphant.Generator.TypeMapperGeneration.TypeMapperNestedMapExpressionModel|100%||
 |Morphant.Generator.TypeMapperGeneration.TypeMapperPipeline|100%||
 |Morphant.Generator.TypeMapperGeneration.TypeMapperProbe|97.8%|87.5%|
@@ -467,4 +467,4 @@
 
 ---
 
-Full HTML report: download the **coverage** artifact from [CI run #1128](https://github.com/strangeman375/Morphant/actions/runs/52499496769).
+Full HTML report: download the **coverage** artifact from [CI run #1142](https://github.com/strangeman375/Morphant/actions/runs/52521658362).
