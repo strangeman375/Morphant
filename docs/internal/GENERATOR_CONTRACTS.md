@@ -242,6 +242,11 @@ each callback and the boundary between mapping rules and C# expressions.
   result. Keep semantic queries within their owning compilation and update
   diagnostic locations to the current syntax. Cancellation must not expose
   partially populated cache entries.
+- Bind both operands of a conversion in the same Roslyn compilation. Types
+  from the original source and the compilation augmented with DSL declarations
+  can represent the same local type with distinct symbols. Reuse the bound
+  conversion for diagnostics and generated checks. Cover these boundaries
+  with project-defined value types, including nullable and generic forms.
 
 ## User expressions and supporting locals
 

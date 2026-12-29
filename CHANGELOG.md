@@ -8,6 +8,13 @@ See [current limitations](docs/limitations.md) for features not yet included.
 
 ## [Unreleased]
 
+### Fixed
+
+- Nested `Map` now accepts compatible current values when an enum or struct
+  is declared in the mapper's project. This also covers nullable values,
+  generic structs and tuple elements. For inherited `Map` calls, destination
+  diagnostics now use the concrete type supplied by the mapper.
+
 ## [0.6.0]
 
 Mappers now derive from `TypeMapper` without a type argument. Nested calls
