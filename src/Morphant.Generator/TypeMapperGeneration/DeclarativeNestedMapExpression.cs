@@ -124,6 +124,7 @@ internal static class DeclarativeNestedMapExpression
                         resultName,
                         semanticModel,
                         mapperType,
+                        mapperTypeSubstitutions,
                         cancellationToken))
                 {
                     usageRegistry.Observe(observation);
@@ -488,7 +489,8 @@ internal static class DeclarativeNestedMapExpression
                     destinationType,
                     semanticModel.Compilation,
                     mapperType,
-                    cancellationToken))
+                    cancellationToken,
+                    out _))
             {
                 mapping = default;
                 return false;
@@ -513,7 +515,8 @@ internal static class DeclarativeNestedMapExpression
                     destinationType,
                     semanticModel.Compilation,
                     mapperType,
-                    cancellationToken) ||
+                    cancellationToken,
+                    out var sameType) ||
                 !usageRegistry.TryRegisterAdaptiveUpdate(
                     invocation,
                     currentDestination,
@@ -525,17 +528,14 @@ internal static class DeclarativeNestedMapExpression
 
             generatedDestinationExpression = currentDestination;
             generatedDestinationType = adaptiveCurrentType;
-        }
 
-        if (readOnlyTarget is null && generatedDestinationType is { } currentDestinationType &&
-            !SymbolEqualityComparer.IncludeNullability.Equals(
-                currentDestinationType,
-                destinationType))
-        {
-            var targetName = targetContext?.SourceMemberName ?? "Destination";
-            var targetSuffix = char.ToUpperInvariant(targetName[0]) + targetName.Substring(1);
-            compatibleDestinationName = usageRegistry.AllocateGuardName("compatible" + targetSuffix, mapperType);
-            incompatibleDestinationName = usageRegistry.AllocateGuardName("incompatible" + targetSuffix, mapperType);
+            if (!sameType)
+            {
+                var targetName = adaptiveTarget.SourceMemberName ?? "Destination";
+                var targetSuffix = char.ToUpperInvariant(targetName[0]) + targetName.Substring(1);
+                compatibleDestinationName = usageRegistry.AllocateGuardName("compatible" + targetSuffix, mapperType);
+                incompatibleDestinationName = usageRegistry.AllocateGuardName("incompatible" + targetSuffix, mapperType);
+            }
         }
 
         var explicitDestination = FindArgument(operation, "destination")?.Expression;
@@ -625,14 +625,14 @@ internal static class DeclarativeNestedMapExpression
         string? resultName,
         SemanticModel semanticModel,
         INamedTypeSymbol mapperType,
+        IReadOnlyDictionary<ITypeParameterSymbol, ITypeSymbol>
+            mapperTypeSubstitutions,
         CancellationToken cancellationToken)
     {
         var operation = semanticModel.GetOperation(
             invocation,
             cancellationToken) as IInvocationOperation;
         var sourceArgument = FindArgument(operation, "source");
-        var mapperTypeSubstitutions =
-            MapperTypeSubstitution.BuildForHierarchy(mapperType);
         var sourceTypeInfo = sourceArgument is null
             ? default
             : semanticModel.GetTypeInfo(
@@ -890,7 +890,8 @@ internal static class DeclarativeNestedMapExpression
                        destinationType,
                        semanticModel.Compilation,
                        mapperType,
-                       cancellationToken)
+                       cancellationToken,
+                       out _)
                 ? NestedMappingFailureKind.AdaptiveCurrentIncompatible
                 : NestedMappingFailureKind.None;
         }
@@ -923,7 +924,8 @@ internal static class DeclarativeNestedMapExpression
                 destinationType,
                 semanticModel.Compilation,
                 mapperType,
-                cancellationToken))
+                cancellationToken,
+                out _))
         {
             return NestedMappingFailureKind.AdaptiveCurrentIncompatible;
         }
@@ -1225,38 +1227,48 @@ internal static class DeclarativeNestedMapExpression
         ITypeSymbol destinationType,
         Compilation compilation,
         INamedTypeSymbol mapperType,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        out bool sameType)
     {
+        sameType = false;
         if (compilation is not CSharpCompilation csharpCompilation)
         {
             return false;
         }
 
-        var containment = csharpCompilation.ClassifyConversion(
+        // The current slot and the nested result can come from the original
+        // compilation and the one augmented with DSL declarations. Inspect
+        // both sides of the actual conversion in the same bound probe.
+        var model = BindWarningFreeImplicitConversion(
             destinationType,
-            sourceType);
-        var exactNullableSlot = sourceType is INamedTypeSymbol
-            {
-                OriginalDefinition.SpecialType:
-                    SpecialType.System_Nullable_T,
-                TypeArguments.Length: 1
-            } nullableSlot &&
-            SymbolEqualityComparer.IncludeNullability.Equals(
-                nullableSlot.TypeArguments[0],
-                destinationType);
-
-        if ((containment.IsIdentity ||
-             containment.IsImplicit &&
-             (containment.IsReference || containment.IsBoxing) ||
-             exactNullableSlot) &&
-            HasWarningFreeImplicitConversion(
-                destinationType,
-                sourceType,
-                compilation,
-                mapperType,
-                cancellationToken))
+            sourceType,
+            compilation,
+            mapperType,
+            cancellationToken);
+        if (model is not null)
         {
-            return true;
+            var value = model.SyntaxTree.GetRoot(cancellationToken)
+                .DescendantNodes().OfType<ArrowExpressionClauseSyntax>()
+                .Single().Expression;
+            var containment = model.GetConversion(value, cancellationToken);
+            var types = model.GetTypeInfo(value, cancellationToken);
+            sameType = SymbolEqualityComparer.IncludeNullability.Equals(
+                types.Type, types.ConvertedType);
+            var exactNullableSlot = types.ConvertedType is INamedTypeSymbol
+                {
+                    OriginalDefinition.SpecialType: SpecialType.System_Nullable_T,
+                    TypeArguments.Length: 1
+                } nullableSlot &&
+                SymbolEqualityComparer.IncludeNullability.Equals(
+                    nullableSlot.TypeArguments[0], types.Type);
+
+            if (containment.IsIdentity ||
+                containment.IsImplicit &&
+                (containment.IsReference || containment.IsBoxing) ||
+                exactNullableSlot)
+            {
+                return true;
+            }
         }
 
         if (sourceType.IsValueType || destinationType.IsValueType)
@@ -1330,10 +1342,19 @@ internal static class DeclarativeNestedMapExpression
         Compilation compilation,
         INamedTypeSymbol mapperType,
         CancellationToken cancellationToken)
+        => BindWarningFreeImplicitConversion(
+            sourceType, destinationType, compilation, mapperType, cancellationToken) is not null;
+
+    private static SemanticModel? BindWarningFreeImplicitConversion(
+        ITypeSymbol sourceType,
+        ITypeSymbol destinationType,
+        Compilation compilation,
+        INamedTypeSymbol mapperType,
+        CancellationToken cancellationToken)
     {
         if (compilation is not CSharpCompilation csharpCompilation)
         {
-            return false;
+            return null;
         }
 
         var usedNames = UserResultMappingPlanner.BuildUsedLocalNames(
@@ -1357,13 +1378,14 @@ internal static class DeclarativeNestedMapExpression
                 csharpCompilation.Options
                     .WithReportSuppressedDiagnostics(true))
             .AddSyntaxTrees(probeTree);
-        var diagnostics = probeCompilation
-            .GetSemanticModel(probeTree)
+        var model = probeCompilation.GetSemanticModel(probeTree);
+        var diagnostics = model
             .GetDiagnostics(cancellationToken: cancellationToken);
 
-        return diagnostics.All(diagnostic =>
-            diagnostic.Severity is not
-                (DiagnosticSeverity.Warning or DiagnosticSeverity.Error));
+        return diagnostics.Any(diagnostic =>
+            diagnostic.Severity is DiagnosticSeverity.Warning or DiagnosticSeverity.Error)
+            ? null
+            : model;
     }
 
     private static bool CanUseAsGenericArgument(ITypeSymbol type)
