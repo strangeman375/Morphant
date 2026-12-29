@@ -511,6 +511,67 @@ namespace TestCase
     }
 
     [Test]
+    public void Reports_the_closed_destination_type_for_an_inherited_adaptive_map()
+    {
+        // lang=c#
+        const string source =
+"""
+#nullable enable
+#pragma warning disable CS1591
+
+using Morphant;
+
+namespace TestCase
+{
+    public sealed class Source
+    {
+        public int Value { get; set; }
+    }
+
+    public sealed class Destination
+    {
+        public long Value { get; set; }
+    }
+
+    public abstract class BaseMapper<TMapper, T> : TypeMapper
+        where TMapper : BaseMapper<TMapper, T>
+        where T : struct
+    {
+        protected override void Configure(MapperBuilder builder) =>
+            builder.Map<Source, Destination>()
+                .Members(source => new() { Value = Map<T>(source.Value) });
+    }
+
+    [MorphantMapper]
+    public partial class TestMapper : BaseMapper<TestMapper, int>
+    {
+        protected override void Configure(MapperBuilder builder)
+        {
+            base.Configure(builder);
+            builder.Map<Source, Destination>()
+                .IncludeBase<Source, Destination>();
+        }
+    }
+}
+""";
+
+        var result = NestedMappingDiagnosticsGeneratorTest.Run(source);
+        var diagnostic = result.EffectiveDiagnostics.Single();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(diagnostic.Id, Is.EqualTo("MORPH0046"));
+            Assert.That(
+                NestedMappingDiagnosticsGeneratorTest.SourceText(diagnostic.Location),
+                Is.EqualTo("Map"));
+            Assert.That(
+                diagnostic.GetMessage(),
+                Does.Contain("current destination of type 'long' cannot be used as 'int'"));
+            Assert.That(result.CompilerWarningsAndErrors, Is.Empty);
+        });
+    }
+
+    [Test]
     public void Rejects_incompatible_factory_members_on_Create_and_Update()
     {
         // lang=c#
