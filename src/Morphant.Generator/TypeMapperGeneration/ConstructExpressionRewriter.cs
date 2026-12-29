@@ -1140,10 +1140,14 @@ internal sealed class ConstructExpressionRewriter : CSharpSyntaxRewriter
         var compatible = Identifier(mapping.CompatibleDestinationName!);
         var incompatible = Identifier(mapping.IncompatibleDestinationName!);
         var destinationType = mapping.DestinationType;
-        var nullArm = destinationType.IsValueType &&
-                      !MappingTypeNormalization.IsNullableValue(destinationType)
-            ? string.Empty
-            : $"null => default({TypeMapperMappingTypePolicy.GetGeneratedMaybeNullTypeName(destinationType)}), ";
+        var nullArm = destinationType switch
+        {
+            ITypeParameterSymbol { IsReferenceType: false, IsValueType: false } =>
+                $"null when default({patternType}) is null => default({patternType}?), ",
+            { IsValueType: true } when !MappingTypeNormalization.IsNullableValue(destinationType) =>
+                string.Empty,
+            _ => $"null => default({TypeMapperMappingTypePolicy.GetGeneratedMaybeNullTypeName(destinationType)}), "
+        };
         return SyntaxFactory.ParseExpression(
             $"{expression} switch {{ {nullArm}{patternType} {compatible} => {compatible}, " +
             $"var {incompatible} => throw global::Morphant.Exceptions.NestedDestinationTypeMismatchException.Create<" +

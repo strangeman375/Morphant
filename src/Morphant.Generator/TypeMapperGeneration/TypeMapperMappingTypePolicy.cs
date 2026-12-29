@@ -74,6 +74,7 @@ internal static class TypeMapperMappingTypePolicy
             return "global::System.ValueTuple<" + string.Join(", ", arguments) + ">";
         }
 
-        return GetGeneratedTypeName(type);
+        // A type pattern cannot include the outer annotation of an open T?.
+        return GetGeneratedTypeName(type.WithNullableAnnotation(NullableAnnotation.NotAnnotated));
     }
 }
