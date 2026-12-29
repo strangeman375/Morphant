@@ -46,11 +46,15 @@ namespace TestCase
 
         public object? Pair { get; set; }
 
+        public (ApiStatus Status, int Count)? Current { get; set; } = (ApiStatus.Good, 1);
+
+        public object? Generic { get; set; }
+
         public object? Labels { get; set; }
     }
 
     [MorphantMapper]
-    public partial class TestMapper : TypeMapper
+    public partial class TestMapper<T> : TypeMapper
     {
         protected override void Configure(MapperBuilder builder) =>
             builder.Map<Source, Destination>()
@@ -66,6 +70,8 @@ namespace TestCase
                     Reference = Map<ChildDestination>(source.Child),
                     Value = Map<int>(source.Number),
                     Pair = Map<(string? Name, int Count)?>(source.Number),
+                    Current = Map<(ApiStatus, int)>(source.Number),
+                    Generic = Map<T>(source.Number),
                     Labels = Map<System.Collections.Generic.List<string?>>(source.Number)
                 });
     }
@@ -381,6 +387,26 @@ namespace Morphant.Generated.N_5e01468111660761710199b9666fe80e
         }
 
         /// <summary>
+        /// Maps <see cref="global::TestCase.Destination.Current"/>.
+        /// The matching implicit argument follows this rule. An explicit <c>Auto()</c> still requires a value even with <c>Ignore()</c>.
+        /// </summary>
+        public global::Morphant.Members.Member<(global::TestCase.ApiStatus Status, int Count)?>? Current
+        {
+            get => null!;
+            set { }
+        }
+
+        /// <summary>
+        /// Maps <see cref="global::TestCase.Destination.Generic"/>.
+        /// The matching implicit argument follows this rule. An explicit <c>Auto()</c> still requires a value even with <c>Ignore()</c>.
+        /// </summary>
+        public global::Morphant.Members.Member<object?>? Generic
+        {
+            get => null!;
+            set { }
+        }
+
+        /// <summary>
         /// Maps <see cref="global::TestCase.Destination.Labels"/>.
         /// The matching implicit argument follows this rule. An explicit <c>Auto()</c> still requires a value even with <c>Ignore()</c>.
         /// </summary>
@@ -470,7 +496,7 @@ namespace Morphant
 
 namespace TestCase
 {
-    public partial class TestMapper :
+    public partial class TestMapper<T> :
         global::Morphant.ITypeMapper<global::TestCase.Source, global::TestCase.Destination>
     {
         /// <inheritdoc/>
@@ -568,6 +594,35 @@ namespace TestCase
             result.Pair = context.Mapper.Map<int, (string? Name, int Count)?>(
                 pairSource,
                 destination: pairDestination);
+            var currentSource = source.Number;
+            var currentDestination = result.Current switch
+            {
+                global::System.ValueTuple<global::TestCase.ApiStatus, int> compatibleCurrent => compatibleCurrent,
+                var incompatibleCurrent => throw
+                    global::Morphant.Exceptions.NestedDestinationTypeMismatchException.Create<
+                        int,
+                        (global::TestCase.ApiStatus, int)>(
+                        global::Morphant.Context.MappingOperation.Update,
+                        incompatibleCurrent),
+            };
+
+            result.Current = context.Mapper.Map<int, (global::TestCase.ApiStatus, int)>(
+                currentSource,
+                destination: currentDestination);
+            var genericSource = source.Number;
+            var genericDestination = result.Generic switch
+            {
+                null when default(T) is null => default(T?),
+                T compatibleGeneric => compatibleGeneric,
+                var incompatibleGeneric => throw
+                    global::Morphant.Exceptions.NestedDestinationTypeMismatchException.Create<int, T>(
+                        global::Morphant.Context.MappingOperation.Update,
+                        incompatibleGeneric),
+            };
+
+            result.Generic = context.Mapper.Map<int, T>(
+                genericSource,
+                destination: genericDestination);
             var labelsSource = source.Number;
             var labelsDestination = result.Labels switch
             {
@@ -643,6 +698,35 @@ namespace TestCase
             result.Pair = context.Mapper.Map<int, (string? Name, int Count)?>(
                 pairSource,
                 destination: pairDestination);
+            var currentSource = source.Number;
+            var currentDestination = result.Current switch
+            {
+                global::System.ValueTuple<global::TestCase.ApiStatus, int> compatibleCurrent => compatibleCurrent,
+                var incompatibleCurrent => throw
+                    global::Morphant.Exceptions.NestedDestinationTypeMismatchException.Create<
+                        int,
+                        (global::TestCase.ApiStatus, int)>(
+                        global::Morphant.Context.MappingOperation.Update,
+                        incompatibleCurrent),
+            };
+
+            result.Current = context.Mapper.Map<int, (global::TestCase.ApiStatus, int)>(
+                currentSource,
+                destination: currentDestination);
+            var genericSource = source.Number;
+            var genericDestination = result.Generic switch
+            {
+                null when default(T) is null => default(T?),
+                T compatibleGeneric => compatibleGeneric,
+                var incompatibleGeneric => throw
+                    global::Morphant.Exceptions.NestedDestinationTypeMismatchException.Create<int, T>(
+                        global::Morphant.Context.MappingOperation.Update,
+                        incompatibleGeneric),
+            };
+
+            result.Generic = context.Mapper.Map<int, T>(
+                genericSource,
+                destination: genericDestination);
             var labelsSource = source.Number;
             var labelsDestination = result.Labels switch
             {
@@ -686,7 +770,7 @@ namespace TestCase
                 expectedMemberExtension
             ),
             (
-                "Morphant.Generated.TypeMapper.TestMapper__3257fb115d47a54e47a0d30bb8ee81d3.g.cs",
+                "Morphant.Generated.TypeMapper.TestMapper__8e66a42e760ac07d883dcf09571348a5.g.cs",
                 expectedTypeMapper
             ));
     }

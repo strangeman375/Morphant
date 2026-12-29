@@ -840,10 +840,16 @@ internal static class GeneratedCodeReadabilityLowerer
 
         foreach (var arm in expression.Arms)
         {
-            var pattern = Normalize(arm.Pattern) +
-                (arm.WhenClause is { } whenClause
-                    ? " " + Normalize(whenClause)
-                    : string.Empty);
+            var pattern = Normalize(arm.Pattern);
+            if (arm.WhenClause is { } whenClause)
+            {
+                // NormalizeWhitespace joins the closing parenthesis in default(T) with "is".
+                pattern += whenClause.Condition is IsPatternExpressionSyntax
+                    { Expression: DefaultExpressionSyntax } check
+                    ? $" when {Normalize(check.Expression)} is {Normalize(check.Pattern)}"
+                    : " " + Normalize(whenClause);
+            }
+
             var armValue = FormatSwitchArmValue(arm.Expression);
             lines.Add("    " + pattern + " => " + armValue[0]);
 
