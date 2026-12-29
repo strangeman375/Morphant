@@ -2468,9 +2468,20 @@ builder.Map<Order, OrderDto>()
 | Cancelled | Deleted |
 | Legacy | Исключение вложенного mapping |
 
-Обе пары доступны mapper. Auto вместо Map не подходит: между разными enum нет implicit
-conversion; same-enum property копируется. Get-only enum нельзя обновить по месту — нужно
-присвоить возвращённый scalar.
+Те же результаты ожидаются без `Members` у родителя и при `Status = Auto()`.
+[Конвенция](ENUM_MAPPING_DESIGN.md#вложенное-использование) выбирает точную пару
+и при наследовании. Каждый вариант ниже проверяется отдельно.
+
+| Вариант | Ожидание |
+|---|---|
+| Оба свойства имеют тип `DomainStatus`, пара из [сценария 10](#10-маппинг-enum-в-тот-же-enum-не-является-безусловным-копированием) заменяет `Active` на `Pending` | Конвенция и `Auto()` дают `Pending`, явное `Status = source.Status` даёт `Active` |
+| Та же пара разрешает только Create, у `OrderDto.Status` есть getter и setter | Даже на Create родителя доступно текущее значение. Нужен Update, поэтому [`MORPH0070`](../diagnostics/MORPH0070.md). Явное `Status = Create(source.Status)` даёт `Pending` для `Active` |
+| Обе пары разрешают только Create, статус передаётся через параметр конструктора без последующей записи в свойство | Текущего значения ещё нет. Вложенный Create даёт `Pending` для `Active` без ошибки |
+| Свойства имеют типы `DomainStatus?` и `ApiStatus?`, объявлена только пара без `?` | Точного совпадения нет. При обычной конвенции предупреждение [`MORPH0067`](../diagnostics/MORPH0067.md). Для автоматического вызова нужна пара `DomainStatus? → ApiStatus?` |
+| Пара `DomainStatus → ApiStatus` доступна только через DI | Конвенция её не выбирает. Явный `Status = Map()` даёт `Deleted` для `Cancelled` |
+
+Свойство enum без возможности записи нельзя обновить на месте. Возвращённое
+значение нужно присвоить.
 
 ### 109. Enum-пара внутри именованного tuple
 
@@ -2488,6 +2499,10 @@ builder.Map<DomainStatus, (ApiStatus Status, string Label)>()
 Active → (Active, "status"), Cancelled → (Deleted, "status") с именами Status/Label. Update
 Cancelled с (Active, "old") возвращает (Deleted, "status"); исходный ValueTuple меняется
 только после присваивания результата. Tuple-пара остаётся структурной.
+
+Если источником служит `Order` из сценария 108, для именованного элемента
+`Status` достаточно конвенции. При `Order.Status = Cancelled` и явном
+`Label = "status"` результат равен `(Deleted, "status")`.
 
 ### 110. Nested Map, Create и Update внутри scalar Members
 
