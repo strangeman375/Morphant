@@ -14,6 +14,10 @@
 - Define the contract and support boundary of a new feature before implementing
   it. Unselected ideas are not roadmap commitments. Superseded designs are not
   compatibility targets; remove obsolete code, tests and documents.
+- If a configuration has no obvious meaning and supporting it would make the
+  mapping rules substantially harder for users to reason about, treat it as a
+  likely configuration mistake. Prefer reporting an error that identifies the
+  problem and explains how to express the intended behavior explicitly.
 
 ## Required reading
 
