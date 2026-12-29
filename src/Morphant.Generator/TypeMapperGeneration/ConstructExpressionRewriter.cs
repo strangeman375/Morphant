@@ -659,12 +659,10 @@ internal sealed class ConstructExpressionRewriter : CSharpSyntaxRewriter
                 arguments = ((ArgumentListSyntax)Visit(node.ArgumentList)!).Arguments;
             }
 
-            if (nestedMap.GeneratedDestinationExpression is { } destinationExpression &&
-                nestedMap.GeneratedDestinationType is { } destinationType)
+            if (nestedMap.GeneratedDestinationExpression is { } destinationExpression)
             {
                 var generatedDestination = BuildDestinationConversion(
                     destinationExpression,
-                    destinationType,
                     nestedMap);
                 arguments = arguments.Add(
                     SyntaxFactory.Argument(generatedDestination)
@@ -1123,23 +1121,14 @@ internal sealed class ConstructExpressionRewriter : CSharpSyntaxRewriter
 
     private static ExpressionSyntax BuildDestinationConversion(
         string expression,
-        ITypeSymbol sourceType,
         TypeMapperNestedMapExpressionModel mapping)
     {
-        var destinationType = mapping.DestinationType;
-        if (SymbolEqualityComparer.Default.Equals(
-                sourceType,
-                destinationType) ||
-            string.Equals(
-                TypeMapperMappingTypePolicy.GetGeneratedRuntimeTypeName(
-                    sourceType),
-                TypeMapperMappingTypePolicy.GetGeneratedRuntimeTypeName(mapping.DestinationMatchType),
-                StringComparison.Ordinal))
+        if (mapping.DestinationMatchType is not { } matchType)
         {
             return SyntaxFactory.ParseExpression(expression);
         }
 
-        var patternType = TypeMapperMappingTypePolicy.GetGeneratedTypePatternName(mapping.DestinationMatchType);
+        var patternType = TypeMapperMappingTypePolicy.GetGeneratedTypePatternName(matchType);
         if (mapping.IsReadOnlyUpdate)
         {
             // WriteReadOnlyUpdate binds this conversion in a checked type pattern.
@@ -1150,6 +1139,7 @@ internal sealed class ConstructExpressionRewriter : CSharpSyntaxRewriter
 
         var compatible = Identifier(mapping.CompatibleDestinationName!);
         var incompatible = Identifier(mapping.IncompatibleDestinationName!);
+        var destinationType = mapping.DestinationType;
         var nullArm = destinationType.IsValueType &&
                       !MappingTypeNormalization.IsNullableValue(destinationType)
             ? string.Empty

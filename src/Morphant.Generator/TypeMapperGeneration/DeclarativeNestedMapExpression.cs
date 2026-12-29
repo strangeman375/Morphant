@@ -478,19 +478,20 @@ internal static class DeclarativeNestedMapExpression
 
         string? generatedDestinationExpression = null;
         ITypeSymbol? generatedDestinationType = null;
+        var requiresDestinationCheck = false;
         string? compatibleDestinationName = null;
         string? incompatibleDestinationName = null;
 
         if (readOnlyTarget is { } readOnly)
         {
             if (!readOnly.MemberType.IsReferenceType ||
-                !HasRuntimeDestinationConversion(
+                !TryBindRuntimeDestination(
                     readOnly.MemberType,
                     destinationType,
                     semanticModel.Compilation,
                     mapperType,
                     cancellationToken,
-                    out _))
+                    out requiresDestinationCheck))
             {
                 mapping = default;
                 return false;
@@ -510,13 +511,13 @@ internal static class DeclarativeNestedMapExpression
                         CurrentDestinationExpression: { } currentDestination
                     } adaptiveTarget ||
                 adaptiveCurrentType is null ||
-                !HasRuntimeDestinationConversion(
+                !TryBindRuntimeDestination(
                     adaptiveCurrentType,
                     destinationType,
                     semanticModel.Compilation,
                     mapperType,
                     cancellationToken,
-                    out var sameType) ||
+                    out requiresDestinationCheck) ||
                 !usageRegistry.TryRegisterAdaptiveUpdate(
                     invocation,
                     currentDestination,
@@ -529,9 +530,9 @@ internal static class DeclarativeNestedMapExpression
             generatedDestinationExpression = currentDestination;
             generatedDestinationType = adaptiveCurrentType;
 
-            if (!sameType)
+            if (requiresDestinationCheck)
             {
-                var targetName = adaptiveTarget.SourceMemberName ?? "Destination";
+                var targetName = adaptiveTarget.SourceMemberName;
                 var targetSuffix = char.ToUpperInvariant(targetName[0]) + targetName.Substring(1);
                 compatibleDestinationName = usageRegistry.AllocateGuardName("compatible" + targetSuffix, mapperType);
                 incompatibleDestinationName = usageRegistry.AllocateGuardName("incompatible" + targetSuffix, mapperType);
@@ -564,10 +565,11 @@ internal static class DeclarativeNestedMapExpression
             nestedOperation,
             inferredSourceMember?.Name,
             generatedDestinationExpression,
-            generatedDestinationType,
             readOnlyTarget is not null,
-            MappingTypeNormalization.NormalizePreviousDestination(
-                destinationType, semanticModel.Compilation),
+            requiresDestinationCheck
+                ? MappingTypeNormalization.NormalizePreviousDestination(
+                    destinationType, semanticModel.Compilation)
+                : null,
             compatibleDestinationName,
             incompatibleDestinationName,
             new NestedMappingObservation(
@@ -885,7 +887,7 @@ internal static class DeclarativeNestedMapExpression
         if (hasReadOnlyProxy)
         {
             return !readOnlyTarget.MemberType.IsReferenceType ||
-                   !HasRuntimeDestinationConversion(
+                   !TryBindRuntimeDestination(
                        readOnlyTarget.MemberType,
                        destinationType,
                        semanticModel.Compilation,
@@ -919,7 +921,7 @@ internal static class DeclarativeNestedMapExpression
         }
 
         if (currentDestinationType is null ||
-            !HasRuntimeDestinationConversion(
+            !TryBindRuntimeDestination(
                 currentDestinationType,
                 destinationType,
                 semanticModel.Compilation,
@@ -1222,15 +1224,15 @@ internal static class DeclarativeNestedMapExpression
                    resultType);
     }
 
-    private static bool HasRuntimeDestinationConversion(
+    private static bool TryBindRuntimeDestination(
         ITypeSymbol sourceType,
         ITypeSymbol destinationType,
         Compilation compilation,
         INamedTypeSymbol mapperType,
         CancellationToken cancellationToken,
-        out bool sameType)
+        out bool requiresDestinationCheck)
     {
-        sameType = false;
+        requiresDestinationCheck = true;
         if (compilation is not CSharpCompilation csharpCompilation)
         {
             return false;
@@ -1251,9 +1253,13 @@ internal static class DeclarativeNestedMapExpression
                 .DescendantNodes().OfType<ArrowExpressionClauseSyntax>()
                 .Single().Expression;
             var containment = model.GetConversion(value, cancellationToken);
+            if (containment.IsIdentity)
+            {
+                requiresDestinationCheck = false;
+                return true;
+            }
+
             var types = model.GetTypeInfo(value, cancellationToken);
-            sameType = SymbolEqualityComparer.IncludeNullability.Equals(
-                types.Type, types.ConvertedType);
             var exactNullableSlot = types.ConvertedType is INamedTypeSymbol
                 {
                     OriginalDefinition.SpecialType: SpecialType.System_Nullable_T,
@@ -1262,8 +1268,7 @@ internal static class DeclarativeNestedMapExpression
                 SymbolEqualityComparer.IncludeNullability.Equals(
                     nullableSlot.TypeArguments[0], types.Type);
 
-            if (containment.IsIdentity ||
-                containment.IsImplicit &&
+            if (containment.IsImplicit &&
                 (containment.IsReference || containment.IsBoxing) ||
                 exactNullableSlot)
             {
@@ -1494,9 +1499,8 @@ internal readonly record struct TypeMapperNestedMapExpressionModel
     DeclarativeNestedMapOperation Operation,
     string? InferredSourceMemberName,
     string? GeneratedDestinationExpression,
-    ITypeSymbol? GeneratedDestinationType,
     bool IsReadOnlyUpdate,
-    ITypeSymbol DestinationMatchType,
+    ITypeSymbol? DestinationMatchType,
     string? CompatibleDestinationName,
     string? IncompatibleDestinationName,
     NestedMappingObservation Observation
