@@ -3,8 +3,8 @@
 
 |||
 |:---|:---|
-| Generated on: | 12/29/2026 - 13:46:34 |
-| Coverage date: | 12/29/2026 - 13:34:16 - 12/29/2026 - 13:46:29 |
+| Generated on: | 12/29/2026 - 15:09:36 |
+| Coverage date: | 12/29/2026 - 14:58:18 - 12/29/2026 - 15:09:32 |
 | Parser: | MultiReport (2x Cobertura) |
 | Assemblies: | 4 |
 | Classes: | 414 |
@@ -467,4 +467,4 @@
 
 ---
 
-Full HTML report: download the **coverage** artifact from [CI run #1148](https://github.com/strangeman375/Morphant/actions/runs/52530448886).
+Full HTML report: download the **coverage** artifact from [CI run #1151](https://github.com/strangeman375/Morphant/actions/runs/52545585071).
