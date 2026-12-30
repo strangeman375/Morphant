@@ -1,6 +1,6 @@
 # Enum mapping: пользовательские сценарии
 
-Обновлено 2026-12-29. Каталог для проверки **будущего поведения** до реализации маппинга enum.
+Обновлено 2026-12-30. Каталог для проверки **будущего поведения** до реализации маппинга enum.
 Примеры не являются отчётом о прошедших runtime-тестах. Канонические правила —
 в [согласованном дизайне](ENUM_MAPPING_DESIGN.md); здесь они показаны на задачах,
 коде конфигурации, конкретных входах и ожидаемых результатах.
@@ -1310,12 +1310,15 @@ builder.Map<SourceAccess, TargetAccess>()
     });
 ```
 
-| Режим | Вход ReadWrite | Диагностика |
-|---|---|---|
-| ByBit | Unknown: Read и Write отдельно дошли до fallback | Warning о доказанно недостижимом composite case |
-| `.FlagsMappingMode(FlagsMappingMode.ByMask)` | View \| Edit = 48 | Composite case достижим |
+В `ByBit` это [ошибка сборки](ENUM_MAPPING_DESIGN.md#недостижимые-правила-для-битов-и-токенов).
+Один бит не может совпасть с `ReadWrite`. Для точной маски нужно указать
+`.FlagsMappingMode(FlagsMappingMode.ByMask)`. Тогда `ReadWrite` даёт
+`View | Edit = 48`, а `Read` даёт `Unknown`.
 
-В ByMask Read → Unknown: ReadWrite-правило не применяется к компонентам.
+В `ByBit` допустимы образец `SourceAccess.Read or SourceAccess.Write`,
+проверка нуля (57), неизвестного бита (53) и составной результат (52).
+У неизменённой копии `flag` ограничение то же. Для `result` и
+`Normalize(flag)` составное значение возможно (62, 150).
 
 ### 55. ByMask + ByName сопоставляет целое имя
 
@@ -1348,10 +1351,10 @@ builder.Map<NamedSource, NamedTarget>()
     });
 ```
 
-| Вход | ByMask, как выше | Если выбрать ByBit |
-|---|---|---|
-| ReadWrite = 3 | Audit = 32 по явному правилу | Read \| Write = 24; warning о недостижимом составном case |
-| Read \| Audit = 5 | Исключение: имени целой маски нет | Read \| Audit = 40 |
+В `ByMask` вход `ReadWrite = 3` даёт `Audit = 32` по явному правилу.
+Для `Read | Audit = 5` нет имени целой маски, поэтому `Auto()` бросает
+исключение. Если переключить эту конфигурацию на `ByBit`, сборка завершится
+ошибкой на ветке `NamedSource.ReadWrite` (54).
 
 Whole-mask override с побитовым переводом остальных комбинаций требует явного алгоритма:
 [граница режимов](ENUM_MAPPING_DESIGN.md#bybit-и-bymask).
@@ -1550,8 +1553,10 @@ builder.Map<WireAccess, Bits>()
 | `(WireAccess)1` | Bits.Read |
 | `(WireAccess)4` | Исключение |
 
-Flags только у destination: целое значение. ByName не разбирает ReadWrite на Read/Write; без
-Flags у Bits строгий ByValue для 3 бросает.
+У одного из двух enum есть `[Flags]`, поэтому в обоих направлениях
+обрабатывается целое значение. Режим выбирать нельзя (113).
+`ByName` не разбирает `ReadWrite` на `Read` и `Write`. Без `[Flags]` у
+`Bits` стратегия `ByValue` для 3 приводит к исключению.
 
 ### 66. ByBit и ByMask дают разные результаты строгой проверки
 
@@ -1626,12 +1631,14 @@ builder.Map<SourceAccess, TargetAccess>()
     .Members(flag => flag switch { SourceAccess.Read => TargetAccess.View });
 ```
 
-| Effective mode | Вход ReadWrite | Что происходит |
-|---|---|---|
-| Локальный ByBit | View \| Unknown = 144 | Read — local; Write — inherited fallback; базовый composite недостижим и предупреждается |
-| Вместо ByBit указать Default | View \| Edit = 48 | Наследуется ByMask; базовый composite совпал |
+Локальный `ByBit` даёт [ошибку сборки](ENUM_MAPPING_DESIGN.md#наследование-режима-обработки).
+Унаследованные правила получали целую маску, а теперь получали бы бит.
+При `Default` или без локального вызова наследуется `ByMask`. Вход
+`ReadWrite` даёт `View | Edit = 48` по базовому правилу.
 
-Смешанного прохода «маска, затем её биты» нет.
+Если база задаёт только `ByMask` для конвенции без `Members`, локальный
+`ByBit` допустим. Если от базы наследуется только фабрика, она по-прежнему
+получает маску целиком при любом режиме локальных правил.
 
 ## Строка в flags
 
@@ -1807,7 +1814,8 @@ builder.Map<string, Access>()
 | `"Read;Write"`, `"Read\|Write"` | 3 |
 | `"Read,,Write;"` | 3 |
 
-В ByBit whole-string pattern с запятой не совпадает с отдельным токеном.
+При замене `ByMask` на `ByBit` ветка `"Read,Write"` даёт ошибку сборки.
+Один токен не может содержать запятую.
 
 ### 78. Пользовательский alias не становится частью ByMask-parser
 
@@ -1935,6 +1943,10 @@ builder.Map<string, Access>()
 Локальный `_ => Auto()` сохраняет alias view, но заменяет базовый fallback: "view;Missing"
 бросает.
 
+Если в производной паре выбрать `ByMask`, сборка завершится ошибкой.
+Базовое правило для одного токена стало бы получать всю строку.
+Обратная смена строки на токен также недопустима.
+
 ### 84. Числовой текст и имена с разделителем
 
 ```csharp
@@ -1963,7 +1975,9 @@ builder.Map<string, Access>()
     .Members(text => text switch { "Full;control" => Access.ReadWrite });
 ```
 
-"Full;control" → 3 в ByMask; ByBit разделяет её на два токена. Quote/escape-протокола нет.
+В `ByMask` строка `"Full;control"` даёт 3. В `ByBit` это ошибка сборки
+на строковом образце. Правила получили бы `"Full"` и `"control"` по отдельности.
+Кавычки и экранирование разделителей не поддерживаются.
 
 ## Flags в строку
 
@@ -2096,7 +2110,15 @@ builder.Map<Access, string>()
 | Read \| (Access)16 = 17 | `"17"` |
 | None = 0 | `"0"`, стратегия числовая |
 
-AllowUndefined даёт то же; без Members ReadWrite → "3". FlagsMappingMode неприменим.
+`ByValueAllowUndefined` даёт те же результаты. Без `Members` вход
+`ReadWrite` даёт `"3"`. Числовой вывод всегда обрабатывает маску целиком.
+Явные `ByMask` и `ByBit` на такой паре дают `MORPH0023` (113).
+
+Если база при выводе по имени получает отдельный бит в `Members`,
+переключить производную пару с этими правилами на числовой вывод нельзя.
+Это ошибка сборки из-за смены бита на маску даже без вызова `FlagsMappingMode`.
+Если в базе выбран `ByMask`, правила уже получают целую маску и такой
+смены нет.
 
 ### 92. Фабричная строка не является аккумулятором
 
@@ -2578,8 +2600,9 @@ destination вместо него Members/Using/Convert.
 | `DomainStatus → int` | `.EnumMappingStrategy(EnumMappingStrategy.ByName)` | MORPH0023 |
 | `string → DomainStatus` | `.EnumMappingStrategy(EnumMappingStrategy.ByValue)` | MORPH0023 |
 | `DomainStatus → ApiStatus`, оба без Flags | `.FlagsMappingMode(FlagsMappingMode.ByBit)` | MORPH0023 |
-| `int → Access` | `.FlagsMappingMode(FlagsMappingMode.ByMask)` | MORPH0023 |
-| `Access → string` с ByValue | `.FlagsMappingMode(FlagsMappingMode.ByBit)` | MORPH0023 |
+| `int → Access` и `Access → int` | `FlagsMappingMode` со значением `ByBit`, `ByMask` или `Default` | MORPH0023 в каждом случае |
+| `Access → string` с `ByValue` | `FlagsMappingMode` со значением `ByBit`, `ByMask` или `Default` | MORPH0023 в каждом случае |
+| `WireAccess → Bits` и `Bits → WireAccess` (65) | `FlagsMappingMode` со значением `ByBit`, `ByMask` или `Default` | MORPH0023 в каждом случае |
 | `DomainStatus → ApiStatus` | `.ConstructorSelection(ConstructorSelection.Default)` | MORPH0023 даже при значении Default |
 | `DomainStatus → ApiStatus`, `Explicit` и только явные результаты | `.EnumMappingStrategy(EnumMappingStrategy.ByValue)` | MORPH0023. Достижимый `Auto()` сделал бы стратегию применимой |
 | `DomainStatus → ApiStatus`, `Members` сразу возвращает `ApiStatus.Active` | `.EnumMappingStrategy(EnumMappingStrategy.Default)` | MORPH0023 даже при явном `Default` |
@@ -3948,7 +3971,7 @@ Edit от Read. Фильтр вызывается и для битов, кото
 `Ignore()`. Если запретить `Read`, вход `Read | Write` даст 0.
 Замена Write на null/default nullable завершит операцию до Delete.
 
-### 165. Унаследованный Ignore использует effective mode текущей пары
+### 165. Унаследованный Ignore сохраняет единицу обработки
 
 Используется Access из сценария 70. В базе:
 
@@ -3973,16 +3996,21 @@ builder.Map<Access, Access>()
     .Members(flag => flag switch { Access.Write => Access.Read });
 ```
 
-| Effective mode / source | Create | Update с destination = ReadWrite |
-|---|---|---|
-| ByBit / Read | 0 | 0 |
-| ByBit / ReadWrite | Read = 1: вклад Write сохранён | Read = 1 |
-| Убрать локальный ByBit: inherited ByMask / Read | Audit = 4 | ReadWrite = 3 |
-| Убрать локальный ByBit: inherited ByMask / ReadWrite | ReadWrite = 3 по конвенции | ReadWrite = 3 |
+Такая конфигурация даёт ошибку сборки. Обе ветки достижимы, но базовый
+`Ignore()` изменил бы смысл. Для сравнения ниже два допустимых варианта.
+В первом убираем локальный `ByBit`, во втором выбираем `ByBit` и в базе.
 
-ByBit Ignore завершает Read без конвенции, но не мешает Write добавить Read. ConstructUsing:
-один вызов на Create, ноль на non-null Update. ByMask Ignore требует initial result: без
-фабрики Create диагностируется; ByBit такого ограничения нет.
+| Режим в обеих парах | Вход | Create | Update с назначением ReadWrite |
+|---|---|---|---|
+| `ByMask` | Read | Audit = 4 | ReadWrite = 3 |
+| `ByMask` | ReadWrite | ReadWrite = 3 | ReadWrite = 3 |
+| `ByBit` | Read | 0 | 0 |
+| `ByBit` | ReadWrite | Read = 1 | Read = 1 |
+
+В `ByMask` ветка `Read` сохраняет начальное значение. Без фабрики на Create
+оно недоступно. В `ByBit` пропускается только вклад `Read`, а `Write`
+по локальному правилу добавляет `Read`. В обоих вариантах `ConstructUsing`
+вызывается один раз на Create и пропускается на Update с заданным назначением.
 
 ### 166. Ignore в специальной ветке, fallback и прямом результате
 
@@ -4465,9 +4493,11 @@ builder.Map<AccessRequest, ApiAccess>()
 | ReadWrite | Read \| Write = 24 | Special \| Write = 48 |
 | Read \| Legacy | Unknown = 64 | Special \| Unknown = 96 |
 
-Whole-mask Read-ветка не применяется внутри комбинации; nested ByBit применяет её к каждому
-биту. Добавление ReadWrite => Special даёт Special в обоих режимах без warning недостижимости;
-Read | Legacy остаётся Unknown.
+Ветка `Read` над свойством не применяется внутри комбинации. Вложенная
+пара в `ByBit` проверяет её для каждого бита. Если в `request.Access switch`
+добавить `ReadWrite => Special`, вход `ReadWrite` даст `Special` в обоих
+режимах конвенции. Вход `Read | Legacy` по-прежнему даст `Unknown`.
+Та же составная ветка над отдельным битом вложенной пары даст ошибку (54).
 
 ### 181. Строка из объекта разбирается целиком без повторения Members
 
