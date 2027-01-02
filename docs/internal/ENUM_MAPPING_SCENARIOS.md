@@ -1439,8 +1439,8 @@ builder.Map<SourceAccess, TargetAccess>()
 
 ### 60. Null из правила для бита
 
-В [F4.1](ENUM_MAPPING_ROADMAP.md#f41-что-означает-null-из-правила-для-бита-или-токена)
-решение открыто. Таблица показывает вариант с досрочным возвратом `null`.
+По [F4.1](ENUM_MAPPING_ROADMAP.md#f41-что-означает-null-из-правила-для-бита-или-токена)
+после `Write` обработка остальных битов продолжается.
 
 ```csharp
 builder.Map<SourceAccess, TargetAccess?>()
@@ -1458,10 +1458,13 @@ builder.Map<SourceAccess, TargetAccess?>()
 | Вход | Результат | RecordDelete |
 |---|---|---|
 | Read | View | Не вызывается |
-| Read \| Write \| Delete | null | Не вызывается |
+| Read \| Write \| Delete | `null` или `View` в зависимости от выбора в F4.1 | Один вызов |
+| Write \| Delete, если RecordDelete бросает | Исключение из RecordDelete | Один вызов |
+| Write \| (SourceAccess)16 | EnumMappingException из Auto() для 16 | Не вызывается |
 | Delete | 0 | Один вызов |
 
-Для пропуска вклада Write с продолжением обработки подходят нулевая маска или Ignore().
+Если заменить `Write => null` на `Write => Ignore()`, вход
+`Read | Write | Delete` даст `View` с одним вызовом `RecordDelete`.
 
 ### 61. Фабрика работает один раз, result не является накопителем
 
@@ -1911,9 +1914,9 @@ mapping до токенизации.
 
 ### 82. Null из правила для токена
 
-Для `"stop"` показан вариант с досрочным возвратом `null`
-из [F4.1](ENUM_MAPPING_ROADMAP.md#f41-что-означает-null-из-правила-для-бита-или-токена).
-Обработка `null` вместо исходной строки от этого выбора не зависит.
+По [F4.1](ENUM_MAPPING_ROADMAP.md#f41-что-означает-null-из-правила-для-бита-или-токена)
+токен `"stop"` даёт `null` и позволяет перейти к следующему токену.
+Для исходной строки со значением `null` действует общая политика до `Members`.
 
 ```csharp
 builder.Map<string?, Access?>()
@@ -1929,8 +1932,8 @@ builder.Map<string?, Access?>()
 |---|---|
 | null | Create возвращает null, Update сохраняет previous. Members не выполняется. |
 | `""` | Non-null нулевая маска |
-| `"Read;stop;boom"` | null; boom не достигается |
-| `"Read;boom;stop"` | InvalidOperationException |
+| `"Read;stop;boom"` | InvalidOperationException на `"boom"` после `"stop"` |
+| `"Read;boom;stop"` | InvalidOperationException на `"boom"`, до `"stop"` дело не доходит |
 
 ### 83. IncludeBase применяется отдельно для каждого токена
 
@@ -2085,8 +2088,8 @@ ReadWrite → "access, access"; ReadWrite | Audit → "access, access, audit". �
 
 ### 90. Null из правила для строкового вывода
 
-Для `Write` показан вариант с досрочным возвратом `null`
-из [F4.1](ENUM_MAPPING_ROADMAP.md#f41-что-означает-null-из-правила-для-бита-или-токена).
+По [F4.1](ENUM_MAPPING_ROADMAP.md#f41-что-означает-null-из-правила-для-бита-или-токена)
+возврат `null` для `Write` сохраняет проверку `Audit`.
 
 ```csharp
 builder.Map<Access, string?>()
@@ -2102,10 +2105,11 @@ builder.Map<Access, string?>()
 | Вход | Результат |
 |---|---|
 | Read | `"read"` |
-| Read \| Write \| Audit | null; Audit не достигается |
+| Read \| Write \| Audit | InvalidOperationException на `Audit` после `Write` |
 | Read \| Audit | InvalidOperationException |
 
-Для пропуска Write с продолжением нужны "" или Ignore(), не null.
+Если заменить `Write => null` на `Write => ""` или `Write => Ignore()`,
+вход `Read | Write` даст `"read"` без разделителя.
 
 ### 91. Числовой вывод форматирует целую маску
 
@@ -3992,7 +3996,8 @@ builder.Map<SourceAccess?, TargetAccess?>()
 Edit от Read. Фильтр вызывается и для битов, которые затем пропускает
 `Ignore()`. Если запретить `Read`, вход `Read | Write` даст 0.
 При замене `Ignore()` для `Write` на `null` или `default(TargetAccess?)`
-обработка следующего `Delete` зависит от решения [F4.1](ENUM_MAPPING_ROADMAP.md#f41-что-означает-null-из-правила-для-бита-или-токена).
+`FilterAccess` для следующего `Delete` по-прежнему вызывается
+([F4.1](ENUM_MAPPING_ROADMAP.md#f41-что-означает-null-из-правила-для-бита-или-токена)).
 
 ### 165. Унаследованный Ignore сохраняет единицу обработки
 
@@ -4790,7 +4795,7 @@ builder.Map<RequestAccess, ApiAccess?>()
 | Write, как выше | Non-null Unknown = 64 | Write |
 | ReadWrite, как выше | Read \| Unknown = 72 | Read, Write |
 | Read \| Write \| Legacy, как выше | Read \| Unknown = 72 | Read, Write, Legacy |
-| Read \| Write \| Legacy, добавить `null => null` | `null` в варианте с досрочным возвратом из [F4.1](ENUM_MAPPING_ROADMAP.md#f41-что-означает-null-из-правила-для-бита-или-токена) | В этом варианте только Read, Write |
+| Read \| Write \| Legacy, добавить `null => null` | `null` или `Read \| Unknown` в зависимости от выбора в [F4.1](ENUM_MAPPING_ROADMAP.md#f41-что-означает-null-из-правила-для-бита-или-токена) | Read, Write, Legacy |
 | Read \| Write \| Legacy, заменить fallback на Auto | EnumMappingException; частичный Read не возвращается | Read, Write |
 | Read \| Write \| Legacy, заменить fallback на Ignore() | Non-null Read = 8 | Read, Write, Legacy |
 
