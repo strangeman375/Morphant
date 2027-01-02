@@ -1458,7 +1458,8 @@ builder.Map<SourceAccess, TargetAccess?>()
 | Вход | Результат | RecordDelete |
 |---|---|---|
 | Read | View | Не вызывается |
-| Read \| Write \| Delete | `null` или `View` в зависимости от выбора в F4.1 | Один вызов |
+| Write | `null` | Не вызывается |
+| Read \| Write \| Delete | `null` после обработки Delete | Один вызов |
 | Write \| Delete, если RecordDelete бросает | Исключение из RecordDelete | Один вызов |
 | Write \| (SourceAccess)16 | EnumMappingException из Auto() для 16 | Не вызывается |
 | Delete | 0 | Один вызов |
@@ -1932,8 +1933,13 @@ builder.Map<string?, Access?>()
 |---|---|
 | null | Create возвращает null, Update сохраняет previous. Members не выполняется. |
 | `""` | Non-null нулевая маска |
+| `"stop"`, `"stop;stop"`, `"stop;0"` | `null` |
+| `"Read;stop;Write"` | `null` после обработки всех трёх токенов, в том числе на Update с прежним значением |
 | `"Read;stop;boom"` | InvalidOperationException на `"boom"` после `"stop"` |
 | `"Read;boom;stop"` | InvalidOperationException на `"boom"`, до `"stop"` дело не доходит |
+
+Если заменить `_ => Auto()` на `_ => null`, неизвестное имя в `"Read,Missing"`
+даст итоговый `null`. С `_ => Ignore()` тот же вход даст `Read`.
 
 ### 83. IncludeBase применяется отдельно для каждого токена
 
@@ -2105,11 +2111,14 @@ builder.Map<Access, string?>()
 | Вход | Результат |
 |---|---|
 | Read | `"read"` |
+| Write | `null` |
+| Read \| Write | `null` |
 | Read \| Write \| Audit | InvalidOperationException на `Audit` после `Write` |
 | Read \| Audit | InvalidOperationException |
 
 Если заменить `Write => null` на `Write => ""` или `Write => Ignore()`,
 вход `Read | Write` даст `"read"` без разделителя.
+Если сохранить `Write => null` и заменить вклад `Read` на `""`, итог останется `null`.
 
 ### 91. Числовой вывод форматирует целую маску
 
@@ -3995,8 +4004,9 @@ builder.Map<SourceAccess?, TargetAccess?>()
 с политикой Create. Source coverage закрыт. Ignore не требует result и не очищает
 Edit от Read. Фильтр вызывается и для битов, которые затем пропускает
 `Ignore()`. Если запретить `Read`, вход `Read | Write` даст 0.
-При замене `Ignore()` для `Write` на `null` или `default(TargetAccess?)`
-`FilterAccess` для следующего `Delete` по-прежнему вызывается
+При замене `Ignore()` для `Write` на `null` или `default(TargetAccess?)` вход
+`Write | Delete` даёт `null` на Create и Update. `FilterAccess` вызывается
+для обоих битов, а `Ignore()` для `Delete` сохраняет итоговый `null`
 ([F4.1](ENUM_MAPPING_ROADMAP.md#f41-что-означает-null-из-правила-для-бита-или-токена)).
 
 ### 165. Унаследованный Ignore сохраняет единицу обработки
@@ -4795,7 +4805,7 @@ builder.Map<RequestAccess, ApiAccess?>()
 | Write, как выше | Non-null Unknown = 64 | Write |
 | ReadWrite, как выше | Read \| Unknown = 72 | Read, Write |
 | Read \| Write \| Legacy, как выше | Read \| Unknown = 72 | Read, Write, Legacy |
-| Read \| Write \| Legacy, добавить `null => null` | `null` или `Read \| Unknown` в зависимости от выбора в [F4.1](ENUM_MAPPING_ROADMAP.md#f41-что-означает-null-из-правила-для-бита-или-токена) | Read, Write, Legacy |
+| Read \| Write \| Legacy, добавить `null => null` | [`null` после завершения обхода](ENUM_MAPPING_ROADMAP.md#f41-что-означает-null-из-правила-для-бита-или-токена) | Read, Write, Legacy |
 | Read \| Write \| Legacy, заменить fallback на Auto | EnumMappingException; частичный Read не возвращается | Read, Write |
 | Read \| Write \| Legacy, заменить fallback на Ignore() | Non-null Read = 8 | Read, Write, Legacy |
 
