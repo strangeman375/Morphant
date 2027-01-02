@@ -1485,8 +1485,11 @@ builder.Map<SourceAccess, TargetAccess>()
 | Write \| Delete | Audit = 64 |
 | Delete | None = 0: начальная маска не восстанавливается |
 
-Фабрика один раз получает полную маску. Все биты видят result = Audit, previous — полную
-исходную destination-маску; только явный => result добавляет её вклад.
+При Update с прежним `Edit` и входом `Read | Write` фабрика один раз получает
+полную маску. Оба прохода видят `previous.Value = Edit` и `result = Audit`.
+Вклад `Read` даёт `View`, а `Write => result` добавляет `Audit`. Итог равен 80.
+Если поменять номера исходных битов `Read` и `Write` местами, порядок вызовов
+изменится, но итог останется 80.
 
 ### 62. Composite pattern над result может быть достижим
 
