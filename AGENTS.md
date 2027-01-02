@@ -14,6 +14,7 @@
 - Define the contract and support boundary of a new feature before implementing
   it. Unselected ideas are not roadmap commitments. Superseded designs are not
   compatibility targets; remove obsolete code, tests and documents.
+- Если пользователь может захотеть изменить один аспект поведения, сохранив унаследованное значение другого, это весомый аргумент в пользу отдельных настроек.
 - If a configuration has no obvious meaning and supporting it would make the
   mapping rules substantially harder for users to reason about, treat it as a
   likely configuration mistake. Prefer reporting an error that identifies the
