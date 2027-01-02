@@ -1437,7 +1437,10 @@ builder.Map<SourceAccess, TargetAccess>()
 не добавляет вызов. При исключении на `Delete` метод уже вызван для `Read`.
 До `Audit` выполнение не доходит, частичный результат не возвращается.
 
-### 60. Null из одного бита завершает nullable mapping
+### 60. Null из правила для бита
+
+В [F4.1](ENUM_MAPPING_ROADMAP.md#f41-что-означает-null-из-правила-для-бита-или-токена)
+решение открыто. Таблица показывает вариант с досрочным возвратом `null`.
 
 ```csharp
 builder.Map<SourceAccess, TargetAccess?>()
@@ -1903,7 +1906,11 @@ builder.Map<string, Access>()
 Skip даёт 0, keep явно добавляет initial result. Null фабрики nullable destination завершает
 mapping до токенизации.
 
-### 82. Null токена останавливает весь строковый ввод
+### 82. Null из правила для токена
+
+Для `"stop"` показан вариант с досрочным возвратом `null`
+из [F4.1](ENUM_MAPPING_ROADMAP.md#f41-что-означает-null-из-правила-для-бита-или-токена).
+Обработка `null` вместо исходной строки от этого выбора не зависит.
 
 ```csharp
 builder.Map<string?, Access?>()
@@ -2073,7 +2080,10 @@ builder.Map<Access, string>()
 ReadWrite → "access, access"; ReadWrite | Audit → "access, access, audit". Порядок — биты 1,
 2, 4 независимо от объявлений/порядка операндов; повторы сохраняются.
 
-### 90. Null строкового вклада завершает операцию
+### 90. Null из правила для строкового вывода
+
+Для `Write` показан вариант с досрочным возвратом `null`
+из [F4.1](ENUM_MAPPING_ROADMAP.md#f41-что-означает-null-из-правила-для-бита-или-токена).
 
 ```csharp
 builder.Map<Access, string?>()
@@ -3753,8 +3763,14 @@ fallback `_ => OutputAccess.Unknown` и настройки по умолчани
 | Read = 1 | Normalize(Read) = Read \| Audit | Unknown = 256 |
 | Read \| Write = 3 | Normalize(Read) = Read \| Audit; Normalize(Write) = Write | Unknown \| Write = 288 |
 | Read \| Write = 3 | Normalize(Read) = Read; Normalize(Write) = Read \| Audit | Read \| Unknown = 272 |
+| Read \| Write = 3 | Normalize(Read) = Read, Normalize(Write) = Write \| Audit | Read \| Unknown = 272 |
 
-Normalize один раз на исходный бит, Read перед Write. Fallback заменяет только свой проход.
+В последней строке первый проход уже дал `Read`. Во втором конвенция успела
+перевести `Write`, но не нашла соответствия для `Audit`. Fallback заменяет
+весь второй вклад на `Unknown`. При прямом входе `Read | Write | Audit`
+без нормализации все три бита обрабатываются отдельно. Итог — `Read | Write | Unknown = 304`.
+
+Normalize один раз на исходный бит, Read перед Write.
 Вынос Normalize до mapping может менять итог; local внутри прохода — нет. Без fallback в
 последней строке второй проход бросает без частичного результата, эффекты обоих вызовов
 сохраняются.
@@ -3777,9 +3793,12 @@ builder.Map<InputAccess, OutputAccess>()
     });
 ```
 
-Source Write = 2; один Normalize → Read | Audit = 5. Локальная попытка отбрасывает частичный
-Read = 16, базовый Auto переводит свой Write: итог **32, не 48**. Локальный fallback Unknown
-даст 256; локальный Auto бросит для 5 вместо обращения к базовому.
+Для `Write = 2` один вызов `Normalize` даёт `Read | Audit = 5`.
+По [D3](ENUM_MAPPING_ROADMAP.md#d3-как-сочетаются-includebase-и-вычисляемые-входы)
+унаследованный `Auto()` получает эту же маску. Для `Audit` нет соответствия,
+поэтому возникает `EnumMappingException`. Частичный `Read = 16` отбрасывается.
+Повторной попытки для исходного `Write` нет. Локальный fallback `Unknown`
+даст 256, локальный `Auto()` приведёт к тому же исключению.
 
 ### 157. Известный composite в result не гарантирует строгий ByValue в ByBit
 
@@ -3969,7 +3988,8 @@ builder.Map<SourceAccess?, TargetAccess?>()
 с политикой Create. Source coverage закрыт. Ignore не требует result и не очищает
 Edit от Read. Фильтр вызывается и для битов, которые затем пропускает
 `Ignore()`. Если запретить `Read`, вход `Read | Write` даст 0.
-Замена Write на null/default nullable завершит операцию до Delete.
+При замене `Ignore()` для `Write` на `null` или `default(TargetAccess?)`
+обработка следующего `Delete` зависит от решения [F4.1](ENUM_MAPPING_ROADMAP.md#f41-что-означает-null-из-правила-для-бита-или-токена).
 
 ### 165. Унаследованный Ignore сохраняет единицу обработки
 
@@ -4767,12 +4787,13 @@ builder.Map<RequestAccess, ApiAccess?>()
 | Write, как выше | Non-null Unknown = 64 | Write |
 | ReadWrite, как выше | Read \| Unknown = 72 | Read, Write |
 | Read \| Write \| Legacy, как выше | Read \| Unknown = 72 | Read, Write, Legacy |
-| Read \| Write \| Legacy, добавить `null => null` | null: выбранный результат завершает операцию | Read, Write; Legacy не достигается |
+| Read \| Write \| Legacy, добавить `null => null` | `null` в варианте с досрочным возвратом из [F4.1](ENUM_MAPPING_ROADMAP.md#f41-что-означает-null-из-правила-для-бита-или-токена) | В этом варианте только Read, Write |
 | Read \| Write \| Legacy, заменить fallback на Auto | EnumMappingException; частичный Read не возвращается | Read, Write |
 | Read \| Write \| Legacy, заменить fallback на Ignore() | Non-null Read = 8 | Read, Write, Legacy |
 
-Null входа передаёт управление fallback текущего бита; Ignore даёт 0 без фабрики. Null-result
-завершает операцию; effects сохраняются, результат Unknown повторно не обрабатывается.
+При `null` на входе неявной конвенции срабатывает fallback текущего бита.
+`Ignore()` даёт 0 без фабрики. Выполненные побочные эффекты сохраняются,
+результат `Unknown` повторно не обрабатывается.
 
 ## Совместимые настройки и aliases
 
